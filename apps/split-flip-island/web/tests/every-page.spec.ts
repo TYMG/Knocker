@@ -12,15 +12,17 @@ for (const page of TOUR) {
     if (page.path === '/tv') await browser.setViewportSize({ width: 1600, height: 900 });
     await open(browser, page.example, VIEWER[page.role]);
 
-    await expect(browser).toHaveURL(new RegExp(`${page.example.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+    // The ? help removes its ?help=... from the address once it's open.
+    const address = page.path === '?help' ? page.example.split('?')[0]! : page.example;
+    await expect(browser).toHaveURL(new RegExp(`${address.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
     await expect(browser.getByRole('heading').first()).toBeVisible();
     await expect(browser.getByText('Not built yet')).toHaveCount(0);
     await expect(browser.getByText(/not found/i)).toHaveCount(0);
     await expectNoSidewaysScroll(browser);
 
-    // "About this page" must know this page. (The ? help is a dialog over another page, and
-    // only its X closes it, so it has no page of its own to explain.)
-    if (page.path === '?help') return;
+    // "About this page" must know this page. The ? help (a dialog over another page) and the
+    // turn alerts (/lines#turn, shown on whatever page is open) aren't pages of their own.
+    if (page.path === '?help' || page.path.includes('#')) return;
     await browser.getByRole('button', { name: 'About this page' }).click();
     await expect(browser.getByRole('heading', { name: page.title, exact: true })).toBeVisible();
   });

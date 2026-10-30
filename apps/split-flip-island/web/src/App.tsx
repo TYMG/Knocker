@@ -62,6 +62,10 @@ import Tonight from './pages/standings/Tonight';
 function Root() {
   const me = useMe();
   const soloId = useLeague().mySoloId;
+  // Part way through switching away from admin (FinishRoleSwitch): wait for the new role, or an
+  // admin's redirect to the standings would win the race and the team would land there.
+  const switching = useAppSelector((s) => s.ui.pendingRole);
+  if (switching) return null;
   if (me.isTeam) return <TeamHome />;
   // A solo player on the waitlist: their page is the partner finder.
   if (soloId) return <Navigate to="/solo" replace />;

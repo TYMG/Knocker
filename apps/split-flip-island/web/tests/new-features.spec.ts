@@ -60,7 +60,7 @@ test('the Love Dr. is on a team\'s own home and nowhere public', async ({ page }
   await open(page, '/', 'Team');
   await docTab(page);
   await expect(page.getByRole('heading', { name: 'The Love Dr.' })).toBeVisible();
-  await expect(page.getByText('Only your team sees this')).toBeVisible();
+  await expect(page.locator('#love-dr').getByText('Only your team sees this')).toBeVisible();
   await expect(page.getByText('Relationship status')).toBeVisible();
   await expect(page.getByTestId('relationship-status').getByText('Tough love')).toBeVisible();
   await become(page, 'Visitor');
@@ -189,7 +189,7 @@ test("Doctor's orders pops up once after check-in and can be opened again by han
   await orders.getByRole('button', { name: 'See the analysis' }).click();
   await expect(orders).toBeHidden();
   await expect(page).toHaveURL(/\/love-dr$/);
-  await expect(page.getByRole('heading', { name: 'The Love Dr.', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'The Love Dr.', exact: true })).toBeVisible();
 });
 
 test("the Dr.'s pop-ups can be switched off", async ({ page }) => {

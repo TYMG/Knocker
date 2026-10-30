@@ -1,7 +1,7 @@
 // Scenarios for the features added on 2026-10-07: the admin bottom bar, the machine page's
 // score list, heat map and dots chart, the Love Dr., and challenges played for points.
 // These were written with the features and have not been run yet.
-import { expect, go, open, become, showAllTeams, standingOf, test } from './helpers';
+import { expect, go, open, become, showAllTeams, standingOf, test, docTab } from './helpers';
 
 const bar = (page: import('@playwright/test').Page) => page.locator('.MuiBottomNavigation-root');
 
@@ -58,6 +58,7 @@ test('the machine page lists every score and charts where scores land', async ({
 
 test('the Love Dr. is on a team\'s own home and nowhere public', async ({ page }) => {
   await open(page, '/', 'Team');
+  await docTab(page);
   await expect(page.getByRole('heading', { name: 'The Love Dr.' })).toBeVisible();
   await expect(page.getByText('Only your team sees this')).toBeVisible();
   await expect(page.getByText('Relationship status')).toBeVisible();
@@ -143,9 +144,9 @@ test('a score that beats the season high says so and throws confetti', async ({ 
 });
 
 test('calm mode stops the confetti and is remembered', async ({ page }) => {
-  await open(page, '/standings', 'Team');
-  await page.getByRole('button', { name: 'Calm mode' }).click();
-  await expect(page.getByText('Calm mode is on. No confetti or big animations.')).toBeVisible();
+  await open(page, '/settings', 'Team');
+  await page.getByRole('switch', { name: 'Effects' }).click();
+  await expect(page.getByText('Effects off. No confetti or big animations.')).toBeVisible();
   await go(page, '/submit?machine=south-park');
   await page.getByRole('button', { name: 'Use a sample photo' }).click();
   await page.getByRole('textbox', { name: 'Score' }).fill('999999999');
@@ -160,6 +161,7 @@ test('calm mode stops the confetti and is remembered', async ({ page }) => {
 
 test("tonight's prescription tells the team which machine to play next", async ({ page }) => {
   await open(page, '/', 'Team');
+  await docTab(page);
   const rx = page.getByTestId('prescription');
   // Left & Right have not played South Park yet, and are in the Godzilla line.
   await expect(rx.getByText('Playing hard to get: South Park')).toBeVisible();
@@ -182,6 +184,7 @@ test("Doctor's orders pops up once after check-in and can be opened again by han
   await expect(orders).toBeHidden();
 
   // The Love Dr. card can open it again, and "See the analysis" opens the full analysis page.
+  await docTab(page);
   await page.getByRole('button', { name: "Tonight's Doctor's orders" }).click();
   await orders.getByRole('button', { name: 'See the analysis' }).click();
   await expect(orders).toBeHidden();
@@ -192,11 +195,13 @@ test("Doctor's orders pops up once after check-in and can be opened again by han
 test("the Dr.'s pop-ups can be switched off", async ({ page }) => {
   await open(page, '/', 'Team');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('checkbox', { name: 'Pop-ups from the Dr.' })).not.toBeChecked();
+  await docTab(page);
+  await expect(page.getByRole('switch', { name: 'Pop-ups from the Dr.' })).not.toBeChecked();
 });
 
 test("the Love Dr.'s full analysis has every part and is for the team only", async ({ page }) => {
   await open(page, '/', 'Team');
+  await docTab(page);
   await page.getByRole('link', { name: 'See the full analysis' }).click();
   await expect(page).toHaveURL(/\/love-dr$/);
   await expect(page.getByTestId('couple-type')).toContainText('What kind of couple');
@@ -208,6 +213,7 @@ test("the Love Dr.'s full analysis has every part and is for the team only", asy
 
 test('team home shows what the Dr. noticed tonight', async ({ page }) => {
   await open(page, '/', 'Team');
+  await docTab(page);
   await expect(page.getByTestId('dr-notes')).toContainText('Heartbreaker');
 });
 
@@ -251,13 +257,14 @@ test('the machine page has the score heat map and every game as a dot', async ({
 
 test('the Love Dr. says which machine they lean toward', async ({ page }) => {
   await open(page, '/', 'Team');
+  await docTab(page);
   await expect(page.getByText(/Right now I lean toward /)).toBeVisible();
   await expect(page.getByRole('img', { name: /Average points a night by machine/ })).toBeVisible();
 });
 
 test('pages still open with calm mode on, with no sliding', async ({ page }) => {
-  await open(page, '/', 'Team');
-  await page.getByRole('button', { name: 'Calm mode' }).click();
+  await open(page, '/settings', 'Team');
+  await page.getByRole('switch', { name: 'Effects' }).click();
   await page.getByRole('link', { name: 'Standings' }).last().click();
   await expect(page).toHaveURL(/\/standings$/);
   await expect(page.getByRole('main')).toBeVisible();
@@ -265,9 +272,12 @@ test('pages still open with calm mode on, with no sliding', async ({ page }) => 
 
 test('team home puts Challenges right under how the night is going', async ({ page }) => {
   await open(page, '/', 'Team');
+  // On the Tonight tab: how the night is going, then Challenges, then the machines still to play.
+  const nightTop = await page.getByText(/^Tonight so far:/).boundingBox();
   const challengesTop = await page.getByRole('main').getByRole('link', { name: /Challenges/ }).boundingBox();
-  const prescriptionTop = await page.getByTestId('prescription').boundingBox();
-  expect(challengesTop!.y).toBeLessThan(prescriptionTop!.y);
+  const machinesTop = await page.getByText(/^Still to play tonight/).boundingBox();
+  expect(nightTop!.y).toBeLessThan(challengesTop!.y);
+  expect(challengesTop!.y).toBeLessThan(machinesTop!.y);
 });
 
 test('the season standings show the quest for Challenge Champion', async ({ page }) => {

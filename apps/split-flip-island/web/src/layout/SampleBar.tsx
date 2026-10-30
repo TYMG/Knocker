@@ -98,7 +98,11 @@ export default function SampleBar() {
         <ToggleButton value="visitor">Visitor</ToggleButton>
         <ToggleButton value="team">Team</ToggleButton>
         <ToggleButton value="admin">Admin</ToggleButton>
-        <ToggleButton value="team-admin">Admin + team</ToggleButton>
+        {/* On a phone the long label pushed the bar 25px past the screen's edge; "Both" fits. */}
+        <ToggleButton value="team-admin" aria-label="Admin + team">
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Admin + team</Box>
+          <Box component="span" aria-hidden sx={{ display: { xs: 'inline', sm: 'none' } }}>Both</Box>
+        </ToggleButton>
       </ToggleButtonGroup>
       )}
       <Box sx={{ flexGrow: 1 }} />

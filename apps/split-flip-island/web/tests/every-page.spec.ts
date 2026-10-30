@@ -18,7 +18,9 @@ for (const page of TOUR) {
     await expect(browser.getByText(/not found/i)).toHaveCount(0);
     await expectNoSidewaysScroll(browser);
 
-    // "About this page" must know this page.
+    // "About this page" must know this page. (The ? help is a dialog over another page, and
+    // only its X closes it, so it has no page of its own to explain.)
+    if (page.path === '?help') return;
     await browser.getByRole('button', { name: 'About this page' }).click();
     await expect(browser.getByRole('heading', { name: page.title, exact: true })).toBeVisible();
   });

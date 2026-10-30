@@ -44,7 +44,14 @@ export async function become(page: Page, as: Viewer) {
 /** Goes to another page, keeping who you are and everything done so far in the scenario. */
 export async function go(page: Page, path: string) {
   await page.goto(path);
-  await expect(page.getByRole('main')).toBeVisible();
+  // Attached, not visible: an open dialog (the ? help, Doctor's orders) hides the page behind it
+  // from screen readers, which also hides it from getByRole.
+  await expect(page.locator('main')).toBeAttached();
+}
+
+/** Team home has three tabs; the Love Dr. lives on "Doc". */
+export async function docTab(page: Page) {
+  await page.getByRole('tab', { name: 'Doc' }).click();
 }
 
 export interface Standing {

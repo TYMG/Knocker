@@ -21,13 +21,20 @@ test('logging in needs a real team name', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Left & Right' })).toBeVisible();
 });
 
+/** Each player's first name and phone (the form has a section per player). */
+async function fillPlayers(page: import('@playwright/test').Page) {
+  await page.locator('#join-name1').fill('Riley');
+  await page.locator('#join-phone1').fill('2025550190');
+  await page.locator('#join-name2').fill('Sam');
+  await page.locator('#join-phone2').fill('2025550191');
+}
+
 test('a new team waits for an admin, who can then approve it', async ({ page }) => {
   await open(page, '/join');
   await page.getByRole('textbox', { name: 'Team name' }).fill('Tilt Happens');
-  await page.getByRole('textbox', { name: 'Player 1 phone' }).fill('2025550190');
-  await page.getByRole('textbox', { name: 'Player 2 phone' }).fill('2025550191');
-  await page.getByRole('textbox', { name: '4-digit PIN' }).fill('4821');
-  await page.getByRole('textbox', { name: 'PIN again' }).fill('4821');
+  await fillPlayers(page);
+  await page.getByLabel('4-digit PIN').fill('4821');
+  await page.getByLabel('PIN again').fill('4821');
   await page.getByRole('button', { name: 'Use a sample photo' }).click();
   await page.getByRole('button', { name: 'Sign up', exact: true }).click();
 
@@ -48,10 +55,9 @@ test('a new team waits for an admin, who can then approve it', async ({ page }) 
 test('a team name that is taken, or PINs that differ, stop the sign-up', async ({ page }) => {
   await open(page, '/join');
   await page.getByRole('textbox', { name: 'Team name' }).fill('Flip City');
-  await page.getByRole('textbox', { name: 'Player 1 phone' }).fill('2025550190');
-  await page.getByRole('textbox', { name: 'Player 2 phone' }).fill('2025550191');
-  await page.getByRole('textbox', { name: '4-digit PIN' }).fill('4821');
-  await page.getByRole('textbox', { name: 'PIN again' }).fill('4822');
+  await fillPlayers(page);
+  await page.getByLabel('4-digit PIN').fill('4821');
+  await page.getByLabel('PIN again').fill('4822');
   await page.getByRole('button', { name: 'Use a sample photo' }).click();
   await page.getByRole('button', { name: 'Sign up', exact: true }).click();
   await expect(page).toHaveURL(/\/join$/);

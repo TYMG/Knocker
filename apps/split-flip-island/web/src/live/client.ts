@@ -67,6 +67,13 @@ async function callWith<T>(path: string, adminToken: string, body: unknown): Pro
   return data as T;
 }
 
+/** A past season, as the list shows it (api/src/seasons.ts). */
+export interface SeasonSummary {
+  seasonId: string; title: string; startDate: string; endDate: string; teams: number;
+  champion?: { teamId: string; teamName: string }; secondChance?: { teamId: string; teamName: string };
+  championPhoto?: string; championThumb?: string; archivedAt: string; deletedAt?: string;
+}
+
 /** teamToken: a solo player whose phone is now on a team. soloGone: they left the waitlist. */
 export interface LeagueResponse { version: number; league: SampleState; teamToken?: string; soloGone?: boolean }
 /** What GET /api/league says when there is no league yet. */
@@ -170,6 +177,19 @@ export const live = {
     return call<{ ok: true; teamName: string }>('me/setup', { teamName, pin, photoKey });
   },
   leaveWaitlist: () => call<{ ok: true }>('solo/leave', {}),
+  // Past seasons (api/src/seasons.ts).
+  seasons: () => call<{ seasons: SeasonSummary[]; trash?: SeasonSummary[] }>('seasons'),
+  pastSeason: (id: string) => call<{ season: SeasonSummary; league: SampleState }>(`seasons/${id}`),
+  archiveSeason: (title?: string) => call<SeasonSummary>('admin/seasons/archive', title ? { title } : {}),
+  deleteSeason: (id: string) => call<{ ok: true; restoreUntil: string }>(`admin/seasons/${id}/delete`, {}),
+  restoreSeason: (id: string) => call<{ ok: true }>(`admin/seasons/${id}/restore`, {}),
+  async seasonPhoto(id: string, photoDataUrl: string) {
+    const up = await call<UploadResponse>('uploads', { purpose: 'champion', seasonId: id });
+    const photo = await dataUrlToBlob(photoDataUrl);
+    await upload(up.photo, photo);
+    await upload(up.thumb!, await resizeImage(photo, 480, 0.8));
+    return call<{ ok: true }>(`admin/seasons/${id}/photo`, { photoKey: up.photo.key, thumbKey: up.thumb!.key });
+  },
   /** The sub list: offer to sub, and answer a team that asked. */
   setSubList: (on: boolean) => call<{ ok?: true }>('solo/sub-list', { on }),
   answerSubAsk: (askId: string, yes: boolean) => call<{ ok?: true }>('solo/sub-answer', { askId, yes }),

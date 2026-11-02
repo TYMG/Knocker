@@ -127,6 +127,16 @@ export function viewFor(league: League, who: (Actor & { owner?: boolean }) | nul
   };
 }
 
+/** Stored photo keys turned into addresses, for a league shown as a record (past seasons). */
+export function mapPhotos(l: League): League {
+  return {
+    ...l,
+    teams: l.teams.map((t) => ({ ...t, photo: photoSrc(t.photo) || teamPhoto(t.teamName) })),
+    scores: l.scores.map((x) => ({ ...x, photo: photoSrc(x.photo), thumb: photoSrc(x.thumb) })),
+    finals: { championship: finalPhotos(l.finals.championship), secondChance: finalPhotos(l.finals.secondChance) }
+  };
+}
+
 type FinalOf = League['finals']['championship'];
 const photoUrls = (photos: Record<string, { photo: string; thumb?: string }> | undefined) =>
   photos && Object.fromEntries(Object.entries(photos).map(([id, p]) => [id, { photo: photoSrc(p.photo) ?? '', thumb: photoSrc(p.thumb) }]));

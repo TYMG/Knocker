@@ -2,6 +2,8 @@
 // a switch between the two ways of scoring the league is testing, two charts of the weeks so
 // far, and the full table with the lines that mark who would play in each final.
 
+import { Link as RouterLink } from 'react-router';
+import Link from '@mui/material/Link';
 import { lazy, Suspense, useState } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -99,6 +101,8 @@ export default function Season() {
       <ChallengeChampionRace myTeamId={myTeamId} />
 
       <SeasonHighBonusList myTeamId={myTeamId} />
+
+      <Link component={RouterLink} to="/seasons" underline="hover" sx={{ fontWeight: 700, alignSelf: 'flex-start', py: 1 }}>Past seasons</Link>
     </Stack>
   );
 }

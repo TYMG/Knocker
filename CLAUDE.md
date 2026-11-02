@@ -286,6 +286,16 @@ The server runs the **same rules code** as the sample league, so the two can nev
   demo password comes off: `waf_enabled = true` then. `./scripts/sms-verify.sh spend-limit 30`
   sets the $30/month texting ceiling (no Terraform resource for it; the sandbox maximum is $1,
   so ask for $30 in the production access request first).
+- **Past seasons (Matt, Nov 2): every season is kept until the owner deletes it.**
+  `api/src/seasons.ts`: items `SEASONS#<league>` / `SEASON#<first night date>` with the league
+  gzipped through `forTheRecord` (nothing private: no phones, PINs, texts, waitlist answers).
+  Saved by Save this season (League setup) and always by Start over first. Public:
+  `GET /api/seasons`, `GET /api/seasons/{id}` (photo keys mapped by `mapPhotos`). Admin:
+  `POST /api/admin/seasons/archive`, `/{id}/photo` (the champions' photo, upload purpose
+  `champion`), owner-only `/{id}/delete` (needs a fresh authenticator code; 30-day trash) and
+  `/{id}/restore`; `emptyTrash` in the 15-minute task deletes for good after 30 days. Web:
+  `/seasons`, `/seasons/:id` (`pages/PastSeasons.tsx`, open to anyone), Past seasons on League
+  setup. The sample league shows one made-up past season.
 - **Scores survive bad bar wifi (Nov 2):** `web/src/live/outbox.ts`. A score that can't reach
   the server (no answer, or 408/429/5xx) is kept on the phone (localStorage `sfi-outbox`) and
   retried every 15 s, on `online` and when the app comes back to the front; the photo's keys

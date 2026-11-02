@@ -95,7 +95,7 @@ async function presign(key: string): Promise<PresignedUpload> {
 // ---------- POST /api/uploads ----------
 
 export async function createUpload(event: APIGatewayProxyEventV2): Promise<UploadResponse> {
-  const { purpose } = parseBody<{ purpose: 'team' | 'score' | 'finals' }>(event);
+  const { purpose } = parseBody<{ purpose: 'team' | 'score' | 'finals' | 'champion' }>(event);
   const l = leagueId();
   if (purpose === 'team') {
     await limitAddress(event, 'photoUpload');
@@ -127,7 +127,15 @@ export async function createUpload(event: APIGatewayProxyEventV2): Promise<Uploa
     const base = `leagues/${l}/finals/${teamId}-${randomUUID()}`;
     return { photo: await presign(`${base}.jpg`), thumb: await presign(`${base}-thumb.jpg`) };
   }
-  throw new HttpError(400, 'purpose must be "team", "score" or "finals".');
+  if (purpose === 'champion') {
+    // The champions' photo for a past season (seasons.ts).
+    await requireAdmin(event);
+    const seasonId = text(parseBody<{ seasonId?: string }>(event).seasonId);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(seasonId)) throw new HttpError(400, 'Say which season.');
+    const base = `leagues/${l}/seasons/${seasonId}/champions-${randomUUID()}`;
+    return { photo: await presign(`${base}.jpg`), thumb: await presign(`${base}-thumb.jpg`) };
+  }
+  throw new HttpError(400, 'purpose must be "team", "score", "finals" or "champion".');
 }
 
 // ---------- POST /api/teams (sign up) ----------

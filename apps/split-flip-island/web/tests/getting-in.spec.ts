@@ -105,3 +105,14 @@ test('switching from admin to team while on an admin page goes home, not to the 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { name: 'Left & Right' })).toBeVisible();
 });
+
+test('past seasons are open to anyone: the champions, the standings and the finals', async ({ page }) => {
+  await open(page, '/');
+  await page.getByRole('link', { name: 'Past seasons' }).click();
+  await expect(page).toHaveURL(/\/seasons$/);
+  await page.getByText('Fall 2026 season (sample)').click();
+  await expect(page).toHaveURL(/\/seasons\/2026-10-14$/);
+  await expect(page.getByText('Tilt Me Tender').first()).toBeVisible();
+  await expect(page.getByText('Won by Tilt Me Tender')).toBeVisible();
+  await expect(page.getByText('Second-chance final: Flip City')).toBeVisible();
+});

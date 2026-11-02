@@ -1,4 +1,5 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
+import { archiveNow, emptyTrash, getPastSeason, listSeasons, seasonAdmin } from './seasons.js';
 import { adminLogin, approveTeam, confirmTwoStep, startTwoStep, purgeExpired, removeTeam, renameTeam } from './admin.js';
 import { sameSecret } from './auth.js';
 import { adminEnterScore, adminFinalsScore, createUpload, login, register, submitScore } from './handlers.js';
@@ -56,13 +57,19 @@ const routes: Record<string, { run: Route; status?: 201 }> = {
   'POST /api/solo/cancel-ask': { run: soloCancelAsk },
   'POST /api/solo/answer': { run: soloAnswer },
   'POST /api/solo/leave': { run: soloLeave },
-  'POST /api/admin/league/start-over': { run: startOver }
+  'POST /api/admin/league/start-over': { run: startOver },
+  'GET /api/seasons': { run: listSeasons },
+  'POST /api/admin/seasons/archive': { run: archiveNow }
 };
 
 
 // POST /api/admin/teams/{teamId}/approve, /remove and /reset-pin. Team IDs are short slugs
 // made from the team name ("left-and-right").
 const TEAM_ACTION = /^POST \/api\/admin\/teams\/([a-z0-9-]{1,40})\/(approve|remove|reset-pin|rename)$/;
+// Past seasons, known by the date of their first night: GET /api/seasons/{id}, and
+// POST /api/admin/seasons/{id}/photo|delete|restore.
+const SEASON_GET = /^GET \/api\/seasons\/(\d{4}-\d{2}-\d{2})$/;
+const SEASON_ACTION = /^POST \/api\/admin\/seasons\/(\d{4}-\d{2}-\d{2})\/(photo|delete|restore)$/;
 
 /** Schedules invoke the function with one of these instead of a web request (see infra). */
 interface ScheduledTask { task: 'purge' | 'reminders' }
@@ -97,6 +104,9 @@ export async function handler(event: APIGatewayProxyEventV2 | ScheduledTask): Pr
     console.log('Purged unapproved sign-ups', JSON.stringify(result));
     // 30 days after the finals: phone numbers and other personal details go (retention.ts).
     const forgot = await forgetAfterSeason();
+    // Past seasons in the trash for over 30 days are deleted for good.
+    const emptied = await emptyTrash();
+    if (emptied) console.log('Emptied the season trash', emptied);
     if (!('skipped' in forgot)) console.log('Forgot personal details after the season', JSON.stringify(forgot));
     return { ...result, forgot };
   }
@@ -107,6 +117,10 @@ export async function handler(event: APIGatewayProxyEventV2 | ScheduledTask): Pr
   try {
     const route = routes[key];
     if (route) return json(route.status ?? 200, await route.run(event));
+    const past = SEASON_GET.exec(key);
+    if (past) return json(200, await getPastSeason(event, past[1]!));
+    const seasonAct = SEASON_ACTION.exec(key);
+    if (seasonAct) return json(200, await seasonAdmin(event, seasonAct[1]!, seasonAct[2] as 'photo' | 'delete' | 'restore'));
     const action = TEAM_ACTION.exec(key);
     if (action) {
       const [, teamId, verb] = action;

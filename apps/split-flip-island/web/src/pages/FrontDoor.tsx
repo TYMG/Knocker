@@ -382,16 +382,17 @@ export default function FrontDoor() {
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' } }}>{signUp}</Box>
           </Section>
 
-          {!outsider && <Stack direction="row" spacing={3} sx={{ justifyContent: 'center', borderTop: 1, borderColor: 'divider', pt: 1 }}>
+          <Stack direction="row" spacing={3} sx={{ justifyContent: 'center', borderTop: 1, borderColor: 'divider', pt: 1 }}>
             {[
-              { to: '/standings/log', label: 'League log' },
-              { to: '/standings/finals', label: 'Championship' }
+              ...(outsider ? [] : [{ to: '/standings/log', label: 'League log' }, { to: '/standings/finals', label: 'Championship' }]),
+              // History, open to anyone, visitors included.
+              { to: '/seasons', label: 'Past seasons' }
             ].map((l) => (
               <Link key={l.to} component={RouterLink} to={l.to} underline="hover" sx={{ color: 'text.secondary', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
                 {l.label}
               </Link>
             ))}
-          </Stack>}
+          </Stack>
         </Stack>
       </Page>
     </Box>

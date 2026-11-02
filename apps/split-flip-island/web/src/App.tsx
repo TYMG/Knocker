@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import PastSeasons, { PastSeason } from './pages/PastSeasons';
 import { startOutbox } from './live/outbox';
 import AdminCodeDialog from './ui/AdminCodeDialog';
 import Box from '@mui/material/Box';
@@ -140,6 +141,9 @@ export default function App() {
           <Route path="/login" element={<LogIn />} />
           <Route path="/solo" element={<Solo />} />
           <Route path="/tour" element={<Tour />} />
+          {/* Past seasons are history, open to anyone (Matt, Nov 2). */}
+          <Route path="/seasons" element={<PastSeasons />} />
+          <Route path="/seasons/:seasonId" element={<PastSeason />} />
           <Route path="/settings" element={<Settings />} />
 
           {/* About the league itself: anyone in the sample; in the live league, only its players */}

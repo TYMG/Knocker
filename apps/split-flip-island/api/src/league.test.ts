@@ -219,6 +219,55 @@ describe('the sub list', () => {
   });
 });
 
+describe('past seasons', () => {
+  const ownerAdmin = async () => {
+    fake.table.put({ PK: 'ADMIN#sfi-s1', SK: 'ADMIN#matt', type: 'admin', name: 'Matt', passHash: hashPassword('correct horse battery'), tokenVersion: 1, createdAt: '2026-10-06T00:00:00.000Z', owner: true, totp: testTotp() });
+    return asAdmin();
+  };
+
+  it('Start over keeps the season; anyone can look back at it, with nothing private', async () => {
+    const me = await ownerAdmin();
+    expect((await call('POST', '/api/admin/league/start-over', { ...me, body: { confirm: 'START OVER', password: 'correct horse battery' } })).status).toBe(200);
+    const list = (await call('GET', '/api/seasons')).body;
+    expect(list.trash).toBeUndefined(); // visitors don't see the trash
+    expect(list.seasons).toEqual([expect.objectContaining({ seasonId: '2026-11-05', title: 'November 2026 season', teams: 2 })]);
+    const past = (await call('GET', '/api/seasons/2026-11-05')).body;
+    expect(past.league.teams.map((t: any) => t.teamName)).toEqual(['Left & Right', 'Tilt Me Tender']); // the pending sign-up isn't part of it
+    expect(JSON.stringify(past)).not.toMatch(/2025550|pinHash|traits/);
+    expect((await call('GET', '/api/seasons/2026-12-01')).status).toBe(404);
+  });
+
+  it('an admin saves the season any time; the owner deletes it (with a code) to a 30-day trash and can restore it', async () => {
+    const me = await ownerAdmin();
+    expect((await call('POST', '/api/admin/seasons/archive', { ...me, body: { title: 'Season 1' } })).body.title).toBe('Season 1');
+    expect((await call('POST', '/api/admin/seasons/archive', me)).body.title).toBe('Season 1'); // saving again keeps the title
+    // The champions' photo.
+    const base = 'leagues/sfi-s1/seasons/2026-11-05/champions-0f8fad5b-d9cb-469f-a165-70867728950e';
+    fake.bucket.objects.set(`${base}.jpg`, new Uint8Array(1));
+    expect((await call('POST', '/api/admin/seasons/2026-11-05/photo', { ...me, body: { photoKey: `${base}.jpg`, thumbKey: `${base}-thumb.jpg` } })).status).toBe(200);
+    expect((await call('GET', '/api/seasons')).body.seasons[0].championPhoto).toBe(`/${base}.jpg`);
+
+    expect((await call('POST', '/api/admin/seasons/2026-11-05/delete', await asAdminNoCode())).status).toBe(428); // needs a fresh code
+    const notOwner = { headers: { 'x-admin-token': issueAdminToken('Jo', 'sfi-s1', 1) } };
+    fake.table.put({ PK: 'ADMIN#sfi-s1', SK: 'ADMIN#jo', type: 'admin', name: 'Jo', passHash: 'x', tokenVersion: 1, createdAt: '2026-10-06T00:00:00.000Z', totp: testTotp() });
+    expect((await call('POST', '/api/admin/seasons/2026-11-05/delete', notOwner)).status).toBe(403);
+    expect((await call('POST', '/api/admin/seasons/2026-11-05/delete', me)).status).toBe(200);
+    expect((await call('GET', '/api/seasons')).body.seasons).toEqual([]);
+    expect((await call('GET', '/api/seasons/2026-11-05')).status).toBe(404);
+    expect((await call('GET', '/api/seasons', me)).body.trash).toHaveLength(1);
+    expect((await call('POST', '/api/admin/seasons/2026-11-05/restore', me)).status).toBe(200);
+    expect((await call('GET', '/api/seasons')).body.seasons).toHaveLength(1);
+
+    // In the trash for more than 30 days: gone for good, photo and all.
+    const { emptyTrash } = await import('./seasons.js');
+    await call('POST', '/api/admin/seasons/2026-11-05/delete', me);
+    expect(await emptyTrash(Date.now() + 29 * 86_400_000)).toBe(0);
+    expect(await emptyTrash(Date.now() + 31 * 86_400_000)).toBe(1);
+    expect((await call('GET', '/api/seasons', me)).body).toEqual({ seasons: [], trash: [] });
+    expect(fake.bucket.objects.has(`${base}.jpg`)).toBe(false);
+  });
+});
+
 describe('finals scores', () => {
   // A championship with four teams, locked in, game 1 on Godzilla in seed order.
   async function finalsUnderway() {

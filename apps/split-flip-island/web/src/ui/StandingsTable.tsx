@@ -23,7 +23,7 @@ export interface StandingsRow {
  * `cuts` draws a labelled line after a place, e.g. { 4: 'Top 4 play the championship' }.
  */
 export default function StandingsTable({
-  rows, myTeamId, unit = 'pts', showChange = true, since, cuts, limit
+  rows, myTeamId, unit = 'pts', showChange = true, since, cuts, limit, plainNames
 }: {
   rows: StandingsRow[];
   myTeamId?: string;
@@ -34,6 +34,8 @@ export default function StandingsTable({
   cuts?: Record<number, string>;
   /** Show only the first rows. */
   limit?: number;
+  /** Names without links (a past season: its teams have no pages in the current league). */
+  plainNames?: boolean;
 }) {
   if (rows.length === 0) return <EmptyNote>No teams yet.</EmptyNote>;
   const shown = limit ? rows.slice(0, limit) : rows;
@@ -55,7 +57,7 @@ export default function StandingsTable({
               {arrows && <Movement change={r.change} since={since} />}
               <TeamAvatar team={r.team} mine={r.team.teamId === myTeamId} />
               <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <TeamLink team={r.team} />
+                {plainNames ? <Typography sx={{ fontWeight: 700 }} noWrap>{r.team.teamName}</Typography> : <TeamLink team={r.team} />}
                 {(r.note || r.team.eliminated) && (
                   <Typography variant="body2" color="textSecondary" noWrap>
                     {r.note ?? 'Out of the running (no-shows)'}

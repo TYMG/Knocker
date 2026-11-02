@@ -3,7 +3,10 @@
 //
 // On the sample league, starting over and setting up only change the made-up league in this
 // browser ("Back to the demo" brings the demo back). On the live league they go to the server.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link as RouterLink } from 'react-router';
+import PhotoPicker, { type PickedPhoto } from '../../ui/PhotoPicker';
+import type { SeasonSummary } from '../../live/client';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -41,6 +44,7 @@ export default function LeagueSetup() {
         <Stack spacing={4}>
           <Season />
           <Scoring />
+          <PastSeasonsAdmin />
           <Pause />
           <StartOver onSampleStartOver={() => setSettingUp(true)} />
         </Stack>
@@ -68,6 +72,82 @@ function Season() {
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
           Change night times in Night settings, machines in Locations and machines, and skip a week in Weeks.
         </Typography>
+      </Card>
+    </Section>
+  );
+}
+
+/**
+ * Past seasons (Matt, Nov 2): save the season to Past seasons (Start over always does it first),
+ * add the champions' photo, and, for the owner, delete a season to a 30-day trash or restore it.
+ */
+function PastSeasonsAdmin() {
+  const league = useLeague();
+  const liveOn = useAppSelector((s) => s.live.on);
+  const dispatch = useAppDispatch();
+  const [data, setData] = useState<{ seasons: SeasonSummary[]; trash?: SeasonSummary[] } | null>(null);
+  const [title, setTitle] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+  const [photoFor, setPhotoFor] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const reload = () => { if (liveOn) live.seasons().then(setData).catch((e: Error) => setFailed(e.message)); };
+  useEffect(reload, [liveOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const run = (job: () => Promise<unknown>, done: string) => {
+    setBusy(true); setFailed('');
+    job().then(() => { dispatch(showToast(done)); reload(); }).catch((e: Error) => setFailed(e.message)).finally(() => setBusy(false));
+  };
+  if (!liveOn) {
+    return (
+      <Section title="Past seasons">
+        <Card variant="outlined" sx={{ p: 2 }}>
+          <Typography variant="body2" color="textSecondary">
+            On the live league, save the season here once the finals are done (Start over always saves it first), and add a photo of the champions. Every season stays in Past seasons until the owner deletes it; a deleted season can be restored for 30 days. The sample league shows one made-up past season.
+          </Typography>
+          <Button component={RouterLink} to="/seasons" sx={{ mt: 1 }}>See Past seasons</Button>
+        </Card>
+      </Section>
+    );
+  }
+  return (
+    <Section title="Past seasons">
+      <Card variant="outlined" sx={{ p: 2 }}>
+        <Stack spacing={1.5}>
+          <Typography variant="body2" color="textSecondary">Save this season to Past seasons once the finals are done. Saving again updates it. Start over always saves it first.</Typography>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+            <TextField size="small" label="Title (optional)" placeholder="Season 1" value={title} onChange={(e) => setTitle(e.target.value.slice(0, 60))} sx={{ flex: 1 }} />
+            <Button variant="contained" disabled={busy || !league.weeks.length} onClick={() => run(() => live.archiveSeason(title.trim() || undefined), 'Saved to Past seasons.')}>Save this season</Button>
+          </Stack>
+          {failed && <Alert severity="error">{failed}</Alert>}
+          {data?.seasons.map((x) => (
+            <Box key={x.seasonId} sx={{ borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
+              <Typography sx={{ fontWeight: 700 }}>{x.title}</Typography>
+              <Typography variant="body2" color="textSecondary">{x.champion ? `Champions: ${x.champion.teamName}` : 'No champion'} · {x.championPhoto ? 'has a photo' : 'no photo yet'}</Typography>
+              <Stack direction="row" spacing={1} sx={{ mt: 0.75, flexWrap: 'wrap' }}>
+                <Button size="small" component={RouterLink} to={`/seasons/${x.seasonId}`}>Open</Button>
+                <Button size="small" onClick={() => { setPhotoFor(x.seasonId); setPhoto(null); }}>{x.championPhoto ? "Change the champions' photo" : "Add the champions' photo"}</Button>
+                {league.adminIsOwner && <Button size="small" color="error" disabled={busy} onClick={() => run(() => live.deleteSeason(x.seasonId), `${x.title} moved to the trash. Restore it here within 30 days.`)}>Delete</Button>}
+              </Stack>
+              {photoFor === x.seasonId && (
+                <Stack spacing={1} sx={{ mt: 1 }}>
+                  <PhotoPicker value={photo} onChange={setPhoto} standIn="" hint="The champions together, trophy and all." facing="environment" />
+                  <Button variant="contained" size="small" disabled={busy || !photo?.photo} onClick={() => run(async () => { await live.seasonPhoto(x.seasonId, photo!.photo!); setPhotoFor(null); }, "Champions' photo saved.")} sx={{ alignSelf: 'flex-start' }}>Save the photo</Button>
+                </Stack>
+              )}
+            </Box>
+          ))}
+          {data?.trash && data.trash.length > 0 && (
+            <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
+              <Typography sx={{ fontWeight: 700 }}>Trash</Typography>
+              {data.trash.map((x) => (
+                <Stack key={x.seasonId} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                  <Typography variant="body2" sx={{ flex: 1 }}>{x.title}: deleted for good 30 days after {x.deletedAt ? shortDate(x.deletedAt.slice(0, 10)) : ''}</Typography>
+                  {league.adminIsOwner && <Button size="small" disabled={busy} onClick={() => run(() => live.restoreSeason(x.seasonId), `${x.title} is back in Past seasons.`)}>Restore</Button>}
+                </Stack>
+              ))}
+            </Box>
+          )}
+        </Stack>
       </Card>
     </Section>
   );

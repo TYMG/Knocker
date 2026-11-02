@@ -2,6 +2,7 @@
 //   POST /api/admin/league/setup       any admin, only when there is no league: creates the season
 //   POST /api/admin/league/start-over  the owner only, with the words START OVER: deletes it all
 // Pausing is an ordinary admin rule (setPaused) through POST /api/league/action.
+import { archiveLeague } from './seasons.js';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { CreateBackupCommand } from '@aws-sdk/client-dynamodb';
 import { BatchWriteCommand } from '@aws-sdk/lib-dynamodb';
@@ -79,6 +80,9 @@ export async function startOver(event: APIGatewayProxyEventV2): Promise<{ delete
   // A full backup of the table first, kept in AWS (DynamoDB backups), so a mistaken Start over
   // can be undone. If the backup can't be made, nothing is deleted.
   const backup = await backupTable(`before-start-over-${admin.name}`);
+  // The season is kept in Past seasons first (Matt, Nov 2: keep every season unless deleted).
+  const state = await loadLeagueState();
+  if (state?.league.weeks.length) await archiveLeague(state.league, admin.name);
   const deleted = await clearLeague();
   console.log('League started over', JSON.stringify({ by: admin.name, deleted, backup }));
   return { deleted };

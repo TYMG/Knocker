@@ -192,6 +192,18 @@ export const TOUR: TourPage[] = [
     does: ['Read everything that happened, newest first.', 'Filter to scores or to admin changes.', 'Every admin change shows its reason. No phone numbers or PINs ever appear.']
   },
   {
+    path: '/seasons', example: '/seasons', title: 'Past seasons', group: 'Following the league', role: 'visitor',
+    who: 'Anyone, visitors included: it is history, not the live league.',
+    when: 'Looking back at who won, or showing a friend what the league is.',
+    does: ['Every season kept, newest first, with the champions and their photo.', 'The sample league has one made-up past season.']
+  },
+  {
+    path: '/seasons/:seasonId', example: '/seasons/2026-10-14', title: 'One past season', group: 'Following the league', role: 'visitor',
+    who: 'Anyone.',
+    when: 'After a season ends.',
+    does: ['The champions and their photo, and the second-chance winner.', 'Final standings, both finals game by game with every score photo, Challenge Champion and season highs.', 'The whole league log.']
+  },
+  {
     path: '/teams/:teamId', example: '/teams/flip-city', title: 'A team', group: 'Following the league', role: 'visitor',
     who: 'Anyone. Reached by tapping a team name in any table.',
     when: 'Sizing up a rival.',

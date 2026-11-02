@@ -4,7 +4,7 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useAppDispatch, useLeague, useMe, useOutsider } from '../hooks';
+import { useAppDispatch, useAppSelector, useLeague, useMe, useOutsider } from '../hooks';
 import { setLive } from '../live/sync';
 import { sample } from '../sample/slice';
 import { until } from '../sample/time';
@@ -156,6 +156,10 @@ export function TeamOnly() {
 export function AdminOnly() {
   const me = useMe();
   const { pathname } = useLocation();
+  // Switching away from admin in the sample strip: the new role is already set and the app is on
+  // its way home, so show nothing rather than sending them to the admin log-in.
+  const switching = useAppSelector((s) => s.ui.pendingRole);
+  if (!me.isAdmin && switching) return null;
   if (!me.isAdmin) return <Navigate to="/admin/login" replace state={{ next: pathname }} />;
   return <Outlet />;
 }

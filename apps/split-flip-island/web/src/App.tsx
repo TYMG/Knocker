@@ -99,7 +99,7 @@ function FinishRoleSwitch() {
   const dispatch = useAppDispatch();
   useEffect(() => {
     if (!pending || pathname.startsWith('/admin')) return;
-    dispatch(sample.setRole(pending));
+    // The role was set when the switch started (SampleBar); now home, the switch is done.
     dispatch(setPendingRole(null));
   }, [pending, pathname, dispatch]);
   return null;

@@ -38,7 +38,9 @@ export async function open(page: Page, path: string, as: Viewer = 'Visitor', opt
 
 /** Switches who you are part way through a scenario, keeping everything done so far. */
 export async function become(page: Page, as: Viewer) {
-  await page.getByRole('group', { name: 'View the app as' }).getByRole('button', { name: as, exact: true }).click();
+  const button = page.getByRole('group', { name: 'View the app as' }).getByRole('button', { name: as, exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
 }
 
 /** Goes to another page, keeping who you are and everything done so far in the scenario. */

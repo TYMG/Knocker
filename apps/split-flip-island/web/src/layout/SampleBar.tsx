@@ -38,7 +38,10 @@ export default function SampleBar() {
     if (!next) return;
     const role: Role = next === 'team-admin' ? 'admin' : next;
     if (role !== 'admin' && pathname.startsWith('/admin')) {
+      // The role changes now (so a reload can't lose it); the pending mark keeps the admin page
+      // from sending them to the admin log-in on the way home. FinishRoleSwitch clears it.
       dispatch(setPendingRole(role));
+      dispatch(sample.setRole(role));
       navigate('/');
       return;
     }

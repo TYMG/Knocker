@@ -72,7 +72,22 @@ function waitlistFor(waitlist: SWaitlistEntry[], who: (Actor & { owner?: boolean
       });
     }
   }
+  // Approved teams also see the sub list: players who said they'd sub, by first name.
+  if (who?.kind === 'team') {
+    return waitlist.map((w) => (w.subbing ? { id: w.id, name: w.name, ...(w.pronouns ? { pronouns: w.pronouns } : {}), at: w.at, subbing: true } : { id: w.id, name: '', at: w.at }));
+  }
   return waitlist.map((w) => ({ id: w.id, name: '', at: w.at }));
+}
+
+/** Asks to sub: admins see all, a team its own (with the player's name), a solo player the ones to them (with the team's name). */
+function subAsksFor(league: League, who: (Actor & { owner?: boolean }) | null): League['subAsks'] {
+  const name = (teamId: string) => league.teams.find((t) => t.teamId === teamId)?.teamName ?? '';
+  const solo = (soloId: string) => league.waitlist.find((w) => w.id === soloId)?.name ?? '';
+  const asks = league.subAsks ?? [];
+  if (who?.kind === 'admin') return asks.map((x) => ({ ...x, teamName: name(x.teamId), soloName: solo(x.soloId) }));
+  if (who?.kind === 'team') return asks.filter((x) => x.teamId === who.teamId).map((x) => ({ ...x, soloName: solo(x.soloId) }));
+  if (who?.kind === 'solo') return asks.filter((x) => x.soloId === who.soloId).map((x) => ({ ...x, teamName: name(x.teamId) }));
+  return [];
 }
 
 /**
@@ -107,7 +122,8 @@ export function viewFor(league: League, who: (Actor & { owner?: boolean }) | nul
       : { ...x, photo: photoSrc(x.photo), thumb: photoSrc(x.thumb), ...(admin && reportedBy ? { reportedBy } : {}) })),
     pendingSubs: Object.fromEntries(Object.entries(league.pendingSubs ?? {}).filter(([teamId]) => admin || teamId === mine)),
     // Finals score photos: stored keys become addresses the pages can show.
-    finals: { championship: finalPhotos(league.finals.championship), secondChance: finalPhotos(league.finals.secondChance) }
+    finals: { championship: finalPhotos(league.finals.championship), secondChance: finalPhotos(league.finals.secondChance) },
+    subAsks: subAsksFor(league, who)
   };
 }
 
@@ -158,6 +174,7 @@ function outsiderView(league: League, who: (Actor & { owner?: boolean }) | null,
     log: [],
     feed: league.feed.filter((f) => f.teamId === mine),
     waitlist: waitlistFor(league.waitlist, who),
+    subAsks: subAsksFor(league, who),
     night: league.night,
     finals: { championship: emptyFinal(league.finals.championship), secondChance: emptyFinal(league.finals.secondChance) },
     seq: 0,
@@ -215,6 +232,8 @@ function forTeam(league: League, teamId: string, type: LeagueActionName, payload
   switch (type) {
     case 'joinLine': if (typeof p === 'object') delete p.teamId; return p;
     case 'requestCheckIn': return typeof p === 'object' ? { subs: p.subs } : undefined;
+    // Asking for a sub is always for your own team.
+    case 'askSub': case 'cancelSubAsk': if (typeof p === 'object') delete p.teamId; return p;
     // These take a team id; a team can only ever act for itself (the rule uses the caller's own).
     case 'leaveLine': case 'startTurn': case 'cancelCheckInRequest': return undefined;
     case 'answerChallenge': mustOwn(league.challenges.some((c) => c.id === (p as Record<string, unknown>)?.id && c.toTeamId === teamId)); return p;

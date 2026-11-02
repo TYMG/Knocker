@@ -6,7 +6,8 @@ import type { LeagueActionName } from './rules.js';
 /** A logged-in team, always for its own team. */
 export const TEAM_ACTIONS: ReadonlySet<LeagueActionName> = new Set<LeagueActionName>([
   'joinLine', 'leaveLine', 'startTurn', 'requestCheckIn', 'cancelCheckInRequest', 'challenge', 'answerChallenge',
-  'forgivenSeen', 'forfeitSeen', 'noShowSeen', 'eliminatedSeen', 'answerSeasonTexts', 'reportScorePhoto'
+  'forgivenSeen', 'forfeitSeen', 'noShowSeen', 'eliminatedSeen', 'answerSeasonTexts', 'reportScorePhoto',
+  'askSub', 'cancelSubAsk'
 ]);
 
 /** An admin. Admins may also use the team actions (naming the team). */
@@ -35,5 +36,5 @@ export const ADMIN_CODE_ACTIONS: ReadonlySet<LeagueActionName> = new Set<LeagueA
  */
 export const SERVER_ONLY: ReadonlySet<LeagueActionName> = new Set<LeagueActionName>([
   'signUp', 'joinWaitlist', 'submitScore', 'adminEnterScore', 'approveTeam', 'removeSignUp', 'pairWaitlist',
-  'finalsScore', 'finalsPlayoffScore', 'finalsPlayoff', 'resetPin', 'setSmsOptIn', 'leagueNote', 'expireSignUp', 'swipe', 'askToPair', 'cancelAsk', 'answerPair', 'leaveWaitlist', 'finishTeamSetup', 'renameTeam'
+  'finalsScore', 'finalsPlayoffScore', 'finalsPlayoff', 'setSubbing', 'answerSubAsk', 'resetPin', 'setSmsOptIn', 'leagueNote', 'expireSignUp', 'swipe', 'askToPair', 'cancelAsk', 'answerPair', 'leaveWaitlist', 'finishTeamSetup', 'renameTeam'
 ]);

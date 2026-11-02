@@ -129,6 +129,8 @@ function pairUpSolos(s: SampleState, asker: SWaitlistEntry, other: SWaitlistEntr
 /** Takes solo players off the waitlist, and out of everyone's picks. */
 function dropSolos(s: SampleState, ids: string[]) {
   s.waitlist = s.waitlist.filter((w) => !ids.includes(w.id));
+  // Asks to sub that are still open go too (a yes already given stands for tonight).
+  if (s.subAsks) s.subAsks = s.subAsks.filter((x) => !ids.includes(x.soloId) || x.answer === 'yes');
   for (const w of s.waitlist) {
     if (w.likes?.some((x) => ids.includes(x))) w.likes = w.likes.filter((x) => !ids.includes(x));
     if (w.passes?.some((x) => ids.includes(x))) w.passes = w.passes.filter((x) => !ids.includes(x));
@@ -213,6 +215,45 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         from.asked = undefined;
       },
       /** Answer a match who asked to pair up: yes makes the team (both have agreed), no clears the request. */
+      // ---- The sub list: solo players who'd sub for a team tonight (Matt, Nov 2) ----
+
+      /** A solo player joins or leaves the sub list. */
+      setSubbing(s: SampleState, a: PayloadAction<{ on: boolean; meId?: string }>) {
+        const me = s.waitlist.find((w) => w.id === (a.payload.meId ?? s.mySoloId));
+        if (!me || !!me.subbing === !!a.payload.on) return;
+        me.subbing = !!a.payload.on;
+        // Off the list: any open asks to them go away.
+        if (!me.subbing) s.subAsks = (s.subAsks ?? []).filter((x) => x.soloId !== me.id || x.answer);
+      },
+      /** A team asks a player on the sub list to play in for one partner tonight. */
+      askSub(s: SampleState, a: PayloadAction<{ soloId: string; outPlayer: 0 | 1; teamId?: string }>) {
+        const teamId = a.payload.teamId ?? s.myTeamId;
+        const t = s.teams.find((x) => x.teamId === teamId && x.status === 'approved');
+        const solo = s.waitlist.find((w) => w.id === a.payload.soloId && w.subbing);
+        const { outPlayer } = a.payload;
+        if (!t || !solo || (outPlayer !== 0 && outPlayer !== 1) || s.checkIns[teamId]) return;
+        const snap = current(s);
+        if (subsUsed(snap, teamId)[outPlayer]) return;
+        const week = currentWeek(snap).week;
+        // Already subbing for someone tonight.
+        if ((s.subAsks ?? []).some((x) => x.soloId === solo.id && x.week === week && x.answer === 'yes')) return;
+        // One ask per partner: a new one replaces the last. Old weeks' asks are cleared out.
+        s.subAsks = (s.subAsks ?? []).filter((x) => x.week === week && !(x.teamId === teamId && x.outPlayer === outPlayer));
+        s.subAsks.push({ id: nextId(s, 'k'), teamId, soloId: solo.id, outPlayer, week, at: s.now });
+      },
+      /** A team takes back its ask for one partner (found another sub, or the partner made it). */
+      cancelSubAsk(s: SampleState, a: PayloadAction<{ outPlayer: 0 | 1; teamId?: string }>) {
+        const teamId = a.payload.teamId ?? s.myTeamId;
+        s.subAsks = (s.subAsks ?? []).filter((x) => !(x.teamId === teamId && x.outPlayer === a.payload.outPlayer));
+      },
+      /** The solo player answers. Yes fills in their name as the team's sub; one team a night. */
+      answerSubAsk(s: SampleState, a: PayloadAction<{ askId: string; yes: boolean; meId?: string }>) {
+        const meId = a.payload.meId ?? s.mySoloId;
+        const ask = (s.subAsks ?? []).find((x) => x.id === a.payload.askId && x.soloId === meId);
+        if (!ask || ask.answer) return;
+        if (a.payload.yes && (s.subAsks ?? []).some((x) => x.soloId === meId && x.week === ask.week && x.answer === 'yes')) return;
+        ask.answer = a.payload.yes ? 'yes' : 'no';
+      },
       answerPair(s: SampleState, a: PayloadAction<{ fromId: string; accept: boolean; meId?: string }>) {
         const pair = soloPair(s, a.payload.meId, a.payload.fromId);
         if (!pair) return;

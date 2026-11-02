@@ -224,6 +224,26 @@ export interface SWaitlistEntry {
   askedMe?: boolean;
   /** Sent to admins only: the other waiting players this one fits (both ways). */
   fitsWith?: string[];
+  /** Said "I'd sub": teams that need a sub can ask them (Matt, Nov 2). Shown to teams by first name. */
+  subbing?: boolean;
+}
+
+/**
+ * A team asking a solo player on the sub list to play in for one partner tonight. The player
+ * says yes or no in the app; a yes fills in their name as the team's sub at check-in.
+ */
+export interface SSubAsk {
+  id: string;
+  teamId: string;
+  soloId: string;
+  outPlayer: 0 | 1;
+  week: number;
+  at: string;
+  answer?: 'yes' | 'no';
+  /** Sent with the ask to the solo player (who sees no teams otherwise). */
+  teamName?: string;
+  /** Sent with the ask to the team: the player's first name. */
+  soloName?: string;
 }
 
 export interface SNightSettings {
@@ -305,6 +325,8 @@ export interface SampleState {
   subs?: SSub[];
   /** Subs a team asked for when it tapped "I'm here", waiting with the check-in request. */
   pendingSubs?: Record<string, { outPlayer: 0 | 1; subName: string }[]>;
+  /** Teams asking solo players on the sub list to sub tonight. */
+  subAsks?: SSubAsk[];
   lineEvents?: SLineEvent[];
   checkIns: Record<string, string>; // teamId -> time, tonight
   /** Teams that tapped "I'm here" and are waiting for an admin to confirm: teamId -> time. */

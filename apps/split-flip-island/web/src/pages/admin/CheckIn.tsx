@@ -134,8 +134,8 @@ export default function CheckIn() {
                   <RowText
                     primary={t.teamName}
                     secondary={(() => {
-                      const sub = tonightSubs.find((x) => x.teamId === t.teamId);
-                      return `Checked in at ${clock(league.checkIns[t.teamId]!)}${sub ? `. Sub: ${sub.subName} in for ${t.players[sub.outPlayer]}` : ''}`;
+                      const subs = tonightSubs.filter((x) => x.teamId === t.teamId);
+                      return `Checked in at ${clock(league.checkIns[t.teamId]!)}${subs.length ? `. ${subs.length === 2 ? 'Subs' : 'Sub'}: ${subs.map((x) => `${x.subName} in for ${t.players[x.outPlayer]}`).join(', ')}` : ''}`;
                     })()}
                   />
                   <Button

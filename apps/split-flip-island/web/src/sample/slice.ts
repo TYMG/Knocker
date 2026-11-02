@@ -16,7 +16,7 @@ import { addLog, fmt, leaveLines, lineEvent, lineOf, makeLeagueRules, names, typ
 export { startWeek, TURN_MS };
 
 /** Bump this when the shape of the sample data changes, so old saved copies are ignored. */
-const SAVED_KEY = 'sfi-sample-v4'; // v4 (Nov 2): sample no-shows, subs and forfeits
+const SAVED_KEY = 'sfi-sample-v5'; // v5 (Nov 2): no-shows, subs, forfeits, and a sub list
 
 /** The sample league as last saved in this tab (or the story's start). */
 export function loadSavedSample(): SampleState {

@@ -1,6 +1,6 @@
 // What a team does on league night. You are Left & Right: 7th tonight with 12 points,
 // South Park still to play, 3rd in line for Godzilla.
-import { expect, go, open, showAllTeams, standingOf, test } from './helpers';
+import { become, expect, go, open, showAllTeams, standingOf, test } from './helpers';
 
 test('posting a score moves the team up the standings', async ({ page }) => {
   await open(page, '/standings', 'Team');
@@ -95,4 +95,17 @@ test('the machine page shows its line and tonight\'s board', async ({ page }) =>
   await go(page, '/machines/venom');
   await expect(page.getByText(/Out tonight/).first()).toBeVisible();
   await expect(page.getByRole('link', { name: /Submit a score/ })).toHaveCount(0);
+});
+
+test('a team needing a sub asks someone on the sub list, and a yes fills in the name', async ({ page }) => {
+  await open(page, '/admin/check-in', 'Admin');
+  await page.getByRole('button', { name: 'Undo check-in for Left & Right' }).click();
+  await become(page, 'Team');
+  await go(page, '/');
+  await page.getByRole('group', { name: 'Is Riley here?' }).getByRole('button', { name: 'Sub' }).click();
+  await page.getByRole('button', { name: 'Dana (she/her)' }).click();
+  await expect(page.getByText(/Asked Dana\. Waiting for their answer/)).toBeVisible();
+  // In the sample league, players on the sub list say yes after a moment.
+  await expect(page.getByText('Dana said yes.')).toBeVisible();
+  await expect(page.getByLabel("Sub's name, in for Riley")).toHaveValue('Dana');
 });

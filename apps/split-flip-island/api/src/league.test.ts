@@ -184,6 +184,41 @@ describe('subs', () => {
   });
 });
 
+describe('the sub list', () => {
+  it('a solo player offers to sub; a team asks; a yes is theirs for the night, and only one team a night', async () => {
+    const traits = { why: 'win', energy: 'loud', experience: 'some', style: 'coach' };
+    const dana = (await call('POST', '/api/waitlist', { body: { name: 'Dana', phone: '2025550177', pin: '4826', traits, wants: 'anyone' } })).body;
+    const asDana = { headers: { 'x-solo-token': dana.token } };
+    const admin = await asAdmin();
+    await act('openNight', { by: 'admin' }, admin);
+    // Not on the sub list yet: teams don't see her name, and can't ask her.
+    const seen = async () => (await call('GET', '/api/league', asTeam('aaaa1111'))).body.league;
+    expect((await seen()).waitlist.find((w: any) => w.id === dana.soloId).name).toBe('');
+    expect((await act('askSub', { soloId: dana.soloId, outPlayer: 0 }, asTeam('aaaa1111'))).status).toBe(409);
+    expect((await call('POST', '/api/solo/sub-list', { ...asDana, body: { on: true } })).status).toBe(200);
+    expect((await seen()).waitlist.find((w: any) => w.id === dana.soloId)).toMatchObject({ name: 'Dana', subbing: true });
+
+    // A team can only ask for itself (the teamId is ignored).
+    expect((await act('askSub', { soloId: dana.soloId, outPlayer: 0, teamId: 'bbbb2222' }, asTeam('aaaa1111'))).status).toBe(200);
+    expect((await act('askSub', { soloId: dana.soloId, outPlayer: 1 }, asTeam('bbbb2222'))).status).toBe(200);
+    const mine = (await call('GET', '/api/league', asDana)).body.league.subAsks;
+    expect(mine.map((x: any) => x.teamName).sort()).toEqual(['Left & Right', 'Tilt Me Tender']);
+    const fromLR = mine.find((x: any) => x.teamId === 'aaaa1111');
+    const fromTMT = mine.find((x: any) => x.teamId === 'bbbb2222');
+    expect((await seen()).subAsks).toEqual([expect.objectContaining({ teamId: 'aaaa1111', soloName: 'Dana' })]); // only its own asks
+
+    expect((await call('POST', '/api/solo/sub-answer', { ...asDana, body: { askId: fromLR.id, yes: true } })).status).toBe(200);
+    await call('POST', '/api/solo/sub-answer', { ...asDana, body: { askId: fromTMT.id, yes: true } }); // one team a night
+    const asks = (await loadLeagueState())!.league.subAsks!;
+    expect(asks.map((x) => [x.teamId, x.answer])).toEqual([['aaaa1111', 'yes'], ['bbbb2222', undefined]]);
+
+    // She checks in as their sub like anyone outside the league.
+    await act('requestCheckIn', { subs: [{ outPlayer: 0, subName: 'Dana' }] }, asTeam('aaaa1111'));
+    await act('checkIn', 'aaaa1111', admin);
+    expect((await loadLeagueState())!.league.subs!.map((x) => x.subName)).toEqual(['Dana']);
+  });
+});
+
 describe('finals scores', () => {
   // A championship with four teams, locked in, game 1 on Godzilla in seed order.
   async function finalsUnderway() {

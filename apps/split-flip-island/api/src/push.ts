@@ -140,6 +140,17 @@ export function newsFor(before: League, after: League): News[] {
       news.push({ to: [`solo:${w.asked}`], title: `${w.name} wants to pair up with you`, body: "You'll be a team once you say yes.", url: '/solo' });
     }
   }
+  // The sub list: a team asks a solo player to sub, and hears back.
+  const oldAsks = new Map((before.subAsks ?? []).map((x) => [x.id, x]));
+  for (const x of after.subAsks ?? []) {
+    const was = oldAsks.get(x.id);
+    const t = teamName(after, x.teamId);
+    const who = after.waitlist.find((w) => w.id === x.soloId)?.name ?? 'Your sub';
+    if (!was) news.push({ to: [`solo:${x.soloId}`], title: `${t} need a sub tonight`, body: 'Can you play in for one of them? Answer in the app.', url: '/solo', tag: `sub-${x.id}` });
+    else if (x.answer && !was.answer) {
+      news.push({ to: [`team:${x.teamId}`], title: x.answer === 'yes' ? `${who} will sub for you tonight` : `${who} can't sub tonight`, body: x.answer === 'yes' ? "Their name is filled in. Tap I'm here when you check in." : 'Ask someone else on the sub list, or type a name.', url: '/', tag: `sub-${x.id}` });
+    }
+  }
   return news;
 }
 

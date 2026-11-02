@@ -104,6 +104,8 @@ export const liveMiddleware: Middleware = (api) => {
       case 'swipe': { const p = a.payload as { toId: string; like: boolean }; void send(() => live.swipe(p.toId, p.like)); return undefined; }
       case 'askToPair': void send(() => live.askToPair((a.payload as { toId: string }).toId)); return undefined;
       case 'cancelAsk': void send(() => live.cancelAsk()); return undefined;
+      case 'setSubbing': void send(() => live.setSubList(!!(a.payload as { on: boolean }).on)); return undefined;
+      case 'answerSubAsk': { const p = a.payload as { askId: string; yes: boolean }; void send(() => live.answerSubAsk(p.askId, p.yes)); return undefined; }
       case 'answerPair': { const p = a.payload as { fromId: string; accept: boolean }; void send(() => live.answerPair(p.fromId, p.accept)); return undefined; }
       case 'leaveWaitlist': {
         const id = a.payload as string | undefined;

@@ -5,7 +5,7 @@ import { adminEnterScore, adminFinalsScore, createUpload, login, register, submi
 import { getLeague, postAction } from './leagueApi.js';
 import { setupLeague, startOver } from './leagueAdmin.js';
 import { soloConfirm, soloConfirmStart, soloTexts, teamConfirm, teamConfirmStart } from './phoneCheck.js';
-import { adminRemoveSolo, joinWaitlist, pairWaitlist, soloAnswer, soloAsk, soloCancelAsk, soloLeave, soloLogin, soloSwipe } from './waitlist.js';
+import { adminRemoveSolo, joinWaitlist, pairWaitlist, soloAnswer, soloAsk, soloCancelAsk, soloLeave, soloLogin, soloSwipe, soloSubAnswer, soloSubList } from './waitlist.js';
 import { changePin, finishSetup, resetPin } from './pin.js';
 import { sendCheckInReminders } from './reminders.js';
 import { forgetAfterSeason } from './retention.js';
@@ -51,6 +51,8 @@ const routes: Record<string, { run: Route; status?: 201 }> = {
   'POST /api/me/setup': { run: finishSetup },
   'POST /api/solo/swipe': { run: soloSwipe },
   'POST /api/solo/ask': { run: soloAsk },
+  'POST /api/solo/sub-list': { run: soloSubList },
+  'POST /api/solo/sub-answer': { run: soloSubAnswer },
   'POST /api/solo/cancel-ask': { run: soloCancelAsk },
   'POST /api/solo/answer': { run: soloAnswer },
   'POST /api/solo/leave': { run: soloLeave },

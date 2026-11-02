@@ -170,6 +170,9 @@ export const live = {
     return call<{ ok: true; teamName: string }>('me/setup', { teamName, pin, photoKey });
   },
   leaveWaitlist: () => call<{ ok: true }>('solo/leave', {}),
+  /** The sub list: offer to sub, and answer a team that asked. */
+  setSubList: (on: boolean) => call<{ ok?: true }>('solo/sub-list', { on }),
+  answerSubAsk: (askId: string, yes: boolean) => call<{ ok?: true }>('solo/sub-answer', { askId, yes }),
   removeSolo: (id: string) => call<{ ok: true }>('admin/waitlist/remove', { id }),
   pairWaitlist: (ids: [string, string]) => call<{ teamId: string; teamName: string; pin: string }>('admin/waitlist/pair', { ids }),
 

@@ -396,6 +396,12 @@ The server runs the **same rules code** as the sample league, so the two can nev
   sub. **Both partners can be subbed out the same night** (Matt, Nov 2), with two different
   subs; that uses both subs for the season. **A sub must be someone not in the league.** A sub
   is used when the admin confirms the check-in.
+- **The sub list** (Matt, Nov 2): solo players still on the waitlist can say "I'd sub"
+  (`setSubbing`, `POST /api/solo/sub-list`). At check-in, a team with a partner out asks one
+  (`askSub`/`cancelSubAsk`, team actions); the player answers in the app (`answerSubAsk`,
+  `POST /api/solo/sub-answer`); a yes fills in their name, and they sub for one team a night.
+  `SampleState.subAsks`; teams see sub-list players by first name only; push both ways.
+  `ui/SubList.tsx`. In the sample league the player says yes after a moment.
 - **A missed night scores 0** (Matt, Nov 2): no dropped nights; subs exist so a team doesn't
   have to miss one.
 

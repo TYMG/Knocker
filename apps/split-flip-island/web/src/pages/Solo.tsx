@@ -39,6 +39,7 @@ import Section from '../ui/Section';
 import Tag from '../ui/Tag';
 import PushToggle from '../ui/PushToggle';
 import { SoloConfirmPhone } from '../ui/ConfirmPhone';
+import { SoloSubList } from '../ui/SubList';
 
 const traitList = (t: SoloTraits) => QUESTIONS.map((q) => shortAnswer(q.key, t[q.key] as never));
 const since = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
@@ -296,7 +297,8 @@ export default function Solo() {
           )
         )}
 
-        <PushToggle what="Get told about a match, a request to pair up, and when you're a team." />
+        <SoloSubList />
+        <PushToggle what="Get told about a match, a request to pair up, a team asking you to sub, and when you're a team." />
         <SoloConfirmPhone />
 
         <Section title="How you play" small>

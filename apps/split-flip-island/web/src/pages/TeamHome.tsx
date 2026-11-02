@@ -8,6 +8,7 @@
 //   - league night open: everything;
 //   - league night closed: how the week ended, with the line and submit parts hidden.
 
+import { AskFromSubList } from '../ui/SubList';
 import TeamRecord from '../ui/TeamRecord';
 import { ConfirmPhonesNudge } from '../ui/ConfirmPhone';
 import { useState, type ReactNode } from 'react';
@@ -252,6 +253,7 @@ function CheckInCard({ teamId }: { teamId: string }) {
                   sx={{ mt: 1 }}
                 />
               )}
+              {subbed && <AskFromSubList teamId={teamId} outPlayer={i} onName={(v) => setNames((n) => (i === 0 ? [v, n[1]] : [n[0], v]))} />}
             </Box>
           );
         })}

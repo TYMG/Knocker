@@ -133,7 +133,7 @@ const newTeam = (soloId: string, next: League) => (next.waitlist.some((w) => w.i
  * makes a team (both have now agreed), their private details move to the team in the same write,
  * and each one who said yes to texts is told they're a team. The team's players are [other, you].
  */
-async function soloAct(event: APIGatewayProxyEventV2, type: 'swipe' | 'askToPair' | 'cancelAsk' | 'answerPair', build: (body: Record<string, unknown>) => { payload: Record<string, unknown>; otherId?: string }) {
+async function soloAct(event: APIGatewayProxyEventV2, type: 'swipe' | 'askToPair' | 'cancelAsk' | 'answerPair' | 'setSubbing' | 'answerSubAsk', build: (body: Record<string, unknown>) => { payload: Record<string, unknown>; otherId?: string }) {
   const { soloId } = requireSolo(event);
   await limit('actions', `solo:${soloId}`);
   await limitAddress(event, 'addressActions');
@@ -184,6 +184,9 @@ const id = (v: unknown) => text(v);
 export const soloSwipe = (e: APIGatewayProxyEventV2) => soloAct(e, 'swipe', (b) => ({ payload: { toId: id(b.toId), like: b.like === true } }));
 export const soloAsk = (e: APIGatewayProxyEventV2) => soloAct(e, 'askToPair', (b) => ({ payload: { toId: id(b.toId) }, otherId: id(b.toId) }));
 export const soloCancelAsk = (e: APIGatewayProxyEventV2) => soloAct(e, 'cancelAsk', () => ({ payload: {} }));
+/** The sub list: join or leave it, and answer a team that asked you to sub tonight. */
+export const soloSubList = (e: APIGatewayProxyEventV2) => soloAct(e, 'setSubbing', (b) => ({ payload: { on: b.on === true } }));
+export const soloSubAnswer = (e: APIGatewayProxyEventV2) => soloAct(e, 'answerSubAsk', (b) => ({ payload: { askId: id(b.askId), yes: b.yes === true } }));
 export const soloAnswer = (e: APIGatewayProxyEventV2) => soloAct(e, 'answerPair', (b) => ({ payload: { fromId: id(b.fromId), accept: b.accept === true }, otherId: id(b.fromId) }));
 
 async function leave(actor: Actor, id: string) {

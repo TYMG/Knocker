@@ -25,6 +25,7 @@ import { finalTable, finalsPreview, inTheRunning, machine as machineOf, standing
 import { at, longDate, minutesBetween } from '../../sample/time';
 import type { SampleState, SFinal } from '../../sample/types';
 import EmptyNote from '../../ui/EmptyNote';
+import PhotoViewer from '../../ui/PhotoViewer';
 import { Row, RowCard, RowText } from '../../ui/Rows';
 import ScoreDisplay from '../../ui/ScoreDisplay';
 import Section from '../../ui/Section';
@@ -176,7 +177,8 @@ function OnTheNight({ bracket, onBracket, preview: early }: { bracket: Bracket; 
   const rows = finalTable(league, final);
   const inFinal = me.isTeam && final.teamIds.includes(me.team.teamId);
   const needs = inFinal ? whatTeamNeeds(league, final, me.team.teamId) : null;
-  const allPlayed = final.games.length > 0 && final.games.every((g) => g.places);
+  // All three games, not just the ones started so far (a final run live has 1, then 2...).
+  const allPlayed = final.games.length === 3 && final.games.every((g) => g.places);
 
   // The League Champion is decided: the whole screen celebrates, once.
   const top = rows.length ? Math.max(...rows.map((r) => r.total)) : 0;
@@ -214,6 +216,8 @@ function OnTheNight({ bracket, onBracket, preview: early }: { bracket: Bracket; 
         <Typography color="textSecondary">{allPlayed ? resultLine(league, final) : 'The next game has not started yet.'}</Typography>
       ) : null}
 
+      <FinalPhotos final={final} />
+
       {needs && (
         <Card sx={{ p: 2, borderColor: 'secondary.main', borderLeftWidth: 5 }}>
           <Typography variant="h4" component="h3" sx={{ mb: 0.5 }}>
@@ -228,6 +232,34 @@ function OnTheNight({ bracket, onBracket, preview: early }: { bracket: Bracket; 
         </Card>
       )}
     </Stack>
+  );
+}
+
+/** Every finals score's photo, game by game, then the playoff (Matt, Nov 2: kept to show later). */
+function FinalPhotos({ final }: { final: SFinal }) {
+  const league = useLeague();
+  const [open, setOpen] = useState<string | null>(null);
+  const shots = [
+    ...final.games.flatMap((g, i) => Object.entries(g.photos ?? {}).map(([teamId, p]) => ({ key: `g${i}-${teamId}`, label: `Game ${i + 1}, ${machineOf(league, g.machineId).name}`, teamId, score: g.scores?.[teamId], p }))),
+    ...Object.entries(final.playoff?.photos ?? {}).map(([teamId, p]) => ({ key: `p-${teamId}`, label: 'Playoff ball', teamId, score: final.playoff?.scores[teamId], p }))
+  ];
+  if (shots.length === 0) return null;
+  return (
+    <Section title="Score photos">
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 1.5 }}>
+        {shots.map((x) => (
+          <Box key={x.key} component="button" type="button" onClick={() => setOpen(x.p.photo)} aria-label={`${teamOf(league, x.teamId).teamName}, ${x.label}: open the photo`}
+            sx={{ p: 0, border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden', bgcolor: 'background.paper', color: 'inherit', textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
+            <Box component="img" src={x.p.thumb ?? x.p.photo} alt="" loading="lazy" sx={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} />
+            <Box sx={{ p: 1 }}>
+              <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>{teamOf(league, x.teamId).teamName}</Typography>
+              <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }} noWrap>{x.label}{x.score !== undefined ? ` · ${x.score.toLocaleString('en-US')}` : ''}</Typography>
+            </Box>
+          </Box>
+        ))}
+      </Box>
+      <PhotoViewer src={open} onClose={() => setOpen(null)} />
+    </Section>
   );
 }
 

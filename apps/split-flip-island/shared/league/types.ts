@@ -242,6 +242,11 @@ export interface SFinal {
   live?: { game: number; scores: Record<string, number>; playing?: string; next?: string };
   /** An admin locked in the teams and is running this final for real (not the made-up preview). */
   locked?: boolean;
+  /**
+   * A tie at the top after game 3: a one-ball playoff between the tied teams, each score with
+   * its photo. Level again: it starts over (round counts up).
+   */
+  playoff?: { round: number; scores: Record<string, number>; photos: Record<string, SFinalPhoto> };
   /** Set once the final is decided: after game 3, or after a one-ball playoff for a tie at the top. */
   winnerId?: string;
 }
@@ -259,7 +264,12 @@ export interface SFinalGame {
   /** Play order, once settled. */
   order?: string[];
   scores?: Record<string, number>;
+  /** The photo of each team's score (Matt, Nov 2: every finals score gets a photo, to show later). */
+  photos?: Record<string, SFinalPhoto>;
 }
+
+/** A photo of one finals score: the full picture and its small version. */
+export interface SFinalPhoto { photo: string; thumb?: string }
 
 export interface SampleState {
   /** The sample league's clock is frozen so the pages always tell the same story. */

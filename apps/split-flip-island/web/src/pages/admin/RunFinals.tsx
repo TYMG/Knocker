@@ -20,7 +20,12 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useAppDispatch, useLeague } from '../../hooks';
+import { useAppDispatch, useLeague, useLiveOn } from '../../hooks';
+import Alert from '@mui/material/Alert';
+import { live } from '../../live/client';
+import { refreshLive } from '../../live/sync';
+import PhotoPicker, { type PickedPhoto } from '../../ui/PhotoPicker';
+import { scorePhoto } from '../../sample/art';
 import { finalsPool, finalsPreview, finalsStep, finalsUsed, finalTable, machine, team, type Bracket, scoringOf } from '../../sample/league';
 import { sample } from '../../sample/slice';
 import { ordinal } from '../../sample/time';
@@ -259,18 +264,8 @@ function Scores({ bracket, final }: { bracket: Bracket; final: SFinal }) {
 
 function ScoreRow({ bracket, teamId, spot, score, playing }: { bracket: Bracket; teamId: string; spot: number; score?: number; playing: boolean }) {
   const league = useLeague();
-  const dispatch = useAppDispatch();
   const t = team(league, teamId);
   const [editing, setEditing] = useState(false);
-  const [text, setText] = useState('');
-  const parsed = formatScoreInput(text).value;
-  const save = () => {
-    if (!parsed) return;
-    dispatch(sample.finalsScore({ bracket, teamId, score: parsed }));
-    dispatch(showToast(`${formatScore(parsed)} for ${t.teamName}`));
-    setEditing(false);
-    setText('');
-  };
   const open = score === undefined || editing;
 
   return (
@@ -285,44 +280,97 @@ function ScoreRow({ bracket, teamId, spot, score, playing }: { bracket: Bracket;
         {score !== undefined && !editing && (
           <>
             <Typography sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatScore(score)}</Typography>
-            <Button size="small" onClick={() => { setEditing(true); setText(formatScore(score)); }}>Fix</Button>
+            <Button size="small" onClick={() => setEditing(true)}>Fix</Button>
           </>
         )}
       </Stack>
-      {open && (
-        <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-          <TextField
-            size="small"
-            fullWidth
-            label={`${t.teamName}'s score`}
-            value={text}
-            onChange={(e) => setText(formatScoreInput(e.target.value).display)}
-            onKeyDown={(e) => { if (e.key === 'Enter') save(); }}
-            slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'off', style: { fontVariantNumeric: 'tabular-nums', fontWeight: 700 } } }}
-          />
-          <Button variant="contained" disabled={!parsed} onClick={save} sx={{ flexShrink: 0 }}>Save</Button>
-          {editing && <Button onClick={() => setEditing(false)}>Cancel</Button>}
-        </Stack>
-      )}
+      {open && <FinalsScoreEntry bracket={bracket} teamId={teamId} start={score} onDone={() => setEditing(false)} onCancel={editing ? () => setEditing(false) : undefined} />}
     </Box>
+  );
+}
+
+/**
+ * One finals (or playoff) score with its photo. Every finals score gets a photo of the display,
+ * to show later (Matt, Nov 2). No authenticator code: the finals move fast at the machine.
+ */
+function FinalsScoreEntry({ bracket, teamId, start, playoff, onDone, onCancel }: {
+  bracket: Bracket; teamId: string; start?: number; playoff?: boolean; onDone?: () => void; onCancel?: () => void;
+}) {
+  const league = useLeague();
+  const dispatch = useAppDispatch();
+  const liveOn = useLiveOn();
+  const t = team(league, teamId);
+  const [text, setText] = useState(start !== undefined ? formatScore(start) : '');
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+  const parsed = formatScoreInput(text).value;
+  // The drawn stand-in (sample league) shows the machine; a team name like "Left & Right" breaks the drawing.
+  const g = league.finals[bracket].games.at(-1);
+  const standIn = scorePhoto(parsed ?? 0, playoff || !g?.machineId ? 'Playoff' : machine(league, g.machineId).name, 'full');
+  const done = (value: number) => {
+    dispatch(showToast(`${formatScore(value)} for ${t.teamName}`));
+    setText(''); setPhoto(null); onDone?.();
+  };
+  const save = () => {
+    if (!parsed) return;
+    setFailed('');
+    if (liveOn) {
+      if (!photo?.photo) { setFailed('Take a photo of the score display first.'); return; }
+      setBusy(true);
+      live.adminFinalsScore({ bracket, teamId, score: parsed, playoff: !!playoff }, photo.photo)
+        .then(async () => { await refreshLive(); done(parsed); })
+        .catch((err: Error) => setFailed(err.message))
+        .finally(() => setBusy(false));
+      return;
+    }
+    // The sample league: "Use a sample photo" stands in with a drawn display.
+    const payload = { bracket, teamId, score: parsed, photo: photo?.photo ?? standIn };
+    dispatch(playoff ? sample.finalsPlayoffScore(payload) : sample.finalsScore(payload));
+    done(parsed);
+  };
+  return (
+    <Stack spacing={1.25} sx={{ mt: 1 }}>
+      <TextField
+        size="small"
+        fullWidth
+        label={`${t.teamName}'s ${playoff ? 'playoff ' : ''}score`}
+        value={text}
+        onChange={(e) => setText(formatScoreInput(e.target.value).display)}
+        slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'off', style: { fontVariantNumeric: 'tabular-nums', fontWeight: 700 } } }}
+      />
+      <PhotoPicker value={photo} onChange={setPhoto} standIn={standIn} hint="Get the whole score display in the frame." />
+      {failed && <Alert severity="error">{failed}</Alert>}
+      <Stack direction="row" spacing={1}>
+        <Button variant="contained" disabled={!parsed || (!photo && liveOn) || busy} onClick={save}>{busy ? 'Saving…' : 'Save score and photo'}</Button>
+        {onCancel && <Button onClick={onCancel}>Cancel</Button>}
+      </Stack>
+    </Stack>
   );
 }
 
 function Playoff({ bracket, tied }: { bracket: Bracket; tied: string[] }) {
   const league = useLeague();
-  const dispatch = useAppDispatch();
+  const f = league.finals[bracket];
+  const p = f.playoff;
   return (
     <Section title="Tied at the top" aside={<Tag tone="warn">Playoff</Tag>}>
       <Typography sx={{ mb: 1.5 }}>
-        {tied.map((id) => team(league, id).teamName).join(' and ')} are level on points. They play a one-ball playoff. Tap the winner.
+        {tied.map((id) => team(league, id).teamName).join(' and ')} are level on points. Each plays one ball; enter each score with a photo. The highest takes the final.
+        {p && p.round > 1 ? ' They were level again, so this is another ball.' : ''}
       </Typography>
-      <Stack spacing={1}>
-        {tied.map((id) => (
-          <Button key={id} variant="outlined" size="large" sx={{ minHeight: 48 }} onClick={() => dispatch(sample.finalsPlayoff({ bracket, winnerId: id }))}>
-            {team(league, id).teamName} won the playoff
-          </Button>
+      <Card>
+        {tied.map((id, i) => (
+          <Box key={id} sx={{ px: 2, py: 1.5, borderTop: i ? 1 : 0, borderColor: 'divider' }}>
+            <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+              <TeamAvatar team={team(league, id)} size={36} />
+              <Typography sx={{ fontWeight: 700, flex: 1, minWidth: 0 }} noWrap>{team(league, id).teamName}</Typography>
+              {p?.scores[id] !== undefined && <Typography sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatScore(p.scores[id]!)}</Typography>}
+            </Stack>
+            {p?.scores[id] === undefined && <FinalsScoreEntry bracket={bracket} teamId={id} playoff />}
+          </Box>
         ))}
-      </Stack>
+      </Card>
     </Section>
   );
 }

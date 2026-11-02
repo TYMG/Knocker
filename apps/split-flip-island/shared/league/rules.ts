@@ -324,7 +324,7 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         const teamIds = rows.slice(from, to).map((r) => r.team.teamId);
         if (teamIds.length < 4) return;
         const f = s.finals[a.payload.bracket];
-        f.teamIds = teamIds; f.games = []; f.live = undefined; f.locked = true; f.winnerId = undefined;
+        f.teamIds = teamIds; f.games = []; f.live = undefined; f.locked = true; f.winnerId = undefined; f.playoff = undefined;
         addLog(s, 'admin', `Admin locked in the ${f.title.toLowerCase()}: ${teamIds.map((id) => team(current(s), id).teamName).join(', ')}`);
       },
       /** The team whose turn it is picks the machine, or (games 2 and 3) a spot in the play order. */
@@ -358,13 +358,16 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         syncLive(f);
       },
       /** The admin enters (or corrects) a team's score for the game being played. */
-      finalsScore(s: SampleState, a: PayloadAction<{ bracket: Bracket; teamId: string; score: number }>) {
+      finalsScore(s: SampleState, a: PayloadAction<{ bracket: Bracket; teamId: string; score: number; photo: string; thumb?: string }>) {
         const f = s.finals[a.payload.bracket];
         const g = f.games[f.games.length - 1];
         if (!f.locked || !g || g.places || !g.order) return;
         // Only a team playing this game, and a real score.
         if (!g.order.includes(a.payload.teamId) || !Number.isSafeInteger(a.payload.score) || a.payload.score < 0) return;
+        // Every finals score comes with a photo of the display (Matt, Nov 2).
+        if (typeof a.payload.photo !== 'string' || !a.payload.photo) throw new TypeError('A finals score needs a photo.');
         g.scores = { ...(g.scores ?? {}), [a.payload.teamId]: a.payload.score };
+        g.photos = { ...(g.photos ?? {}), [a.payload.teamId]: { photo: a.payload.photo, ...(a.payload.thumb ? { thumb: a.payload.thumb } : {}) } };
         const snap = current(s);
         if (g.order.every((id) => g.scores![id] !== undefined)) {
           g.places = placesFor(g.order, g.scores);
@@ -379,7 +382,33 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         }
         syncLive(f);
       },
-      /** A tie at the top after game 3, settled by a one-ball playoff. */
+      /**
+       * A tie at the top after game 3: each tied team plays one ball, and its score goes in with
+       * a photo. The highest takes the final; level again, they play another ball.
+       */
+      finalsPlayoffScore(s: SampleState, a: PayloadAction<{ bracket: Bracket; teamId: string; score: number; photo: string; thumb?: string }>) {
+        const f = s.finals[a.payload.bracket];
+        if (!f) return;
+        const step = finalsStep(current(f) as SFinal);
+        if (step.kind !== 'playoff' || !step.tied.includes(a.payload.teamId)) return;
+        if (!Number.isSafeInteger(a.payload.score) || a.payload.score < 0) return;
+        if (typeof a.payload.photo !== 'string' || !a.payload.photo) throw new TypeError('A playoff score needs a photo.');
+        const p = (f.playoff ??= { round: 1, scores: {}, photos: {} });
+        p.scores[a.payload.teamId] = a.payload.score;
+        p.photos[a.payload.teamId] = { photo: a.payload.photo, ...(a.payload.thumb ? { thumb: a.payload.thumb } : {}) };
+        if (!step.tied.every((id) => p.scores[id] !== undefined)) return;
+        const top = Math.max(...step.tied.map((id) => p.scores[id]!));
+        const best = step.tied.filter((id) => p.scores[id] === top);
+        const snap = current(s);
+        if (best.length === 1) {
+          f.winnerId = best[0]!;
+          addLog(s, 'league', `${team(snap, f.winnerId).teamName} won the one-ball playoff and the ${f.title.toLowerCase()}`);
+        } else {
+          addLog(s, 'league', `${f.title}: the one-ball playoff was level again, so they play another ball`);
+          f.playoff = { round: p.round + 1, scores: {}, photos: {} };
+        }
+      },
+      /** A tie at the top after game 3, settled by a one-ball playoff (kept for old records; the app enters playoff scores now). */
       finalsPlayoff(s: SampleState, a: PayloadAction<{ bracket: Bracket; winnerId: string }>) {
         const f = s.finals[a.payload.bracket];
         const step = finalsStep(current(f) as SFinal);
@@ -390,7 +419,7 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
       /** Start a final over: back to locking in the teams. */
       finalsReset(s: SampleState, a: PayloadAction<Bracket>) {
         const f = s.finals[a.payload];
-        f.games = []; f.live = undefined; f.locked = false; f.winnerId = undefined;
+        f.games = []; f.live = undefined; f.locked = false; f.winnerId = undefined; f.playoff = undefined;
         addLog(s, 'admin', `Admin started the ${f.title.toLowerCase()} over`);
       },
 

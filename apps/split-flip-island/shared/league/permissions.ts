@@ -12,7 +12,7 @@ export const TEAM_ACTIONS: ReadonlySet<LeagueActionName> = new Set<LeagueActionN
 /** An admin. Admins may also use the team actions (naming the team). */
 export const ADMIN_ACTIONS: ReadonlySet<LeagueActionName> = new Set<LeagueActionName>([
   'lineToBack', 'forfeitTurn', 'forgiveForfeit', 'lineRemove',
-  'finalsLock', 'finalsChoose', 'finalsScore', 'finalsPlayoff', 'finalsReset',
+  'finalsLock', 'finalsChoose', 'finalsReset',
   'markChecked', 'markAllChecked', 'correctScore', 'voidScore',
   'checkIn', 'declineCheckIn', 'undoCheckIn', 'excuseNoShow', 'recalculateSeason', 'withdrawTeam', 'reinstateTeam',
   'postMessage', 'takeDownMessage', 'addMinutes', 'setNightTimes', 'openNight', 'closeNight', 'reopenNight', 'skipWeek',
@@ -35,5 +35,5 @@ export const ADMIN_CODE_ACTIONS: ReadonlySet<LeagueActionName> = new Set<LeagueA
  */
 export const SERVER_ONLY: ReadonlySet<LeagueActionName> = new Set<LeagueActionName>([
   'signUp', 'joinWaitlist', 'submitScore', 'adminEnterScore', 'approveTeam', 'removeSignUp', 'pairWaitlist',
-  'resetPin', 'setSmsOptIn', 'leagueNote', 'expireSignUp', 'swipe', 'askToPair', 'cancelAsk', 'answerPair', 'leaveWaitlist', 'finishTeamSetup', 'renameTeam'
+  'finalsScore', 'finalsPlayoffScore', 'finalsPlayoff', 'resetPin', 'setSmsOptIn', 'leagueNote', 'expireSignUp', 'swipe', 'askToPair', 'cancelAsk', 'answerPair', 'leaveWaitlist', 'finishTeamSetup', 'renameTeam'
 ]);

@@ -1,7 +1,7 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import { adminLogin, approveTeam, confirmTwoStep, startTwoStep, purgeExpired, removeTeam, renameTeam } from './admin.js';
 import { sameSecret } from './auth.js';
-import { adminEnterScore, createUpload, login, register, submitScore } from './handlers.js';
+import { adminEnterScore, adminFinalsScore, createUpload, login, register, submitScore } from './handlers.js';
 import { getLeague, postAction } from './leagueApi.js';
 import { setupLeague, startOver } from './leagueAdmin.js';
 import { soloConfirm, soloConfirmStart, soloTexts, teamConfirm, teamConfirmStart } from './phoneCheck.js';
@@ -40,6 +40,7 @@ const routes: Record<string, { run: Route; status?: 201 }> = {
   'POST /api/league/action': { run: postAction },
   'POST /api/admin/league/setup': { run: setupLeague, status: 201 },
   'POST /api/admin/scores': { run: adminEnterScore, status: 201 },
+  'POST /api/admin/finals/score': { run: adminFinalsScore },
   'POST /api/waitlist': { run: joinWaitlist, status: 201 },
   'POST /api/admin/waitlist/pair': { run: pairWaitlist, status: 201 },
   'POST /api/admin/waitlist/remove': { run: adminRemoveSolo },

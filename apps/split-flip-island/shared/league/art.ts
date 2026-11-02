@@ -1,6 +1,9 @@
 // Drawn stand-ins for photos, so the sample league looks lived-in without any real pictures.
 // Each returns an image address that works anywhere an <img> or Avatar takes one.
 
+/** Text inside the drawing: "&" or "<" in a name would otherwise break the whole picture. */
+const xml = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 const svg = (body: string, w: number, h: number) =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${body}</svg>`)}`;
 
@@ -36,7 +39,7 @@ export function scorePhoto(score: number, machineName: string, size: 'thumb' | '
     `<rect width="${w}" height="${h}" fill="#0a0806"/>` +
       `<g transform="rotate(${tilt} ${w / 2} ${h / 2})">` +
       `<rect x="${60 * k}" y="${120 * k}" width="${520 * k}" height="${220 * k}" rx="${10 * k}" fill="#140b02" stroke="#3a2a12" stroke-width="${6 * k}"/>` +
-      `<text x="${92 * k}" y="${176 * k}" font-family="Courier New, monospace" font-weight="700" font-size="${26 * k}" fill="#b8791a">BALL 3   ${machineName.toUpperCase().slice(0, 14)}</text>` +
+      `<text x="${92 * k}" y="${176 * k}" font-family="Courier New, monospace" font-weight="700" font-size="${26 * k}" fill="#b8791a">BALL 3   ${xml(machineName.toUpperCase().slice(0, 14))}</text>` +
       `<text x="${w / 2}" y="${278 * k}" font-family="Courier New, monospace" font-weight="700" font-size="${(text.length > 11 ? 62 : 76) * k}" fill="#ffa51f" text-anchor="middle">${text}</text>` +
       `</g>` +
       `<rect width="${w}" height="${h}" fill="#ffffff" opacity="0.03"/>`,

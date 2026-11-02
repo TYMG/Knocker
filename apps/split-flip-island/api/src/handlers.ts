@@ -95,7 +95,7 @@ async function presign(key: string): Promise<PresignedUpload> {
 // ---------- POST /api/uploads ----------
 
 export async function createUpload(event: APIGatewayProxyEventV2): Promise<UploadResponse> {
-  const { purpose } = parseBody<{ purpose: 'team' | 'score' }>(event);
+  const { purpose } = parseBody<{ purpose: 'team' | 'score' | 'finals' }>(event);
   const l = leagueId();
   if (purpose === 'team') {
     await limitAddress(event, 'photoUpload');
@@ -118,7 +118,16 @@ export async function createUpload(event: APIGatewayProxyEventV2): Promise<Uploa
     const base = `leagues/${l}/scores/${currentWeek(s).date}/${teamId}-${randomUUID()}`;
     return { photo: await presign(`${base}.jpg`), thumb: await presign(`${base}-thumb.jpg`) };
   }
-  throw new HttpError(400, 'purpose must be "team" or "score".');
+  if (purpose === 'finals') {
+    // An admin running the finals: each finals (and playoff) score gets a photo (Matt, Nov 2).
+    await requireAdmin(event);
+    const teamId = text(parseBody<{ teamId?: string }>(event).teamId);
+    const s = await league();
+    if (!s.teams.some((t) => t.teamId === teamId && t.status === 'approved')) throw new HttpError(400, 'Pick a team in the finals.');
+    const base = `leagues/${l}/finals/${teamId}-${randomUUID()}`;
+    return { photo: await presign(`${base}.jpg`), thumb: await presign(`${base}-thumb.jpg`) };
+  }
+  throw new HttpError(400, 'purpose must be "team", "score" or "finals".');
 }
 
 // ---------- POST /api/teams (sign up) ----------
@@ -232,6 +241,36 @@ function scorePhotoPair(date: string, teamId: string, photo: string, thumb: stri
   const base = `leagues/${leagueId()}/scores/${date}/${teamId}-`;
   const m = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jpg$/.exec(photo.slice(base.length));
   return photo.startsWith(base) && !!m && thumb === `${base}${m[1]}-thumb.jpg`;
+}
+
+/** A finals photo and its small version, as /api/uploads (purpose "finals") handed them out for this team. */
+function finalsPhotoPair(teamId: string, photo: string, thumb: string): boolean {
+  const base = `leagues/${leagueId()}/finals/${teamId}-`;
+  const m = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jpg$/.exec(photo.slice(base.length));
+  return photo.startsWith(base) && !!m && thumb === `${base}${m[1]}-thumb.jpg`;
+}
+
+// ---------- POST /api/admin/finals/score ----------
+
+/**
+ * An admin enters one team's finals score, or its one-ball playoff score, with the photo of the
+ * display. No authenticator code: the finals run fast at the machine (Matt, Nov 2).
+ */
+export async function adminFinalsScore(event: APIGatewayProxyEventV2): Promise<{ version: number }> {
+  const admin = await requireAdmin(event);
+  const body = parseBody<{ bracket?: string; teamId?: string; score?: number; photoKey?: string; thumbKey?: string; playoff?: boolean }>(event);
+  const bracket = text(body.bracket);
+  if (bracket !== 'championship' && bracket !== 'secondChance') throw new HttpError(400, 'Say which final.');
+  const teamId = text(body.teamId);
+  const score = Number(body.score);
+  if (!Number.isSafeInteger(score) || score < 0) throw new HttpError(400, 'Enter the score as a whole number.');
+  const photo = text(body.photoKey);
+  const thumb = text(body.thumbKey);
+  if (!finalsPhotoPair(teamId, photo, thumb) || !(await photoExists(photo))) throw new HttpError(400, 'Add a photo of the score.');
+  const saved = await applyAction({ kind: 'admin', name: admin.name }, {
+    type: body.playoff === true ? 'finalsPlayoffScore' : 'finalsScore', payload: { bracket, teamId, score, photo, thumb }
+  }, { refusal: "That team isn't up in this final right now." });
+  return { version: saved.version };
 }
 
 export async function submitScore(event: APIGatewayProxyEventV2): Promise<{ version: number }> {

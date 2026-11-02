@@ -105,7 +105,20 @@ export function viewFor(league: League, who: (Actor & { owner?: boolean }) | nul
     scores: league.scores.map(({ reportedBy, ...x }) => (x.photoHidden && !admin
       ? { ...x, photo: undefined, thumb: undefined, photoSource: 'none' as const }
       : { ...x, photo: photoSrc(x.photo), thumb: photoSrc(x.thumb), ...(admin && reportedBy ? { reportedBy } : {}) })),
-    pendingSubs: Object.fromEntries(Object.entries(league.pendingSubs ?? {}).filter(([teamId]) => admin || teamId === mine))
+    pendingSubs: Object.fromEntries(Object.entries(league.pendingSubs ?? {}).filter(([teamId]) => admin || teamId === mine)),
+    // Finals score photos: stored keys become addresses the pages can show.
+    finals: { championship: finalPhotos(league.finals.championship), secondChance: finalPhotos(league.finals.secondChance) }
+  };
+}
+
+type FinalOf = League['finals']['championship'];
+const photoUrls = (photos: Record<string, { photo: string; thumb?: string }> | undefined) =>
+  photos && Object.fromEntries(Object.entries(photos).map(([id, p]) => [id, { photo: photoSrc(p.photo) ?? '', thumb: photoSrc(p.thumb) }]));
+function finalPhotos(f: FinalOf): FinalOf {
+  return {
+    ...f,
+    games: f.games.map((g) => (g.photos ? { ...g, photos: photoUrls(g.photos) } : g)),
+    ...(f.playoff ? { playoff: { ...f.playoff, photos: photoUrls(f.playoff.photos)! } } : {})
   };
 }
 
@@ -116,7 +129,7 @@ export function viewFor(league: League, who: (Actor & { owner?: boolean }) | nul
  */
 function outsiderView(league: League, who: (Actor & { owner?: boolean }) | null, mine: string): League {
   const own = league.teams.filter((t) => t.teamId === mine).map((t) => ({ ...t, photo: photoSrc(t.photo) || teamPhoto(t.teamName), phone1: '', phone2: '' }));
-  const emptyFinal = (f: League['finals']['championship']) => ({ ...f, teamIds: [], games: [], live: undefined, winnerId: undefined, locked: false });
+  const emptyFinal = (f: League['finals']['championship']) => ({ ...f, teamIds: [], games: [], live: undefined, winnerId: undefined, locked: false, playoff: undefined });
   return {
     now: nowIso(),
     role: mine ? 'team' : 'visitor',

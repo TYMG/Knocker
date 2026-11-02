@@ -198,3 +198,20 @@ test('the season scoring is Option 2 until an admin switches it on League setup'
   await expect(page.getByTestId('standing-row').first()).toHaveAttribute('data-team', 'tilt-me-tender');
   await expect(page.getByText('This is how the league scores the season.')).toBeVisible();
 });
+
+test('every finals score goes in with a photo, and the Finals page shows them', async ({ page }) => {
+  await open(page, '/admin/finals', 'Admin');
+  await page.getByRole('button', { name: 'Lock in these four teams' }).click();
+  await page.getByRole('button', { name: 'Godzilla' }).click();
+  const main = page.getByRole('main');
+  for (const [i, teamName] of ['Nudge Nudge', 'Tilt Me Tender', 'Left & Right', 'Outlane Lovers'].entries()) {
+    await main.getByLabel(`${teamName}'s score`).fill(String((4 - i) * 10_000_000));
+    await main.getByRole('button', { name: 'Use a sample photo' }).first().click();
+    await main.getByRole('button', { name: 'Save score and photo' }).first().click();
+  }
+  await go(page, '/standings/finals');
+  await expect(page.getByRole('heading', { name: 'Score photos' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Left & Right, Game 1, Godzilla: open the photo/ })).toBeVisible();
+  // One game in is not the end: no champion yet.
+  await expect(page.getByText('The next game has not started yet.')).toBeVisible();
+});

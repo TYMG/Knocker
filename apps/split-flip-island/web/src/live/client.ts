@@ -131,6 +131,15 @@ export const live = {
     return call<{ version: number }>('admin/scores', { ...p, ...keys });
   },
 
+  /** One finals (or playoff) score: the photo uploads first, then the server saves the score with it. */
+  async adminFinalsScore(p: { bracket: string; teamId: string; score: number; playoff: boolean }, photoDataUrl: string) {
+    const up = await call<UploadResponse>('uploads', { purpose: 'finals', teamId: p.teamId });
+    const photo = await dataUrlToBlob(photoDataUrl);
+    await upload(up.photo, photo);
+    await upload(up.thumb!, await resizeImage(photo, 320, 0.75));
+    return call<{ version: number }>('admin/finals/score', { ...p, photoKey: up.photo.key, thumbKey: up.thumb!.key });
+  },
+
   async joinWaitlist(body: { name: string; pronouns: string; phone: string; texts: boolean; pin: string; traits: unknown; wants: string }) {
     const r = await call<{ ok: true; waiting: number; soloId: string; token: string }>('waitlist', body);
     tokens.clear();

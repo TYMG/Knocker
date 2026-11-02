@@ -434,6 +434,14 @@ The server runs the **same rules code** as the sample league, so the two can nev
   points won; still level → each gets the 10.
 
 ### Finals (week 9), run by one admin
+- **Every finals score, and every one-ball playoff score, goes in with a photo** (Matt, Nov 2),
+  shown under "Score photos" on the Finals page. `POST /api/admin/finals/score` (uploads with
+  purpose `finals`, keys `leagues/<id>/finals/<team>-<uuid>.jpg`); `finalsScore` and
+  `finalsPlayoffScore` are server-only. No authenticator code for finals scores. A playoff level
+  again plays another ball (`SFinal.playoff.round`).
+- **Machines are data, never code** (Matt, Nov 2: Lyman's lineup changes up to the night itself):
+  admins add, take off and restore machines on Locations and machines, and pick each week's
+  in-play machines on This week's machines, all through league actions.
 - **Championship:** top 4 of the season standings. **Second-chance final:** 5th to 8th.
 - 3 games. Each team plays its **own game** on the machine (3 balls, 1 extra ball at most);
   the **admin enters every score**.
@@ -559,6 +567,4 @@ Summarize every plan and wait for a yes before the matching apply.
 
 ## Open decisions (ask before assuming)
 
-- Lyman's machine lineup
 - What a team gets for a night it misses (the app gives 0; there are no dropped nights)
-- Whether finals scores need a photo (the admin page has none yet)

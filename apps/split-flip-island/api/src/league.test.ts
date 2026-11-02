@@ -164,6 +164,73 @@ describe('the league on the server', () => {
   });
 });
 
+describe('finals scores', () => {
+  // A championship with four teams, locked in, game 1 on Godzilla in seed order.
+  async function finalsUnderway() {
+    const s = (await loadLeagueState())!.league;
+    s.teams.push(team('dddd4444', 'Drain Gang'), team('eeee5555', 'Flip City'));
+    const ids = ['aaaa1111', 'bbbb2222', 'dddd4444', 'eeee5555'];
+    s.finals.championship = { ...s.finals.championship, teamIds: ids, locked: true, games: [{ machineId: 'godzilla', places: null, order: ids, picks: [] }] };
+    fake.table.items.delete(`${L}|STATE`);
+    await createLeagueState(s, 'test');
+    return ids;
+  }
+  // The keys /api/uploads (purpose "finals") hands out, with the photo already in the bucket.
+  async function finalsPhoto(teamId: string, _admin?: unknown) {
+    const base = `leagues/sfi-s1/finals/${teamId}-${crypto.randomUUID()}`;
+    fake.bucket.objects.set(`${base}.jpg`, new Uint8Array([1]));
+    return { photoKey: `${base}.jpg`, thumbKey: `${base}-thumb.jpg` };
+  }
+
+  it('every finals score goes in with a photo of the display, and no authenticator code', async () => {
+    const ids = await finalsUnderway();
+    const admin = await asAdminNoCode(); // the finals need no code
+    const body = { bracket: 'championship', teamId: ids[0], score: 1_000_000 };
+    expect((await call('POST', '/api/admin/finals/score', { ...admin, body })).status).toBe(400); // no photo
+    expect((await act('finalsScore', { ...body, photo: 'x.jpg' }, await asAdmin())).status).toBe(403); // not through the plain action
+    const other = await finalsPhoto(ids[1]!, admin);
+    expect((await call('POST', '/api/admin/finals/score', { ...admin, body: { ...body, ...other } })).status).toBe(400); // someone else's photo
+    for (const [i, id] of ids.entries()) {
+      const photo = await finalsPhoto(id, admin);
+      expect((await call('POST', '/api/admin/finals/score', { ...admin, body: { bracket: 'championship', teamId: id, score: (4 - i) * 1_000_000, ...photo } })).status).toBe(200);
+    }
+    const game = (await loadLeagueState())!.league.finals.championship.games[0]!;
+    expect(game.places).toEqual({ aaaa1111: 1, bbbb2222: 2, dddd4444: 3, eeee5555: 4 });
+    expect(game.photos!.aaaa1111!.photo).toMatch(/^leagues\/sfi-s1\/finals\/aaaa1111-/);
+    // Members see the photos as addresses; visitors see no finals at all.
+    const seen = (await call('GET', '/api/league', asTeam('bbbb2222'))).body.league.finals.championship.games[0].photos.aaaa1111.photo;
+    expect(seen).toMatch(/aaaa1111-.*\.jpg/);
+    expect((await call('GET', '/api/league')).body.league.finals.championship.games).toEqual([]);
+  });
+
+  it('a tie at the top is a one-ball playoff, each score with a photo; level again plays another ball', async () => {
+    const ids = await finalsUnderway();
+    const s = (await loadLeagueState())!.league;
+    // Three games played, the top two level on 10 points.
+    const f = s.finals.championship;
+    f.games = [
+      { machineId: 'godzilla', places: { aaaa1111: 1, bbbb2222: 2, dddd4444: 3, eeee5555: 4 }, order: ids },
+      { machineId: 'venom', places: { aaaa1111: 2, bbbb2222: 1, dddd4444: 3, eeee5555: 4 }, order: ids },
+      { machineId: 'jaws', places: { aaaa1111: 2, bbbb2222: 2, dddd4444: 1, eeee5555: 4 }, order: ids }
+    ];
+    fake.table.items.delete(`${L}|STATE`);
+    for (const k of [...fake.table.items.keys()]) if (k.startsWith('HISTORY#')) fake.table.items.delete(k);
+    await createLeagueState(s, 'test');
+    const admin = await asAdminNoCode();
+    const ball = async (teamId: string, score: number) => call('POST', '/api/admin/finals/score', { ...admin, body: { bracket: 'championship', teamId, score, playoff: true, ...(await finalsPhoto(teamId, admin)) } });
+    expect((await ball('dddd4444', 5)).status).toBe(409); // not in the playoff
+    await ball('aaaa1111', 500);
+    await ball('bbbb2222', 500); // level again
+    let final = (await loadLeagueState())!.league.finals.championship;
+    expect([final.winnerId, final.playoff?.round]).toEqual([undefined, 2]);
+    await ball('aaaa1111', 900);
+    await ball('bbbb2222', 400);
+    final = (await loadLeagueState())!.league.finals.championship;
+    expect(final.winnerId).toBe('aaaa1111');
+    expect(Object.keys(final.playoff!.photos)).toEqual(['aaaa1111', 'bbbb2222']);
+  });
+});
+
 describe('league setup, pause and start over', () => {
   const owner = async () => {
     fake.table.put({ PK: 'ADMIN#sfi-s1', SK: 'ADMIN#matt', type: 'admin', name: 'Matt', passHash: hashPassword('correct horse battery'), tokenVersion: 1, createdAt: '2026-10-06T00:00:00.000Z', owner: true, totp: testTotp() });

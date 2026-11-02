@@ -8,6 +8,7 @@
 //
 // "/submit?machine=godzilla" (what the code on a machine opens) picks the machine for you.
 
+import { isNetworkTrouble, keepScore } from '../live/outbox';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { live } from '../live/client';
 import { refreshLive } from '../live/sync';
@@ -152,14 +153,24 @@ export default function Submit() {
         if (!photo.photo) { setFailed('Take or choose a real photo of the score for the live league.'); return; }
         setFailed('');
         setSending(true);
-        live.submitScore(picked.machineId, score, photo.photo)
+        // The photo goes up, then the score. With no signal, either step leaves the score on this
+        // phone to send on its own later (live/outbox.ts), keeping the photo's keys if it got up.
+        let keys: { photoKey: string; thumbKey: string } | undefined;
+        const shot = photo.photo;
+        live.uploadScorePhoto(shot)
+          .then((k) => { keys = k; return live.postScore(picked.machineId, score, k); })
           .then(async () => {
             await refreshLive();
             dispatch(showToast(newHigh ? `New season high on ${picked.name}! Worth 10 bonus points if it stands.` : takesFirst ? `You took 1st on ${picked.name}!` : `Score posted on ${picked.name}`));
             if (newHigh) celebrate('seasonHigh'); else if (takesFirst) celebrate('first');
             navigate('/standings');
           })
-          .catch((err: Error) => setFailed(err.message))
+          .catch((err: Error) => {
+            if (!isNetworkTrouble(err)) { setFailed(err.message); return; }
+            keepScore({ machineId: picked.machineId, machineName: picked.name, score, photo: shot, keys });
+            dispatch(showToast(`No signal. Your ${picked.name} score is saved on this phone and sends on its own.`));
+            navigate('/');
+          })
           .finally(() => setSending(false));
         return;
       }

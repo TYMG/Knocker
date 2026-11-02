@@ -279,7 +279,12 @@ export async function submitScore(event: APIGatewayProxyEventV2): Promise<{ vers
   const token = requireTeam(event);
   const { teamId } = token;
   const body = parseBody<SubmitScoreRequest>(event);
-  const s = await league();
+  const state = await loadLeagueState();
+  if (!state) throw new HttpError(404, 'The league has not been set up yet.');
+  const s = state.league;
+  // Sent again by a phone that lost signal before it heard back (the app keeps unsent scores and
+  // retries): each photo belongs to one score, so the same photo means it's already in.
+  if (s.scores.some((x) => x.teamId === teamId && x.photo === text(body.photoKey) && x.photo)) return { version: state.version };
   if (!stillSignedIn(token, s)) throw SIGNED_OUT();
   const team = s.teams.find((t) => t.teamId === teamId);
   if (!team) throw new HttpError(401, 'Your team was not found. Log in again.');

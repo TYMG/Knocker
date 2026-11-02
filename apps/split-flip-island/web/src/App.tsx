@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { startOutbox } from './live/outbox';
 import AdminCodeDialog from './ui/AdminCodeDialog';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { startLiveRefresh } from './live/sync';
+import { refreshLive, startLiveRefresh } from './live/sync';
+import { showToast } from './store';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { useAppDispatch, useAppSelector, useLeague, useMe } from './hooks';
 import { sample } from './sample/slice';
@@ -81,6 +83,12 @@ function Root() {
 /** Keeps the live league fresh while the Live switch is on. */
 function LiveRefresh() {
   useEffect(() => startLiveRefresh(), []);
+  // Scores kept on the phone while there was no signal go out on their own (live/outbox.ts).
+  const dispatch = useAppDispatch();
+  useEffect(() => startOutbox((x) => {
+    void refreshLive();
+    dispatch(showToast(`Your ${x.machineName} score went in.`));
+  }), [dispatch]);
   return null;
 }
 

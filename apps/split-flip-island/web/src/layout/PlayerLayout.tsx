@@ -33,6 +33,7 @@ import Toaster from '../ui/Toaster';
 import SampleBar from './SampleBar';
 import DoctorsOrdersPopup from './DoctorsOrdersPopup';
 import { ApprovalCheer } from './guards';
+import WaitingScores from '../ui/WaitingScores';
 import TourDrawer from './TourDrawer';
 import StoryCard from './StoryCard';
 import HowToPlay from './HowToPlay';
@@ -213,6 +214,7 @@ export default function PlayerLayout() {
           </Toolbar>
         </AppBar>
         <MessageBanner />
+        <WaitingScores />
         <PausedNote />
         <CheckInReminder />
       </Box>

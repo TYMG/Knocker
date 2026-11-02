@@ -732,6 +732,18 @@ describe('security, phase 1', () => {
     expect((await call('GET', '/api/league', asTeam('bbbb2222'))).status).toBe(200); // other teams untouched
   });
 
+  it('a score sent again (a phone that lost signal before it heard back) goes in once', async () => {
+    const admin = await asAdmin();
+    await act('openNight', { by: 'admin' }, admin);
+    await act('checkIn', 'aaaa1111', admin);
+    const base = 'leagues/sfi-s1/scores/2026-11-05/aaaa1111-0f8fad5b-d9cb-469f-a165-70867728950e';
+    fake.bucket.objects.set(`${base}.jpg`, new Uint8Array(10));
+    const body = { machineId: 'godzilla', score: 1000, photoKey: `${base}.jpg`, thumbKey: `${base}-thumb.jpg` };
+    expect((await call('POST', '/api/scores', { ...asTeam('aaaa1111'), body })).status).toBe(201);
+    expect((await call('POST', '/api/scores', { ...asTeam('aaaa1111'), body })).status).toBe(201);
+    expect((await loadLeagueState())!.league.scores.filter((x) => x.teamId === 'aaaa1111')).toHaveLength(1);
+  });
+
   it('refuses a score photo that is not exactly the one uploaded for this team tonight, and oversized requests', async () => {
     const admin = await asAdmin();
     await act('openNight', { by: 'admin' }, admin);

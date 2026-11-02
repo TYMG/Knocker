@@ -110,13 +110,15 @@ export const live = {
   },
 
   /** A score: the photo and a small copy go to storage, then the score is posted with them. */
-  async submitScore(machineId: string, score: number, photoDataUrl: string) {
+  /** A score's photo goes up first; its keys are kept so a retry never uploads it twice (outbox.ts). */
+  async uploadScorePhoto(photoDataUrl: string) {
     const up = await call<UploadResponse>('uploads', { purpose: 'score' });
     const photo = await dataUrlToBlob(photoDataUrl);
     await upload(up.photo, photo);
     await upload(up.thumb!, await resizeImage(photo, 320, 0.75));
-    return call<{ version: number }>('scores', { machineId, score, photoKey: up.photo.key, thumbKey: up.thumb!.key });
+    return { photoKey: up.photo.key, thumbKey: up.thumb!.key };
   },
+  postScore: (machineId: string, score: number, keys: { photoKey: string; thumbKey: string }) => call<{ version: number }>('scores', { machineId, score, ...keys }),
 
   /** An admin enters a score for a team: the photo (if any) uploads first. */
   async adminEnterScore(p: { teamId: string; machineId: string; score: number; reason: string; noPhoto: boolean }, photoDataUrl?: string) {

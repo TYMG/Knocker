@@ -286,6 +286,13 @@ The server runs the **same rules code** as the sample league, so the two can nev
   demo password comes off: `waf_enabled = true` then. `./scripts/sms-verify.sh spend-limit 30`
   sets the $30/month texting ceiling (no Terraform resource for it; the sandbox maximum is $1,
   so ask for $30 in the production access request first).
+- **Scores survive bad bar wifi (Nov 2):** `web/src/live/outbox.ts`. A score that can't reach
+  the server (no answer, or 408/429/5xx) is kept on the phone (localStorage `sfi-outbox`) and
+  retried every 15 s, on `online` and when the app comes back to the front; the photo's keys
+  are kept once uploaded. The server treats a repeat (same team, same photo key) as already in
+  (`submitScore`). `ui/WaitingScores.tsx`: "Waiting to send" banner with the bar-wifi tip; a
+  refused one shows why until dismissed. Limitation: a score still waiting when the night
+  closes is refused (the night is closed); the team shows the admin the photo.
 - **Admin input checks in the rules** (Oct 29): message 1–280 characters; machine and location
   names up to 40 and no duplicates; night times HH:MM with opening before closing; add minutes
   1–60 at a time, 2 hours max, only while open; corrections and voids need a reason (up to 200).

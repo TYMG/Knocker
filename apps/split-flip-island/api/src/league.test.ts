@@ -164,6 +164,26 @@ describe('the league on the server', () => {
   });
 });
 
+describe('subs', () => {
+  it('both partners can be subbed out the same night, by two different people outside the league; that uses both subs', async () => {
+    const admin = await asAdmin();
+    await act('openNight', { by: 'admin' }, admin);
+    const me = asTeam('aaaa1111');
+    // A league player can't sub, and one person can't sub for both partners: those are dropped.
+    await act('requestCheckIn', { subs: [{ outPlayer: 0, subName: 'Sam' }, { outPlayer: 1, subName: 'Jordan' }] }, me);
+    expect((await loadLeagueState())!.league.pendingSubs?.aaaa1111).toEqual([{ outPlayer: 1, subName: 'Jordan' }]); // Sam plays for Tilt Me Tender
+    await act('cancelCheckInRequest', undefined, me);
+    await act('requestCheckIn', { subs: [{ outPlayer: 0, subName: 'Jordan' }, { outPlayer: 1, subName: 'jordan' }] }, me);
+    expect((await loadLeagueState())!.league.pendingSubs?.aaaa1111).toHaveLength(1);
+    await act('cancelCheckInRequest', undefined, me);
+    await act('requestCheckIn', { subs: [{ outPlayer: 0, subName: 'Jordan' }, { outPlayer: 1, subName: 'Casey' }] }, me);
+    expect((await act('checkIn', 'aaaa1111', admin)).status).toBe(200);
+    const l = (await loadLeagueState())!.league;
+    expect(l.subs!.filter((x) => x.teamId === 'aaaa1111').map((x) => [x.outPlayer, x.subName])).toEqual([[0, 'Jordan'], [1, 'Casey']]);
+    expect(l.log.map((x) => x.action)).toContain('Left & Right says they are here with two subs');
+  });
+});
+
 describe('finals scores', () => {
   // A championship with four teams, locked in, game 1 on Godzilla in seed order.
   async function finalsUnderway() {

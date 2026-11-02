@@ -207,7 +207,7 @@ function AdminCheckInAlert() {
   const [teamId, at] = first;
   const t = league.teams.find((x) => x.teamId === teamId);
   if (!t) return null;
-  const sub = league.pendingSubs?.[teamId]?.[0];
+  const subs = league.pendingSubs?.[teamId] ?? [];
 
   return (
     <Dialog open onClose={() => undefined} aria-labelledby="sfi-checkin-title" slotProps={{ paper: { sx: { m: 2, p: 3, bgcolor: colors.card, color: colors.paleYellow, border: `3px solid ${colors.lime}`, borderRadius: 3, maxWidth: 420, width: '100%' } } }}>
@@ -218,12 +218,12 @@ function AdminCheckInAlert() {
       <Typography sx={{ mt: 1, lineHeight: 1.5 }}>
         {t.players.filter(Boolean).join(' and ')} tapped "I'm here" at {clock(at)}. Confirm once you see them.
       </Typography>
-      {sub && (
-        <Box sx={{ mt: 1.5, p: 1.25, borderRadius: 2, bgcolor: 'rgba(255,255,153,0.08)' }}>
+      {subs.map((sub) => (
+        <Box key={sub.outPlayer} sx={{ mt: 1.5, p: 1.25, borderRadius: 2, bgcolor: 'rgba(255,255,153,0.08)' }}>
           <Typography sx={{ fontWeight: 700 }}>Sub tonight: {sub.subName} in for {t.players[sub.outPlayer]}</Typography>
           <Typography variant="body2" sx={{ opacity: 0.85 }}>That is {t.players[sub.outPlayer]}'s one sub this season. Check {sub.subName} is not in the league.</Typography>
         </Box>
-      )}
+      ))}
       <Button fullWidth size="large" variant="contained" onClick={() => { dispatch(sample.checkIn(teamId)); dispatch(showToast(`Checked in ${t.teamName}`)); }} sx={{ mt: 2.5, minHeight: 52, bgcolor: colors.lime, color: colors.black, fontWeight: 700, '&:hover': { bgcolor: colors.lime } }}>
         Confirm {t.teamName}
       </Button>

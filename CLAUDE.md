@@ -386,9 +386,11 @@ The server runs the **same rules code** as the sample league, so the two can nev
   1 minute, and a standing note once the night is open.
 - **Everyone plays every week** (no dropped nights). **Each player can be subbed out once a
   season** (two subs per team). At check-in the team marks which partner is out and names the
-  sub; at most one partner is out (**both partners can never be subbed out the same night**).
-  **A sub must be someone not in the league.** The sub is used when the admin confirms the
-  check-in.
+  sub. **Both partners can be subbed out the same night** (Matt, Nov 2), with two different
+  subs; that uses both subs for the season. **A sub must be someone not in the league.** A sub
+  is used when the admin confirms the check-in.
+- **A missed night scores 0** (Matt, Nov 2): no dropped nights; subs exist so a team doesn't
+  have to miss one.
 
 ### No-shows and elimination
 - A **no-show** is a team not checked in when the night closes. Only one partner present when
@@ -567,4 +569,5 @@ Summarize every plan and wait for a yes before the matching apply.
 
 ## Open decisions (ask before assuming)
 
-- What a team gets for a night it misses (the app gives 0; there are no dropped nights)
+None right now (Nov 2). Add new ones here as they come up.
+

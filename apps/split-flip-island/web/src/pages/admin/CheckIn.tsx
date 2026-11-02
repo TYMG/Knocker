@@ -58,9 +58,11 @@ export default function CheckIn() {
                   <RowText
                     primary={t.teamName}
                     secondary={(() => {
-                      const sub = league.pendingSubs?.[t.teamId]?.[0];
+                      const subs = league.pendingSubs?.[t.teamId] ?? [];
                       const base = `${players(t)}. Tapped "I'm here" at ${clock(requests[t.teamId]!)}`;
-                      return sub ? `${base}. Sub: ${sub.subName} in for ${t.players[sub.outPlayer]} (their one sub this season)` : base;
+                      if (subs.length === 0) return base;
+                      const list = subs.map((x) => `${x.subName} in for ${t.players[x.outPlayer]}`).join(' and ');
+                      return `${base}. ${subs.length === 2 ? 'Two subs' : 'Sub'}: ${list} (${subs.length === 2 ? 'both subs for the season' : 'their one sub this season'})`;
                     })()}
                   />
                   <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>

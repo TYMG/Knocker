@@ -548,15 +548,21 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         if (s.checkIns[teamId] || !s.teams.some((t) => t.teamId === teamId)) return;
         const snap = current(s);
         const used = subsUsed(snap, teamId);
-        // One sub per player per season, at most one partner out, and never someone in the league.
+        // One sub per player per season, and never someone in the league. Both partners can be
+        // out the same night, with two different subs; that uses both subs for the season
+        // (Matt, Nov 2: missing a night should take a big reason, since subs exist for it).
         const asked = Array.isArray(p.subs) ? p.subs : [];
-        const subs = asked
-          .filter((x) => x && (x.outPlayer === 0 || x.outPlayer === 1) && typeof x.subName === 'string' && x.subName.trim().length <= 20)
-          .filter((x) => !used[x.outPlayer] && !subProblem(snap, x.subName)).slice(0, 1);
+        const subs: { outPlayer: 0 | 1; subName: string }[] = [];
+        for (const x of asked) {
+          if (!x || (x.outPlayer !== 0 && x.outPlayer !== 1) || typeof x.subName !== 'string' || x.subName.trim().length > 20) continue;
+          if (used[x.outPlayer] || subProblem(snap, x.subName)) continue;
+          if (subs.some((y) => y.outPlayer === x.outPlayer || y.subName.trim().toLowerCase() === x.subName.trim().toLowerCase())) continue;
+          subs.push(x);
+        }
         (s.checkInRequests ??= {})[teamId] = s.now;
         if (subs.length) (s.pendingSubs ??= {})[teamId] = subs.map((x) => ({ outPlayer: x.outPlayer, subName: x.subName.trim() }));
         else delete s.pendingSubs?.[teamId];
-        addLog(s, 'league', `${team(s, teamId).teamName} says they are here${subs.length ? ' with a sub' : ''}`);
+        addLog(s, 'league', `${team(s, teamId).teamName} says they are here${subs.length === 2 ? ' with two subs' : subs.length ? ' with a sub' : ''}`);
       },
       cancelCheckInRequest(s: SampleState, a: PayloadAction<string | undefined>) {
         const teamId = a.payload ?? s.myTeamId;

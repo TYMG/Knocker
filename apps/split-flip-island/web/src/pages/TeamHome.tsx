@@ -166,21 +166,30 @@ function CheckInCard({ teamId }: { teamId: string }) {
   const asked = league.checkInRequests?.[teamId];
   const t = league.teams.find((x) => x.teamId === teamId)!;
   const used = subsUsed(league, teamId);
-  // Which partner is out tonight (at most one), and the sub's name.
-  const [out, setOut] = useState<0 | 1 | null>(null);
-  const [subName, setSubName] = useState('');
+  // Who is out tonight: each partner can be, with their own sub. Both out at once is allowed,
+  // with two different subs, and uses both subs for the season (Matt, Nov 2).
+  const [out, setOut] = useState<[boolean, boolean]>([false, false]);
+  const [names, setNames] = useState<[string, string]>(['', '']);
   const [tried, setTried] = useState(false);
-  const problem = out === null ? undefined : subProblem(league, subName);
+  const problemFor = (i: 0 | 1) => {
+    if (!out[i]) return undefined;
+    const p = subProblem(league, names[i]);
+    if (p) return p;
+    const other = names[i === 0 ? 1 : 0].trim().toLowerCase();
+    return out[0] && out[1] && other && other === names[i].trim().toLowerCase() ? 'Two different people: each partner needs their own sub.' : undefined;
+  };
+  const both = out[0] && out[1];
 
   if (asked) {
-    const pending = league.pendingSubs?.[teamId]?.[0];
+    const pending = league.pendingSubs?.[teamId] ?? [];
+    const withSubs = pending.map((x) => `${x.subName} in for ${t.players[x.outPlayer]}`).join(' and ');
     return (
       <Card sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2, border: 2, borderColor: 'primary.main' }}>
         <TimerOutlinedIcon color="primary" />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: 700 }}>Waiting for the league admin</Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            You tapped "I'm here" at {clock(asked)}{pending ? `, with ${pending.subName} in for ${t.players[pending.outPlayer]}` : ''}. Lines and scores open as soon as they confirm you.
+            You tapped "I'm here" at {clock(asked)}{withSubs ? `, with ${withSubs}` : ''}. Lines and scores open as soon as they confirm you.
           </Typography>
         </Box>
         <Button onClick={() => dispatch(sample.cancelCheckInRequest(teamId))} sx={{ flexShrink: 0, minHeight: 44 }}>
@@ -192,9 +201,11 @@ function CheckInCard({ teamId }: { teamId: string }) {
 
   const send = () => {
     setTried(true);
-    if (out !== null && problem) return;
-    dispatch(sample.requestCheckIn({ teamId, subs: out === null ? [] : [{ outPlayer: out, subName }] }));
-    dispatch(showToast(out === null ? "Sent. The league admin will confirm you're here." : `Sent, with ${subName.trim()} subbing for ${t.players[out]}. The league admin will confirm.`));
+    if (problemFor(0) || problemFor(1)) return;
+    const subs = ([0, 1] as const).filter((i) => out[i]).map((i) => ({ outPlayer: i, subName: names[i] }));
+    dispatch(sample.requestCheckIn({ teamId, subs }));
+    const said = subs.map((x) => `${x.subName.trim()} subbing for ${t.players[x.outPlayer]}`).join(' and ');
+    dispatch(showToast(subs.length === 0 ? "Sent. The league admin will confirm you're here." : `Sent, with ${said}. The league admin will confirm.`));
   };
 
   return (
@@ -206,7 +217,8 @@ function CheckInCard({ teamId }: { teamId: string }) {
       <Stack spacing={1.25}>
         {([0, 1] as const).map((i) => {
           const name = t.players[i] || `Player ${i + 1}`;
-          const subbed = out === i;
+          const subbed = out[i];
+          const problem = problemFor(i);
           const usedSub = used[i];
           return (
             <Box key={i}>
@@ -216,11 +228,11 @@ function CheckInCard({ teamId }: { teamId: string }) {
                   exclusive
                   size="small"
                   value={subbed ? 'sub' : 'here'}
-                  onChange={(_, v) => { if (!v) return; setOut(v === 'sub' ? i : out === i ? null : out); setTried(false); }}
+                  onChange={(_, v) => { if (!v) return; setOut((o) => (i === 0 ? [v === 'sub', o[1]] : [o[0], v === 'sub'])); setTried(false); }}
                   aria-label={`Is ${name} here?`}
                 >
                   <ToggleButton value="here" sx={{ px: 1.5 }}>Here</ToggleButton>
-                  <ToggleButton value="sub" disabled={!!usedSub || (out !== null && out !== i)} sx={{ px: 1.5 }}>Sub</ToggleButton>
+                  <ToggleButton value="sub" disabled={!!usedSub} sx={{ px: 1.5 }}>Sub</ToggleButton>
                 </ToggleButtonGroup>
               </Stack>
               {usedSub && (
@@ -233,8 +245,8 @@ function CheckInCard({ teamId }: { teamId: string }) {
                   fullWidth
                   size="small"
                   label={`Sub's name, in for ${name}`}
-                  value={subName}
-                  onChange={(e) => setSubName(e.target.value)}
+                  value={names[i]}
+                  onChange={(e) => { const v = e.target.value; setNames((n) => (i === 0 ? [v, n[1]] : [n[0], v])); }}
                   error={tried && !!problem}
                   helperText={tried && problem ? problem : `Someone not in the league. This is ${name}'s one sub this season.`}
                   sx={{ mt: 1 }}
@@ -244,6 +256,11 @@ function CheckInCard({ teamId }: { teamId: string }) {
           );
         })}
       </Stack>
+      {both && (
+        <Alert severity="warning" sx={{ mt: 1.5 }}>
+          Both of you subbed out tonight uses both of your subs for the season. After tonight, a night either of you misses counts as a no-show.
+        </Alert>
+      )}
       <Button variant="contained" color="secondary" size="large" fullWidth onClick={send} sx={{ mt: 1.75, minHeight: 48 }}>
         I'm here
       </Button>

@@ -73,21 +73,28 @@ export function scoreNight<S extends ScoreInput>(scores: S[], machineIds: string
 }
 
 /** Turns team totals into ranked standings (ties share a rank). Teams with no points still appear. */
-export function rankTotals(totals: Map<string, number>, teamIds: string[]) {
+export function rankTotals(totals: Map<string, number>, teamIds: string[], tiebreak?: Map<string, number>) {
+  // With a tiebreak (total machine points, under Option 2: Matt, Nov 2), teams level on points
+  // are ordered by it; teams level on both share the place.
+  const tb = (id: string) => tiebreak?.get(id) ?? 0;
   const rows = teamIds.map((teamId) => ({ teamId, points: totals.get(teamId) ?? 0 }));
-  rows.sort((a, b) => b.points - a.points);
-  return rows.map((row) => ({ ...row, rank: 1 + rows.filter((r) => r.points > row.points).length }));
+  rows.sort((a, b) => b.points - a.points || tb(b.teamId) - tb(a.teamId));
+  const ahead = (r: { teamId: string; points: number }, row: { teamId: string; points: number }) =>
+    r.points > row.points || (!!tiebreak && r.points === row.points && tb(r.teamId) > tb(row.teamId));
+  return rows.map((row) => ({ ...row, rank: 1 + rows.filter((r) => ahead(r, row)).length }));
 }
 
 /**
  * Season rank after each night, from running totals. Takes each night's points
  * in order and returns one teamId -> rank map per night.
  */
-export function runningRanks(nightly: Map<string, number>[], teamIds: string[]): Map<string, number>[] {
+export function runningRanks(nightly: Map<string, number>[], teamIds: string[], tiebreakNightly?: Map<string, number>[]): Map<string, number>[] {
   const totals = new Map<string, number>();
-  return nightly.map((night) => {
+  const tb = tiebreakNightly ? new Map<string, number>() : undefined;
+  return nightly.map((night, i) => {
     for (const [teamId, points] of night) totals.set(teamId, (totals.get(teamId) ?? 0) + points);
-    return new Map(rankTotals(totals, teamIds).map((r) => [r.teamId, r.rank]));
+    if (tb) for (const [teamId, points] of tiebreakNightly![i] ?? []) tb.set(teamId, (tb.get(teamId) ?? 0) + points);
+    return new Map(rankTotals(totals, teamIds, tb).map((r) => [r.teamId, r.rank]));
   });
 }
 

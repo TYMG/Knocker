@@ -83,10 +83,13 @@ test('a team cannot reach admin pages', async ({ page }) => {
 test('the public standings need no login and show both scoring options', async ({ page }) => {
   await open(page, '/standings/season');
   const rows = page.getByTestId('standing-row');
-  await expect(rows.first()).toHaveAttribute('data-team', 'tilt-me-tender');
-  // Under "Rank the night" a different team leads.
-  await page.getByRole('button', { name: 'Rank the night' }).click();
+  // The league scores by Option 2, rank the night (Matt, Nov 2).
   await expect(rows.first()).toHaveAttribute('data-team', 'nudge-nudge');
+  await expect(page.getByText('This is how the league scores the season.')).toBeVisible();
+  // Under "Machine points add up" a different team leads, shown just for comparison.
+  await page.getByRole('button', { name: 'Machine points add up' }).click();
+  await expect(rows.first()).toHaveAttribute('data-team', 'tilt-me-tender');
+  await expect(page.getByText(/just for comparison/)).toBeVisible();
 });
 
 test('phone numbers never appear on public pages', async ({ page }) => {

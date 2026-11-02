@@ -271,6 +271,16 @@ export function buildSeed(seed = SEED): SampleState {
     },
     message: { text: 'Venom is down for the night. Last scores at 8:45.', postedAt: at(TONIGHT, '19:41'), by: ADMIN },
     challenges,
+    // A little trouble, so the team pages show their season record (Nov 2): Multiball Mates
+    // missed week 3, Slam Tilt's Imani was subbed out in week 2, and Bumper Crop's 3rd
+    // forfeited turn cost them 50 points, which puts them below zero.
+    noShows: [{ id: id('n'), teamId: 'multiball-mates', week: 3, at: at('2026-10-28', '21:00') }],
+    subs: [{ id: id('s'), teamId: 'slam-tilt', week: 2, outPlayer: 1, subName: 'Jordan', at: at('2026-10-21', '18:50') }],
+    forfeits: [
+      { id: id('x'), teamId: 'bumper-crop', machineId: 'godzilla', week: 2, at: at('2026-10-21', '20:12'), by: 'clock', seen: true },
+      { id: id('x'), teamId: 'bumper-crop', machineId: 'venom', week: 3, at: at('2026-10-28', '19:40'), by: 'clock', seen: true },
+      { id: id('x'), teamId: 'bumper-crop', machineId: 'south-park', week: 4, at: at('2026-11-04', '20:31'), by: 'admin', seen: true }
+    ],
     log,
     feed,
     waitlist: [

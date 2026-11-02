@@ -348,10 +348,22 @@ The server runs the **same rules code** as the sample league, so the two can nev
 - Each team's **best score per machine per night** earns points. All scores are stored.
 - Machine points **scale with team count**: 1st = number of teams, down to 1 for last.
   No score on a machine = 0. A broken machine is dropped for everyone that night.
-- Season scoring is **undecided**. When a night closes, compute and store **both**:
+- Season scoring: **Option 2 by default** (Matt, Nov 2: most of the group text chose it). Both
+  are always worked out; an admin flips the official one on League setup (`setScoring`,
+  `SampleState.scoring`, `scoringOf()`, `standingsOf()`), and the Season page can show the
+  other for comparison:
   - Option 1: machine points summed into the season total
   - Option 2: nightly rank of summed machine points → league points (number of teams down
     to 1; tied teams share the higher points)
+- **Tiebreak under Option 2: total machine points** (Matt, Nov 2, "tiebreaker only"): in the
+  table, at the finals cut line (no playoff for 4th/5th or 8th/9th) and in the seeds.
+  `SeasonRow.machinePoints`; `rankTotals(…, tiebreak)`.
+- **Forfeit penalty: 50 points at every 3rd forfeited turn** (3, 6, 9…; forgiven ones don't
+  count), taken in the week it happens (`forfeitPenalties`, `FORFEIT_PENALTY`). Totals can go
+  below zero: shown in red, with a polite nudge on the team's page.
+- A team's page (and the Season tab of team home) shows its **season record**: no-shows, who
+  used their sub, forfeited turns and what they cost, only when there are any (`teamRecord`,
+  `ui/TeamRecord.tsx`).
 - Grind and team stats (attempts, average, consistency, grind gain) **never affect standings**.
 
 ### At the machine (shown in the app's ? help)
@@ -547,10 +559,6 @@ Summarize every plan and wait for a yes before the matching apply.
 
 ## Open decisions (ask before assuming)
 
-- Season scoring option (1 or 2)
 - Lyman's machine lineup
-- The penalty for 3 forfeited turns in a season
 - What a team gets for a night it misses (the app gives 0; there are no dropped nights)
 - Whether finals scores need a photo (the admin page has none yet)
-- A tie at the line for the finals (4th/5th, 8th/9th): the rules say a one-game split-flip
-  playoff, but the app does not run it yet

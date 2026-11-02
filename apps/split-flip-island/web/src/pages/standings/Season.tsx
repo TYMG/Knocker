@@ -8,7 +8,7 @@ import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useLeague, useMe } from '../../hooks';
-import { nightStatus, season, type SeasonOption } from '../../sample/league';
+import { nightStatus, scoringOf, season, type SeasonOption } from '../../sample/league';
 import Section from '../../ui/Section';
 import ChallengeChampionRace from '../../ui/ChallengeChampionRace';
 import SeasonHighBonusList from '../../ui/SeasonHighBonusList';
@@ -34,17 +34,21 @@ const CUTS = { 4: 'Top 4 play the championship', 8: '5th to 8th play the second-
 export default function Season() {
   const league = useLeague();
   const { myTeamId } = useMe();
-  const [option, setOption] = useState<SeasonOption>('option1');
+  // Opens on the league's own scoring (League setup); the switch lets anyone see the other way.
+  const official = scoringOf(league);
+  const [option, setOption] = useState<SeasonOption>(official);
   const data = season(league);
   const rows = data[option];
   const chosen = OPTIONS.find((o) => o.value === option)!;
   const nights = `${data.nightsPlayed} ${data.nightsPlayed === 1 ? 'night' : 'nights'} counted`;
 
-  // The lines are drawn after 4th and 8th in the list. When the teams either side of a line have
-  // the same points, say so: the league has no rule yet for who gets the last place in a final.
+  // The lines are drawn after 4th and 8th in the list. Under Option 2, teams level on points at a
+  // line are split by total machine points (Matt, Nov 2); say so when it happens.
   const tiedAtLine = [4, 8]
     .filter((place) => rows[place] && rows[place - 1]!.points === rows[place]!.points)
-    .map((place) => `${rows[place - 1]!.team.teamName} and ${rows[place]!.team.teamName} are level on points at the line after ${place === 4 ? '4th' : '8th'}. How a tie there is broken has not been decided.`);
+    .map((place) => option === 'option2' && rows[place - 1]!.machinePoints !== rows[place]!.machinePoints
+      ? `${rows[place - 1]!.team.teamName} and ${rows[place]!.team.teamName} are level on points at the line after ${place === 4 ? '4th' : '8th'}. ${rows[place - 1]!.team.teamName} is ahead on total machine points (${rows[place - 1]!.machinePoints} to ${rows[place]!.machinePoints}).`
+      : `${rows[place - 1]!.team.teamName} and ${rows[place]!.team.teamName} are level at the line after ${place === 4 ? '4th' : '8th'}.`);
 
   return (
     <Stack spacing={3}>
@@ -52,7 +56,9 @@ export default function Season() {
       <div>
         <Switcher value={option} onChange={setOption} options={OPTIONS} label="How the season is scored" />
         <Typography color="textSecondary" sx={{ mt: 1.5, maxWidth: 640 }}>
-          {chosen.explain} The league is testing both ways this season and has not picked one yet.
+          {chosen.explain}{' '}
+          {option === official ? 'This is how the league scores the season.' : 'The league scores the season the other way; this is just for comparison.'}
+          {option === 'option2' && ' Teams level on points are split by total machine points.'}
         </Typography>
       </div>
 
@@ -86,7 +92,7 @@ export default function Season() {
           </Typography>
         ))}
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
-          Season totals include points won and lost in challenges.
+          Season totals include points won and lost in challenges, and 50 points off for every 3rd forfeited turn.
         </Typography>
       </Section>
 

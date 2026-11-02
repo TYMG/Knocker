@@ -276,6 +276,11 @@ export interface SampleState {
   adminOnTeam: boolean;
   adminName: string;
   teamCap: number;
+  /**
+   * The official season scoring, set by an admin on League setup. Missing means Option 2
+   * (Matt, Nov 2: most of the group text went with ranking the night).
+   */
+  scoring?: 'option1' | 'option2';
   teams: STeam[];
   locations: SLocation[];
   machines: SMachine[];

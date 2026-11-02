@@ -8,6 +8,7 @@
 //   - league night open: everything;
 //   - league night closed: how the week ended, with the line and submit parts hidden.
 
+import TeamRecord from '../ui/TeamRecord';
 import { ConfirmPhonesNudge } from '../ui/ConfirmPhone';
 import { useState, type ReactNode } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router';
@@ -147,6 +148,7 @@ function SeasonTab({ team }: { team: STeam }) {
           Your full team page
         </Button>
       </Section>
+      <TeamRecord teamId={team.teamId} mine />
       <Section title="Challenge Champion race">
         <ChallengeChampionRace myTeamId={team.teamId} limit={5} />
       </Section>

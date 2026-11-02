@@ -18,7 +18,7 @@ import Typography from '@mui/material/Typography';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { useCalm, useLeague, useMe, useOutsider } from '../hooks';
 import { TryDemoButton } from '../layout/guards';
-import { playedWeeks, season, weekLabel } from '../sample/league';
+import { playedWeeks, standingsOf, weekLabel } from '../sample/league';
 import { clockLabel, longDate } from '../sample/time';
 import { colors } from '../theme';
 import Page from '../ui/Page';
@@ -250,7 +250,7 @@ export default function FrontDoor() {
   const hours = hoursRange(league.night.opensAt, league.night.closesAt);
   // "Wednesday, October 14" -> "Wednesdays"
   const weekday = first ? `${longDate(first.date).split(',')[0]}s` : '';
-  const rows = season(league).option1;
+  const rows = standingsOf(league);
   const finalists = league.finals.championship.teamIds.length;
 
   const signUp = (

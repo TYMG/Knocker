@@ -21,7 +21,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useAppDispatch, useLeague } from '../../hooks';
-import { finalsPool, finalsPreview, finalsStep, finalsUsed, finalTable, machine, team, type Bracket, type SeasonOption } from '../../sample/league';
+import { finalsPool, finalsPreview, finalsStep, finalsUsed, finalTable, machine, team, type Bracket, scoringOf } from '../../sample/league';
 import { sample } from '../../sample/slice';
 import { ordinal } from '../../sample/time';
 import type { SFinal } from '../../sample/types';
@@ -69,20 +69,18 @@ export default function RunFinals() {
 function LockIn({ bracket }: { bracket: Bracket }) {
   const league = useLeague();
   const dispatch = useAppDispatch();
-  // The season scoring option is still being decided, so the admin says which one seeds the finals.
-  const [option, setOption] = useState<SeasonOption>('option1');
+  // Seeded by the league's season scoring (League setup). Under Option 2, teams level on points
+  // are split by total machine points, so a tie at the cut line is settled without a playoff.
+  const option = scoringOf(league);
   const preview = finalsPreview(league, option);
   const rows = bracket === 'championship' ? preview.championship : preview.secondChance;
   const first = bracket === 'championship' ? 1 : 5;
 
   return (
     <Section title={bracket === 'championship' ? 'Lock in the top 4' : 'Lock in 5th to 8th'}>
-      <Switcher
-        value={option}
-        onChange={setOption}
-        options={[{ value: 'option1', label: 'Machine points add up' }, { value: 'option2', label: 'Rank the night' }]}
-        label="Seed by"
-      />
+      <Typography variant="body2" color="textSecondary">
+        Seeded by the season standings ({option === 'option1' ? 'Option 1, machine points add up' : 'Option 2, rank the night; ties split by total machine points'}). Change the scoring on League setup.
+      </Typography>
       <Card sx={{ mt: 1.5 }}>
         {rows.map((r, i) => (
           <Box key={r.team.teamId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.25, borderTop: i ? 1 : 0, borderColor: 'divider' }}>

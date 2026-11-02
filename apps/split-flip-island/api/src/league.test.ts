@@ -171,6 +171,15 @@ describe('league setup, pause and start over', () => {
   };
   const setupBody = { firstNight: '2027-01-14', opensAt: '19:00', closesAt: '21:00', machines: ['Godzilla', 'Venom'], teamCap: 10 };
 
+  it('an admin sets the season scoring (Option 2 until changed); a team cannot', async () => {
+    const admin = await asAdmin();
+    expect((await call('GET', '/api/league', admin)).body.league.scoring).toBeUndefined(); // Option 2
+    expect((await act('setScoring', 'option1', asTeam('aaaa1111'))).status).toBe(403);
+    expect((await act('setScoring', 'option3', admin)).status).toBe(400);
+    expect((await act('setScoring', 'option1', admin)).body.league.scoring).toBe('option1');
+    expect((await loadLeagueState())!.league.log.map((l) => l.action)).toContain('Admin set the season scoring to Option 1, machine points add up');
+  });
+
   it('pausing stops the night opening by itself and new sign-ups, and resuming brings them back', async () => {
     const admin = await asAdmin();
     expect((await act('setPaused', true, admin)).body.league.paused).toBe(true);

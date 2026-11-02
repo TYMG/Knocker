@@ -190,6 +190,10 @@ export interface SeasonRow {
   team: STeam;
   rank: number;
   points: number;
+  /** Every machine point the team earned playing this season (Option 1's total before challenges and bonuses). The tiebreak under Option 2. */
+  machinePoints: number;
+  /** Points taken off for forfeits: 50 at every 3rd one (3, 6, 9...). 0 when none. */
+  penalty: number;
   /** Places moved since the week before. Undefined in week 1. */
   change?: number;
 }
@@ -262,21 +266,57 @@ export function challengeChampions(s: SampleState): ChallengeRecord[] {
   return race.filter((r) => r.wins === top.wins && r.pointsWon === top.pointsWon);
 }
 
+/** The league's official season scoring: Option 2 unless an admin picks Option 1 on League setup. */
+export const scoringOf = (s: Pick<SampleState, 'scoring'>): SeasonOption => (s.scoring === 'option1' ? 'option1' : 'option2');
+
+/** The official season standings (the scoring option the league uses). */
+export const standingsOf = (s: SampleState): SeasonRow[] => season(s)[scoringOf(s)];
+
+/** Every 3rd forfeit in a season costs this many points (Matt, Nov 2). A total can go below zero. */
+export const FORFEIT_PENALTY = 50;
+
+/**
+ * The forfeit penalty taken in each week, per team: a team that reaches its 3rd, 6th, 9th...
+ * forfeit (forgiven ones don't count) loses FORFEIT_PENALTY that week.
+ */
+export function forfeitPenalties(s: SampleState, weeks: number[]): Map<string, number>[] {
+  const counted = (s.forfeits ?? []).filter((f) => !f.forgiven);
+  const seen = new Map<string, number>();
+  return weeks.map((week) => {
+    const out = new Map<string, number>();
+    for (const f of counted.filter((x) => x.week === week)) {
+      const n = (seen.get(f.teamId) ?? 0) + 1;
+      seen.set(f.teamId, n);
+      if (n % FORFEIT_LIMIT === 0) out.set(f.teamId, (out.get(f.teamId) ?? 0) + FORFEIT_PENALTY);
+    }
+    return out;
+  });
+}
+
 export function season(s: SampleState): Season {
   const hit = seasonCache.get(s);
   if (hit) return hit;
   const weeks = playedWeeks(s);
   const teamIds = approvedTeams(s).map((t) => t.teamId);
   const results = weeks.map((w) => weekResult(s, w.week));
+  const penalties = forfeitPenalties(s, weeks.map((w) => w.week));
+  // Machine points earned playing: shown with every row and the tiebreak under Option 2.
+  const machineNightly = results.map((r) => new Map(r.machinePoints));
+  const machineTotals = new Map<string, number>();
+  for (const night of machineNightly) for (const [teamId, points] of night) machineTotals.set(teamId, (machineTotals.get(teamId) ?? 0) + points);
+  const penaltyTotals = new Map<string, number>();
+  for (const night of penalties) for (const [teamId, points] of night) penaltyTotals.set(teamId, (penaltyTotals.get(teamId) ?? 0) + points);
   const bonuses = seasonOver(s) ? seasonHighBonuses(s) : [];
   const champions = seasonOver(s) ? challengeChampions(s) : [];
-  const build = (pick: (r: WeekResult) => Map<string, number>) => {
+  const build = (pick: (r: WeekResult) => Map<string, number>, tiebreak: boolean) => {
     // A team's season total is what it earned playing, plus or minus what it won or lost in
     // challenges. A challenge is paid from the points a team has at that moment, so `have`
     // tracks the running total and a team can never pay more than it has.
     const have = new Map<string, number>();
     const nightly = results.map((r, i) => {
       const night = new Map(pick(r));
+      // The forfeit penalty comes off in the week of the 3rd (6th, 9th...) forfeit.
+      for (const [teamId, minus] of penalties[i]!) night.set(teamId, (night.get(teamId) ?? 0) - minus);
       for (const [teamId, points] of night) have.set(teamId, (have.get(teamId) ?? 0) + points);
       for (const c of s.challenges) {
         if (c.week !== weeks[i]!.week || c.status !== 'settled' || !c.winnerTeamId) continue;
@@ -295,16 +335,19 @@ export function season(s: SampleState): Season {
     if (last) for (const b of bonuses) last.set(b.team.teamId, (last.get(b.team.teamId) ?? 0) + SEASON_HIGH_BONUS);
     // So does the Challenge Champion bonus.
     if (last) for (const c of champions) last.set(c.team.teamId, (last.get(c.team.teamId) ?? 0) + CHALLENGE_CHAMPION_BONUS);
-    const ranks = runningRanks(nightly, teamIds);
+    const ranks = runningRanks(nightly, teamIds, tiebreak ? machineNightly : undefined);
     const totals = new Map<string, number>();
     for (const night of nightly) for (const [teamId, points] of night) totals.set(teamId, (totals.get(teamId) ?? 0) + points);
-    const rows: SeasonRow[] = rankTotals(totals, teamIds).map((r) => ({
-      team: team(s, r.teamId), rank: r.rank, points: r.points, change: rankChange(ranks[ranks.length - 2], r.teamId, r.rank)
+    const rows: SeasonRow[] = rankTotals(totals, teamIds, tiebreak ? machineTotals : undefined).map((r) => ({
+      team: team(s, r.teamId), rank: r.rank, points: r.points, change: rankChange(ranks[ranks.length - 2], r.teamId, r.rank),
+      machinePoints: machineTotals.get(r.teamId) ?? 0, penalty: penaltyTotals.get(r.teamId) ?? 0
     }));
     return { nightly, ranks, rows };
   };
-  const one = build((r) => r.machinePoints);
-  const two = build((r) => r.nightPoints);
+  const one = build((r) => r.machinePoints, false);
+  // Under Option 2, teams level on points are split by total machine points (Matt, Nov 2):
+  // in the table, at the finals cut line and in the seeds.
+  const two = build((r) => r.nightPoints, true);
   const out: Season = {
     option1: one.rows,
     option2: two.rows,
@@ -365,7 +408,7 @@ export interface TeamSeason {
   weeks: { week: number; rank: number; points: number; open: boolean; played: boolean }[];
 }
 
-export function teamSeason(s: SampleState, teamId: string, option: SeasonOption = 'option1'): TeamSeason {
+export function teamSeason(s: SampleState, teamId: string, option: SeasonOption = scoringOf(s)): TeamSeason {
   const mine = s.scores.filter((x) => x.teamId === teamId && x.status === 'active');
   const weeks = playedWeeks(s)
     .filter((w) => team(s, teamId).firstWeek <= w.week)
@@ -411,7 +454,7 @@ export function teamSeason(s: SampleState, teamId: string, option: SeasonOption 
 }
 
 /** "5th this season, 122 points", or what to say for a team with no standing yet. */
-export function seasonLine(s: SampleState, teamId: string, option: SeasonOption = 'option1'): string {
+export function seasonLine(s: SampleState, teamId: string, option: SeasonOption = scoringOf(s)): string {
   const t = team(s, teamId);
   if (t.status === 'pending') return 'Waiting for a league admin to approve this team';
   if (t.firstWeek > currentWeek(s).week) return `New team. Starts in week ${t.firstWeek}`;
@@ -576,7 +619,7 @@ export function finalTable(s: SampleState, final: SFinal): FinalRow[] {
 }
 
 /** Who would play in each final if the season ended now. */
-export function finalsPreview(s: SampleState, option: SeasonOption = 'option1') {
+export function finalsPreview(s: SampleState, option: SeasonOption = scoringOf(s)) {
   // An eliminated team keeps its place in the table but can't make the finals.
   const rows = season(s)[option].filter((r) => inTheRunning(r.team));
   return { championship: rows.slice(0, 4), secondChance: rows.slice(4, 8) };
@@ -705,7 +748,7 @@ export function teamForm(s: SampleState, teamId: string): MachineForm[] {
  * it already holds, never points it hopes to win later.
  */
 export function maxStake(s: SampleState, teamId = s.myTeamId): number {
-  const mine = season(s).option1.find((r) => r.team.teamId === teamId)?.points ?? 0;
+  const mine = standingsOf(s).find((r) => r.team.teamId === teamId)?.points ?? 0;
   return Math.min(10, Math.max(mine, 0));
 }
 
@@ -726,7 +769,7 @@ export function forfeitCounts(s: SampleState, teamId: string): { tonight: number
 export const forgivenTonight = (s: SampleState, teamId: string) =>
   (s.forfeits ?? []).some((f) => f.teamId === teamId && f.forgiven && f.week === currentWeek(s).week);
 
-/** The forfeit count that brings a penalty (what the penalty is has not been decided). */
+/** Every this-many forfeits in a season (3, 6, 9...) cost FORFEIT_PENALTY points. */
 export const FORFEIT_LIMIT = 3;
 
 // ---- Running the finals (admin) ----
@@ -811,4 +854,19 @@ export function checkInWindow(s: SampleState): { open: boolean; minutesToOpen: n
 export const NO_SHOW_LIMIT = 2;
 
 /** No-shows that count (not excused). */
+/**
+ * A team's season record of the things that cost it: no-shows (excused ones left out), who used
+ * their one sub and when, forfeited turns (forgiven ones left out) and the points they cost.
+ * Shown on the team's page only when there is something to show (Matt, Nov 2).
+ */
+export function teamRecord(s: SampleState, teamId: string) {
+  const t = team(s, teamId);
+  const noShows = (s.noShows ?? []).filter((n) => n.teamId === teamId && !n.excused).map((n) => n.week).sort((a, b) => a - b);
+  const subs = (s.subs ?? []).filter((x) => x.teamId === teamId).sort((a, b) => a.week - b.week)
+    .map((x) => ({ week: x.week, out: t.players[x.outPlayer] || `Player ${x.outPlayer + 1}`, sub: x.subName }));
+  const forfeits = (s.forfeits ?? []).filter((f) => f.teamId === teamId && !f.forgiven).length;
+  const penalty = Math.floor(forfeits / FORFEIT_LIMIT) * FORFEIT_PENALTY;
+  return { noShows, subs, forfeits, penalty, any: noShows.length > 0 || subs.length > 0 || forfeits > 0 };
+}
+
 export const noShowCount = (s: SampleState, teamId: string) => (s.noShows ?? []).filter((n) => n.teamId === teamId && !n.excused).length;

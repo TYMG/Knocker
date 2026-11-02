@@ -21,6 +21,7 @@ import ScorePhoto from '../ui/ScorePhoto';
 import Section from '../ui/Section';
 import Tag from '../ui/Tag';
 import TeamAvatar from '../ui/TeamAvatar';
+import TeamRecord from '../ui/TeamRecord';
 import { DrCouple } from './DrParts';
 import { smallLabel } from './lineWords';
 import { useTopOfPage } from './useTopOfPage';
@@ -142,6 +143,8 @@ export default function TeamPage() {
           </Box>
           <DrCouple teamId={team.teamId} />
         </Stack>
+
+        <TeamRecord teamId={team.teamId} mine={isMine} />
 
         <Section title="Badges">
           {stats.badges.length === 0 ? (

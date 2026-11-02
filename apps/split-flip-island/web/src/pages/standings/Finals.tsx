@@ -21,7 +21,7 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { visuallyHidden } from '@mui/utils';
 import { useLeague, useMe } from '../../hooks';
-import { finalTable, finalsPreview, machine as machineOf, season, team as teamOf, weekOf, type SeasonRow } from '../../sample/league';
+import { finalTable, finalsPreview, inTheRunning, machine as machineOf, standingsOf, team as teamOf, weekOf, type SeasonRow } from '../../sample/league';
 import { at, longDate, minutesBetween } from '../../sample/time';
 import type { SampleState, SFinal } from '../../sample/types';
 import EmptyNote from '../../ui/EmptyNote';
@@ -104,8 +104,8 @@ function BeforeFinals({ myTeamId }: { myTeamId?: string }) {
   const league = useLeague();
   const preview = finalsPreview(league);
   // finalsPreview hands back the top eight. The 9th team, just outside the second-chance final,
-  // comes from the same season table (machine points added up).
-  const ninth = season(league).option1[8];
+  // comes from the same season table (the league's scoring option).
+  const ninth = standingsOf(league).filter((r) => inTheRunning(r.team))[8];
 
   return (
     <Section title="If the season ended today">

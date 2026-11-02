@@ -8,7 +8,7 @@
 // Who is acting comes from the league itself: myTeamId (the team), adminName, role and now.
 // The server sets those for each request before applying an action.
 
-import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption } from './league.js';
+import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf } from './league.js';
 import { teamPhoto } from './art.js';
 import { addMinutes as plusMinutes, at, clockLabel, easternDate, longDate, ordinal } from './time.js';
 import type { SampleState, SFinal, SScore, SWaitlistEntry } from './types.js';
@@ -729,6 +729,13 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         // Back from a pause: a team waiting to start gets a fresh 5 minutes.
         if (!a.payload) for (const line of s.lines) if (line.teamIds[0] && line.upAt && !line.started) line.upAt = Date.now();
         addLog(s, 'admin', a.payload ? 'Admin paused the league' : 'Admin resumed the league');
+      },
+      /** The official season scoring (League setup). Every page and the finals follow it. */
+      setScoring(s: SampleState, a: PayloadAction<'option1' | 'option2'>) {
+        if (a.payload !== 'option1' && a.payload !== 'option2') throw new TypeError('Pick option1 or option2.');
+        if (scoringOf(s) === a.payload) return;
+        s.scoring = a.payload;
+        addLog(s, 'admin', `Admin set the season scoring to ${a.payload === 'option1' ? 'Option 1, machine points add up' : 'Option 2, rank the night'}`);
       },
       /** For a night closed by mistake. Only when no other night is open. */
       reopenNight(s: SampleState, a: PayloadAction<number>) {

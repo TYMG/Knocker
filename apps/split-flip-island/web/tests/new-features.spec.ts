@@ -102,7 +102,9 @@ test('when the night closes, the loser\'s points go to the winner in the season 
   expect(await standingOf(page, 'left-and-right')).toMatchObject({ points: 13 });
   expect(await standingOf(page, 'flip-city')).toMatchObject({ points: 20 });
 
+  // These numbers are machine points added up (Option 1), switched to on the Season page.
   await go(page, '/standings/season');
+  await page.getByRole('button', { name: 'Machine points add up' }).click();
   expect(await standingOf(page, 'left-and-right')).toMatchObject({ points: 129 });
   expect(await standingOf(page, 'flip-city')).toMatchObject({ points: 114 });
 
@@ -116,6 +118,7 @@ test('when the night closes, the loser\'s points go to the winner in the season 
   expect(await standingOf(page, 'flip-city')).toMatchObject({ points: 20 });
   // ...the 10 points move in the season standings.
   await go(page, '/standings/season');
+  await page.getByRole('button', { name: 'Machine points add up' }).click();
   expect(await standingOf(page, 'left-and-right')).toMatchObject({ points: 139 });
   expect(await standingOf(page, 'flip-city')).toMatchObject({ points: 104 });
   await go(page, '/standings/log');
@@ -291,4 +294,18 @@ test('the bar TV counts down by the second', async ({ page }) => {
   await expect(timer).toHaveText(/^\d\d:\d\d$/);
   const first = await timer.innerText();
   await expect(timer).not.toHaveText(first, { timeout: 3000 });
+});
+
+test('a team page shows no-shows, subs and forfeits only when there are some, and a total below zero in red', async ({ page }) => {
+  await open(page, '/teams/bumper-crop');
+  await expect(page.getByTestId('below-zero')).toContainText('-40 points: below zero for now');
+  await expect(page.getByText('3 forfeited turns: −50 points')).toBeVisible();
+  await go(page, '/teams/multiball-mates');
+  await expect(page.getByText('1 no-show')).toBeVisible();
+  await go(page, '/teams/slam-tilt');
+  await expect(page.getByText('Imani used their sub')).toBeVisible();
+  await go(page, '/teams/nudge-nudge');
+  await expect(page.getByRole('heading', { name: 'Season record' })).toHaveCount(0);
+  await go(page, '/standings/season');
+  expect(await standingOf(page, 'bumper-crop')).toMatchObject({ points: -40 });
 });

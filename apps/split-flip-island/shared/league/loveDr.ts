@@ -37,7 +37,9 @@ import {
   teamTonight,
   tonightRows,
   weekLabel,
-  weekOf
+  weekOf,
+  scoringOf,
+  standingsOf
 } from './league.js';
 import { clock, ordinal } from './time.js';
 import type { SampleState, SMachine } from './types.js';
@@ -419,7 +421,7 @@ export function doctorsOrders(s: SampleState, teamId: string): DoctorsOrders | u
   const lines: string[] = [];
 
   // Where they stand in the season, and who is in the way.
-  const table = season(s).option1;
+  const table = standingsOf(s);
   const me = table.find((r) => r.team.teamId === teamId);
   if (me) {
     const cut = table.find((r) => r.rank === 4);
@@ -505,8 +507,8 @@ export function drNotes(s: SampleState, teamId: string): DrNote[] {
 
   // The season table: did tonight drop them out of the top 4?
   const nights = season(s).byNight;
-  const now = nights.find((n) => n.week === week)?.ranks.option1[teamId];
-  const lastWeek = nights.find((n) => n.week === week - 1)?.ranks.option1[teamId];
+  const now = nights.find((n) => n.week === week)?.ranks[scoringOf(s)][teamId];
+  const lastWeek = nights.find((n) => n.week === week - 1)?.ranks[scoringOf(s)][teamId];
   if (now !== undefined && lastWeek !== undefined && lastWeek <= 4 && now > 4) {
     notes.push({ phrase: 'Dumped', tone: 'work', to: '/standings/season', text: `You have dropped out of the top 4, to ${ordinal(now)}. There is still time tonight.` });
   }
@@ -556,8 +558,8 @@ export function checkUp(s: SampleState, teamId: string, weekNumber = lastPlayedW
 
   // Where the season table moved.
   const nights = season(s).byNight;
-  const after = nights.find((n) => n.week === weekNumber)?.ranks.option1[teamId];
-  const before = nights.find((n) => n.week === weekNumber - 1)?.ranks.option1[teamId];
+  const after = nights.find((n) => n.week === weekNumber)?.ranks[scoringOf(s)][teamId];
+  const before = nights.find((n) => n.week === weekNumber - 1)?.ranks[scoringOf(s)][teamId];
   let move = '';
   if (after !== undefined) {
     if (before === undefined || before === after) move = ` ${before === undefined ? 'That puts you' : 'Still'} ${ordinal(after)} in the season.`;
@@ -679,12 +681,16 @@ export function leagueNotes(s: SampleState, view: 'tonight' | 'season'): LeagueN
     const leader = rows[0];
     if (leader && leader.points > 0) notes.push({ phrase: 'Power couple', text: night.open ? `${leader.team.teamName} lead the night with ${leader.points} points.` : `${leader.team.teamName} won ${weekLabel(week)} with ${leader.points} points.` });
   } else {
-    const table = season(s).option1;
+    const table = standingsOf(s);
     const fourth = table.find((r) => r.rank === 4);
     const fifth = table.find((r) => r.rank === 5);
     if (fourth && fifth && fourth.points - fifth.points <= 3) {
       const gap = fourth.points - fifth.points;
-      notes.push({ phrase: 'Third wheel', text: gap === 0 ? `${fourth.team.teamName} and ${fifth.team.teamName} are level for the last finals spot.` : `${fifth.team.teamName} are ${gap} ${gap === 1 ? 'point' : 'points'} behind ${fourth.team.teamName} for the last finals spot.` });
+      // Level on points: under Option 2 total machine points decide it (Matt, Nov 2).
+      const level = gap === 0 && fourth.machinePoints !== fifth.machinePoints && scoringOf(s) === 'option2'
+        ? `${fourth.team.teamName} and ${fifth.team.teamName} are level on points for the last finals spot. ${fourth.team.teamName} hold it on total machine points, ${fourth.machinePoints} to ${fifth.machinePoints}.`
+        : `${fourth.team.teamName} and ${fifth.team.teamName} are level for the last finals spot.`;
+      notes.push({ phrase: 'Third wheel', text: gap === 0 ? level : `${fifth.team.teamName} are ${gap} ${gap === 1 ? 'point' : 'points'} behind ${fourth.team.teamName} for the last finals spot.` });
     }
     // The season high that has stood the longest.
     const oldest = [...seasonHighBonuses(s)].sort((a, b) => a.score.week - b.score.week)[0];
@@ -696,7 +702,7 @@ export function leagueNotes(s: SampleState, view: 'tonight' | 'season'): LeagueN
     if (nights.length >= 3) {
       const [a, b, c] = nights.slice(-3) as [typeof nights[0], typeof nights[0], typeof nights[0]];
       const climber = table.find((r) => {
-        const x = a.ranks.option1[r.team.teamId], y = b.ranks.option1[r.team.teamId], z = c.ranks.option1[r.team.teamId];
+        const x = a.ranks[scoringOf(s)][r.team.teamId], y = b.ranks[scoringOf(s)][r.team.teamId], z = c.ranks[scoringOf(s)][r.team.teamId];
         return x !== undefined && y !== undefined && z !== undefined && y < x && z < y;
       });
       if (climber) notes.push({ phrase: 'Slow burn', text: `${climber.team.teamName} have climbed the table two weeks running.` });
@@ -707,7 +713,7 @@ export function leagueNotes(s: SampleState, view: 'tonight' | 'season'): LeagueN
 
 /** Where a team stands in the season, in one line, with who is in the way. */
 export function standingLine(s: SampleState, teamId: string): string | undefined {
-  const table = season(s).option1;
+  const table = standingsOf(s);
   const me = table.find((r) => r.team.teamId === teamId);
   if (!me) return undefined;
   if (me.rank <= 4) {

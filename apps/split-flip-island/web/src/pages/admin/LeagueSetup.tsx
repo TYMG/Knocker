@@ -1,4 +1,4 @@
-// League setup: the season's dates and times, pausing the league, and (for the owner) starting
+// League setup: the season's dates and times, the season scoring, pausing the league, and (for the owner) starting
 // the whole league over and setting up a new season.
 //
 // On the sample league, starting over and setting up only change the made-up league in this
@@ -11,9 +11,12 @@ import Card from '@mui/material/Card';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { newLeague } from '../../../../shared/league/new';
+import { scoringOf } from '../../sample/league';
 import { useAppDispatch, useAppSelector, useLeague } from '../../hooks';
 import { live } from '../../live/client';
 import { refreshLive } from '../../live/sync';
@@ -37,6 +40,7 @@ export default function LeagueSetup() {
       {showForm ? <SetupForm onDone={() => setSettingUp(false)} /> : (
         <Stack spacing={4}>
           <Season />
+          <Scoring />
           <Pause />
           <StartOver onSampleStartOver={() => setSettingUp(true)} />
         </Stack>
@@ -63,6 +67,32 @@ function Season() {
         </Typography>
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
           Change night times in Night settings, machines in Locations and machines, and skip a week in Weeks.
+        </Typography>
+      </Card>
+    </Section>
+  );
+}
+
+/** The official season scoring. Option 2 unless changed here (Matt, Nov 2). */
+function Scoring() {
+  const league = useLeague();
+  const dispatch = useAppDispatch();
+  const value = scoringOf(league);
+  const pick = (v: 'option1' | 'option2') => {
+    if (v === value) return;
+    dispatch(sample.setScoring(v));
+    dispatch(showToast(v === 'option1' ? 'Season scoring: Option 1, machine points add up.' : 'Season scoring: Option 2, rank the night.'));
+  };
+  return (
+    <Section title="Season scoring">
+      <Card variant="outlined" sx={{ p: 2 }}>
+        <ToggleButtonGroup exclusive value={value} onChange={(_, v: 'option1' | 'option2' | null) => v && pick(v)} aria-label="Season scoring" sx={{ mb: 1.5, flexWrap: 'wrap' }}>
+          <ToggleButton value="option2" sx={{ textTransform: 'none', fontWeight: 700 }}>Option 2: rank the night</ToggleButton>
+          <ToggleButton value="option1" sx={{ textTransform: 'none', fontWeight: 700 }}>Option 1: machine points add up</ToggleButton>
+        </ToggleButtonGroup>
+        <Typography variant="body2" color="textSecondary">
+          The standings, team pages and who makes the finals all follow this. Both are worked out every night, so switching later loses nothing.
+          {value === 'option2' && ' Teams level on points are split by total machine points: in the table, at the finals cut line and in the seeds.'}
         </Typography>
       </Card>
     </Section>

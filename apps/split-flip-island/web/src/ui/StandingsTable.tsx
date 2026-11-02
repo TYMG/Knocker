@@ -62,7 +62,8 @@ export default function StandingsTable({
                   </Typography>
                 )}
               </Box>
-              <Typography sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', flexShrink: 0 }}>
+              {/* Below zero (forfeit penalties) shows in red. */}
+              <Typography sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', flexShrink: 0, color: r.points < 0 ? 'error.main' : undefined }}>
                 <RollingNumber value={r.points} />{' '}
                 <Typography component="span" variant="body2" color="textSecondary">
                   {unit}

@@ -188,3 +188,13 @@ test('the admin can send a team to the back of a line', async ({ page }) => {
   // Drain Gang were playing Godzilla; Left & Right move up from 3rd to next.
   await expect(page.getByText('You are next on Godzilla')).toBeVisible();
 });
+
+test('the season scoring is Option 2 until an admin switches it on League setup', async ({ page }) => {
+  await open(page, '/standings/season', 'Admin');
+  await expect(page.getByTestId('standing-row').first()).toHaveAttribute('data-team', 'nudge-nudge');
+  await go(page, '/admin/league');
+  await page.getByRole('group', { name: 'Season scoring' }).getByRole('button', { name: /Option 1/ }).click();
+  await go(page, '/standings/season');
+  await expect(page.getByTestId('standing-row').first()).toHaveAttribute('data-team', 'tilt-me-tender');
+  await expect(page.getByText('This is how the league scores the season.')).toBeVisible();
+});

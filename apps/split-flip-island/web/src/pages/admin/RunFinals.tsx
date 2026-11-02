@@ -61,7 +61,7 @@ export default function RunFinals() {
             <li>3 games. Each team plays its own game on each machine: 3 balls, 1 extra ball at most.</li>
             <li>Game 1: the 1st seed picks the machine, and play goes in seed order.</li>
             <li>Games 2 and 3: in seed order, each team picks the machine or a spot in the play order. The last team gets what is left.</li>
-            <li>No machine is played twice in a final. The pool is every machine played this season.</li>
+            <li>No machine is played twice in a final. The pool is every machine on the list tonight (Locations and machines), minus any out of order.</li>
             <li>Each game: 1st gets 4 points, 2nd 3, 3rd 2, 4th 1. Most points after 3 games wins. A tie at the top: one-ball playoff.</li>
           </Box>
         </Card>

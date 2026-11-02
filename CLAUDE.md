@@ -449,8 +449,8 @@ The server runs the **same rules code** as the sample league, so the two can nev
 - **Games 2 and 3:** in seed order, each team picks **either the machine or a spot in the play
   order**. One machine pick per game; the last team gets what is left (if nobody has picked the
   machine, the last team must).
-- **No machine is played twice in a final.** The pool is every machine played this season,
-  minus any out of order on finals night.
+- **No machine is played twice in a final.** The pool is every machine on the league's list
+  that night, including one added the day of (Matt, Nov 2), minus any out of order on finals night.
 - Each game: 1st = 4 points, 2nd = 3, 3rd = 2, 4th = 1 (equal scores share the better place).
   Most points after 3 games wins; a tie at the top is settled by a **one-ball playoff**.
 

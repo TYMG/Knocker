@@ -776,11 +776,13 @@ export const FORFEIT_LIMIT = 3;
 
 export type Bracket = 'championship' | 'secondChance';
 
-/** The finals machine pool: every machine played this season, minus any marked out on finals night. */
+/**
+ * The finals machine pool: every machine on the league's list that night, minus any marked out on
+ * finals night. A machine added the day of counts (Matt, Nov 2: the lineup changes up to the night).
+ */
 export function finalsPool(s: SampleState): SMachine[] {
-  const used = new Set(s.weeks.filter((w) => w.week <= 8).flatMap((w) => w.machineIds));
   const finalsNight = s.weeks.find((w) => w.week === 9);
-  return s.machines.filter((m) => used.has(m.machineId) && !m.removed && !finalsNight?.out[m.machineId]);
+  return s.machines.filter((m) => !m.removed && !finalsNight?.out[m.machineId]);
 }
 
 /** Where the current game stands, for the admin finals page. */

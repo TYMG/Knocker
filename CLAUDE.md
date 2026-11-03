@@ -286,6 +286,10 @@ The server runs the **same rules code** as the sample league, so the two can nev
   demo password comes off: `waf_enabled = true` then. `./scripts/sms-verify.sh spend-limit 30`
   sets the $30/month texting ceiling (no Terraform resource for it; the sandbox maximum is $1,
   so ask for $30 in the production access request first).
+- **A team changes its photo** (Nov 3): Settings → Team photo, approved teams only.
+  `POST /api/me/photo` keeps it under a new key each time (`teams/<id>-<uuid>.jpg`, because
+  CloudFront caches photos) and deletes the old one; rule `setTeamPhoto` (server-only). It
+  shows at once; admins can still take it down.
 - **Past seasons (Matt, Nov 2): every season is kept until the owner deletes it.**
   `api/src/seasons.ts`: items `SEASONS#<league>` / `SEASON#<first night date>` with the league
   gzipped through `forTheRecord` (nothing private: no phones, PINs, texts, waitlist answers).

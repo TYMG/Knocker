@@ -30,6 +30,11 @@ import { useState } from 'react';
 import { pinProblem } from '../../../shared/pin';
 import { live } from '../live/client';
 import PushToggle from '../ui/PushToggle';
+import Alert from '@mui/material/Alert';
+import PhotoPicker, { type PickedPhoto } from '../ui/PhotoPicker';
+import TeamAvatar from '../ui/TeamAvatar';
+import { refreshLive } from '../live/sync';
+import { teamPhoto } from '../sample/art';
 
 export default function Settings() {
   const me = useMe();
@@ -50,6 +55,7 @@ export default function Settings() {
             </Stack>
           </Section>
         )}
+        {me.isTeam && me.team.status === 'approved' && !me.team.needsSetup && <TeamPhotoSection />}
         {me.isTeam && (me.team.needsSetup ? (
           <Section title="Team PIN">
             <Card variant="outlined" sx={{ p: 2 }}>
@@ -208,3 +214,40 @@ function ChangePinSection() {
   );
 }
 
+
+/** A team's photo, changed any time after it's approved. It shows at once; an admin can still take it down. */
+function TeamPhotoSection() {
+  const { team } = useMe();
+  const liveOn = useAppSelector((s) => s.live.on);
+  const dispatch = useAppDispatch();
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+  const save = () => {
+    if (!photo?.photo) return;
+    if (!liveOn) {
+      dispatch(sample.setTeamPhoto({ photo: photo.photo }));
+      dispatch(showToast('New team photo saved.'));
+      setPhoto(null);
+      return;
+    }
+    setBusy(true); setFailed('');
+    live.changeTeamPhoto(photo.photo)
+      .then(async () => { await refreshLive(); dispatch(showToast('New team photo saved.')); setPhoto(null); })
+      .catch((e: Error) => setFailed(e.message))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Section title="Team photo">
+      <Card variant="outlined" sx={{ p: 2 }}>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1.5 }}>
+          <TeamAvatar team={team} size={72} />
+          <Typography variant="body2" color="textSecondary">Shows next to your name in the standings, on your team page and on the bar TV. Keep it friendly: the league can take a photo down.</Typography>
+        </Stack>
+        <PhotoPicker value={photo} onChange={setPhoto} standIn={teamPhoto(team.teamName)} hint="Both of you in the frame works best." facing="user" />
+        {failed && <Alert severity="error" sx={{ mt: 1 }}>{failed}</Alert>}
+        <Button variant="contained" disabled={!photo?.photo || busy} onClick={save} sx={{ mt: 1.5 }}>{busy ? 'Saving…' : 'Save the new photo'}</Button>
+      </Card>
+    </Section>
+  );
+}

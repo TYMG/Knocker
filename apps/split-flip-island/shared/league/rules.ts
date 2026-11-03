@@ -548,6 +548,13 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         addLog(s, 'admin', `Admin took down the photo of ${who}'s ${what} score`, reason);
       },
       /** Admin: take a team's photo down; the drawn stand-in shows instead. */
+      /** An approved team changes its photo (Settings). Admins can still take it down. */
+      setTeamPhoto(s: SampleState, a: PayloadAction<{ photo: string; teamId?: string }>) {
+        const t = s.teams.find((x) => x.teamId === (a.payload.teamId ?? s.myTeamId) && x.status === 'approved');
+        if (!t || typeof a.payload.photo !== 'string' || !a.payload.photo || t.photo === a.payload.photo) return;
+        t.photo = a.payload.photo;
+        addLog(s, 'league', `${t.teamName} changed their team photo`);
+      },
       hideTeamPhoto(s: SampleState, a: PayloadAction<{ teamId: string; reason: string }>) {
         const t = s.teams.find((x) => x.teamId === a.payload.teamId);
         const reason = String(a.payload.reason ?? '').trim();

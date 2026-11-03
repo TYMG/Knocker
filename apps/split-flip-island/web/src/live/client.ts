@@ -167,6 +167,12 @@ export const live = {
   cancelAsk: () => call<object>('solo/cancel-ask', {}),
   answerPair: (fromId: string, accept: boolean) => call<{ teamId?: string; teamName?: string }>('solo/answer', { fromId, accept }),
   /** A team paired from the waitlist sets itself up: name, photo (uploaded first, if any) and PIN. */
+  /** An approved team's new photo: up to pending/, then the server keeps it (POST /api/me/photo). */
+  async changeTeamPhoto(photoDataUrl: string) {
+    const up = await call<UploadResponse>('uploads', { purpose: 'team' });
+    await upload(up.photo, await dataUrlToBlob(photoDataUrl));
+    return call<{ ok: true; photo: string }>('me/photo', { photoKey: up.photo.key });
+  },
   async finishSetup(teamName: string, pin: string, photoDataUrl?: string) {
     let photoKey: string | undefined;
     if (photoDataUrl) {

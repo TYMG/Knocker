@@ -170,7 +170,7 @@ const keptPhotoKey = (teamId: string) => `leagues/${leagueId()}/teams/${teamId}.
  * Returns '' when the photo no longer exists (the team is approved without one). Any other
  * failure stops the approval, so a passing error never costs a team its photo.
  */
-export async function keepPhoto(team: Pick<STeam, "teamId" | "photo">): Promise<string> {
+export async function keepPhoto(team: Pick<STeam, "teamId" | "photo">, key = keptPhotoKey(team.teamId)): Promise<string> {
   const Bucket = env('PHOTOS_BUCKET');
   if (!team.photo.startsWith('leagues/')) return '';
   let bytes: Uint8Array;
@@ -184,12 +184,12 @@ export async function keepPhoto(team: Pick<STeam, "teamId" | "photo">): Promise<
     throw new HttpError(503, "Couldn't save the team's photo just now. Nothing changed; try again.");
   }
   try {
-    await s3.send(new PutObjectCommand({ Bucket, Key: keptPhotoKey(team.teamId), Body: bytes, ContentType: 'image/jpeg' }));
+    await s3.send(new PutObjectCommand({ Bucket, Key: key, Body: bytes, ContentType: 'image/jpeg' }));
   } catch (err) {
     console.error('Could not keep team photo', team.photo, err);
     throw new HttpError(503, "Couldn't save the team's photo just now. Nothing changed; try again.");
   }
-  return keptPhotoKey(team.teamId);
+  return key;
 }
 
 // ---------- POST /api/admin/teams/{teamId}/approve ----------

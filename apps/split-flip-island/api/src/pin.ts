@@ -2,7 +2,7 @@
 //   POST /api/me/pin                         a team changes its own PIN (needs the current one)
 //   POST /api/me/setup                       a team paired from the waitlist picks its name, photo and PIN
 //   POST /api/admin/teams/{teamId}/reset-pin  an admin sets a temporary PIN, shown once
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { nameProblem } from '../../shared/moderation.js';
 import { limit } from './limits.js';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
@@ -80,6 +80,31 @@ export async function resetPin(event: APIGatewayProxyEventV2, teamId: string): P
 }
 
 // ---------- POST /api/me/setup ----------
+
+/**
+ * POST /api/me/photo {photoKey}: an approved team changes its photo. The photo was uploaded to
+ * pending/ (POST /api/uploads, purpose "team") and is kept under a new name each time, because the
+ * site caches photos for a day and an overwrite would keep showing the old one. The old one is
+ * deleted. It shows at once; an admin can still take it down.
+ */
+export async function changeTeamPhoto(event: APIGatewayProxyEventV2): Promise<{ ok: true; photo: string }> {
+  const { teamId } = await requireTeamSession(event);
+  await limit('actions', `team:${teamId}`);
+  const photoKey = text(parseBody<{ photoKey?: string }>(event).photoKey);
+  const state = await loadLeagueState();
+  const team = state?.league.teams.find((t) => t.teamId === teamId);
+  if (!team) throw new HttpError(401, 'Your team was not found. Log in again.');
+  if (team.status !== 'approved') throw new HttpError(403, 'Your team can change its photo once it is approved.');
+  if (!/^leagues\/[a-z0-9-]+\/pending\/[0-9a-f-]{36}\.jpg$/.test(photoKey) || !photoKey.startsWith(`leagues/${leagueId()}/pending/`) || !(await photoExists(photoKey))) {
+    throw new HttpError(400, "That photo didn't upload. Try again.");
+  }
+  const kept = await keepPhoto({ teamId, photo: photoKey }, `leagues/${leagueId()}/teams/${teamId}-${randomUUID()}.jpg`);
+  if (!kept) throw new HttpError(400, "That photo didn't upload. Try again.");
+  await applyAction({ kind: 'team', teamId }, { type: 'setTeamPhoto', payload: { teamId, photo: kept } });
+  if (team.photo.startsWith(`leagues/${leagueId()}/teams/`)) await deletePhoto(team.photo);
+  await deletePhoto(photoKey);
+  return { ok: true, photo: `/${kept}` };
+}
 
 /**
  * A team paired from the waitlist finishes setting up: its own team name (or keeps "Bea & Ana"),

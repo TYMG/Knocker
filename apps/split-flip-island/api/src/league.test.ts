@@ -184,6 +184,29 @@ describe('subs', () => {
   });
 });
 
+describe('team photos', () => {
+  it('an approved team changes its photo: a new file each time, the old one deleted; a team waiting for approval cannot', async () => {
+    const upload = () => {
+      const key = `leagues/sfi-s1/pending/${crypto.randomUUID()}.jpg`;
+      fake.bucket.objects.set(key, new Uint8Array([7]));
+      return key;
+    };
+    const first = await call('POST', '/api/me/photo', { ...asTeam('aaaa1111'), body: { photoKey: upload() } });
+    expect(first.status).toBe(200);
+    const kept1 = (await loadLeagueState())!.league.teams.find((t) => t.teamId === 'aaaa1111')!.photo;
+    expect(kept1).toMatch(/^leagues\/sfi-s1\/teams\/aaaa1111-[0-9a-f-]{36}\.jpg$/);
+    expect(fake.bucket.objects.has(kept1)).toBe(true);
+    await call('POST', '/api/me/photo', { ...asTeam('aaaa1111'), body: { photoKey: upload() } });
+    const kept2 = (await loadLeagueState())!.league.teams.find((t) => t.teamId === 'aaaa1111')!.photo;
+    expect(kept2).not.toBe(kept1);
+    expect(fake.bucket.objects.has(kept1)).toBe(false); // the old one is gone
+    expect((await loadLeagueState())!.league.log.map((x) => x.action)).toContain('Left & Right changed their team photo');
+    expect((await call('POST', '/api/me/photo', { ...asTeam('cccc3333'), body: { photoKey: upload() } })).status).toBe(403);
+    expect((await call('POST', '/api/me/photo', { ...asTeam('aaaa1111'), body: { photoKey: 'leagues/sfi-s1/teams/bbbb2222.jpg' } })).status).toBe(400);
+    expect((await act('setTeamPhoto', { photo: 'x.jpg' }, asTeam('aaaa1111'))).status).toBe(403); // only through the endpoint
+  });
+});
+
 describe('the sub list', () => {
   it('a solo player offers to sub; a team asks; a yes is theirs for the night, and only one team a night', async () => {
     const traits = { why: 'win', energy: 'loud', experience: 'some', style: 'coach' };

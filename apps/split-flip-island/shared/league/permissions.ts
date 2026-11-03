@@ -36,5 +36,5 @@ export const ADMIN_CODE_ACTIONS: ReadonlySet<LeagueActionName> = new Set<LeagueA
  */
 export const SERVER_ONLY: ReadonlySet<LeagueActionName> = new Set<LeagueActionName>([
   'signUp', 'joinWaitlist', 'submitScore', 'adminEnterScore', 'approveTeam', 'removeSignUp', 'pairWaitlist',
-  'finalsScore', 'finalsPlayoffScore', 'finalsPlayoff', 'setSubbing', 'answerSubAsk', 'resetPin', 'setSmsOptIn', 'leagueNote', 'expireSignUp', 'swipe', 'askToPair', 'cancelAsk', 'answerPair', 'leaveWaitlist', 'finishTeamSetup', 'renameTeam'
+  'finalsScore', 'finalsPlayoffScore', 'finalsPlayoff', 'setSubbing', 'answerSubAsk', 'setTeamPhoto', 'resetPin', 'setSmsOptIn', 'leagueNote', 'expireSignUp', 'swipe', 'askToPair', 'cancelAsk', 'answerPair', 'leaveWaitlist', 'finishTeamSetup', 'renameTeam'
 ]);

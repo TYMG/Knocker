@@ -76,3 +76,57 @@ export function teamGames(s: SampleState, teamId: string): { total: number; mach
     .sort((a, b) => b.games - a.games || a.machine.name.localeCompare(b.machine.name));
   return { total: mine.length, machines };
 }
+
+// ---- Head-to-head and rivals (Matt, Nov 3) ----
+
+/** Two teams that have played this many challenges against each other are rivals. */
+export const RIVAL_CHALLENGES = 2;
+
+export interface HeadToHead {
+  opponentId: string;
+  /** Challenges accepted between the two (live or settled), either way round. */
+  played: number;
+  won: number;
+  lost: number;
+  tied: number;
+  /** Points won minus points lost in settled challenges. */
+  net: number;
+  rival: boolean;
+}
+
+/** A team's challenge record against every team it has played a challenge with, most played first. */
+export function headToHead(s: SampleState, teamId: string): HeadToHead[] {
+  const out = new Map<string, HeadToHead>();
+  for (const c of s.challenges) {
+    if (c.status !== 'live' && c.status !== 'settled') continue;
+    if (c.fromTeamId !== teamId && c.toTeamId !== teamId) continue;
+    const opponentId = c.fromTeamId === teamId ? c.toTeamId : c.fromTeamId;
+    const row = out.get(opponentId) ?? { opponentId, played: 0, won: 0, lost: 0, tied: 0, net: 0, rival: false };
+    row.played += 1;
+    if (c.status === 'settled') {
+      if (!c.winnerTeamId) row.tied += 1;
+      else if (c.winnerTeamId === teamId) { row.won += 1; row.net += c.stake; }
+      else { row.lost += 1; row.net -= c.stake; }
+    }
+    row.rival = row.played >= RIVAL_CHALLENGES;
+    out.set(opponentId, row);
+  }
+  return [...out.values()].sort((a, b) => b.played - a.played || b.net - a.net);
+}
+
+/** Whether two teams are rivals. */
+export const areRivals = (s: SampleState, a: string, b: string) =>
+  s.challenges.filter((c) => (c.status === 'live' || c.status === 'settled') && ((c.fromTeamId === a && c.toTeamId === b) || (c.fromTeamId === b && c.toTeamId === a))).length >= RIVAL_CHALLENGES;
+
+/** Every pair of rivals in the league. */
+export function rivalries(s: SampleState): { a: string; b: string; played: number }[] {
+  const pairs = new Map<string, { a: string; b: string; played: number }>();
+  for (const c of s.challenges) {
+    if (c.status !== 'live' && c.status !== 'settled') continue;
+    const [a, b] = [c.fromTeamId, c.toTeamId].sort() as [string, string];
+    const p = pairs.get(`${a}|${b}`) ?? { a, b, played: 0 };
+    p.played += 1;
+    pairs.set(`${a}|${b}`, p);
+  }
+  return [...pairs.values()].filter((p) => p.played >= RIVAL_CHALLENGES);
+}

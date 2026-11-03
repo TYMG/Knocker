@@ -26,3 +26,18 @@ describe('stats', () => {
     expect(games.machines.map((m) => [m.machine.machineId, m.games, m.average, m.best])).toEqual([['n', 2, 6, 7], ['m', 1, 10, 10]]);
   });
 });
+
+describe('head-to-head', () => {
+  it('counts accepted challenges, wins, losses, ties and net points, and makes rivals at 2', async () => {
+    const { headToHead, areRivals, rivalries } = await import('../../shared/league/league.js');
+    const c = (id: string, from: string, to: string, status: string, winner?: string, stake = 3) => ({ id, week: 1, machineId: 'm', fromTeamId: from, toTeamId: to, at: '', stake, status, winnerTeamId: winner });
+    const s = { challenges: [c('1', 'a', 'b', 'settled', 'a', 5), c('2', 'b', 'a', 'settled', 'b', 2), c('3', 'a', 'b', 'settled'), c('4', 'a', 'c', 'live'), c('5', 'a', 'd', 'passed'), c('6', 'a', 'd', 'waiting')] } as unknown as SampleState;
+    expect(headToHead(s, 'a')).toEqual([
+      { opponentId: 'b', played: 3, won: 1, lost: 1, tied: 1, net: 3, rival: true },
+      { opponentId: 'c', played: 1, won: 0, lost: 0, tied: 0, net: 0, rival: false }
+    ]);
+    expect(areRivals(s, 'b', 'a')).toBe(true);
+    expect(areRivals(s, 'a', 'c')).toBe(false);
+    expect(rivalries(s)).toEqual([{ a: 'a', b: 'b', played: 3 }]);
+  });
+});

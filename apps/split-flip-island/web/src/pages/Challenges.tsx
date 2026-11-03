@@ -20,7 +20,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useAppDispatch, useLeague, useMe, useLiveOn } from '../hooks';
-import { alreadyChallenged, approvedTeams, challenges, countedMachines, machine as machineOf, maxStake, nightStatus, weekLabel, type ChallengeView, currentWeek } from '../sample/league';
+import { alreadyChallenged, areRivals, approvedTeams, challenges, countedMachines, machine as machineOf, maxStake, nightStatus, weekLabel, type ChallengeView, currentWeek } from '../sample/league';
 import { sample } from '../sample/slice';
 import { ago, clock } from '../sample/time';
 import type { STeam } from '../sample/types';
@@ -61,6 +61,7 @@ const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
 function LiveCard({ view, myTeamId, closesAt }: { view: ChallengeView; myTeamId: string; closesAt: string }) {
   const stake = view.challenge.stake;
   const mine = view.from.teamId === myTeamId || view.to.teamId === myTeamId;
+  const rivals = areRivals(useLeague(), view.from.teamId, view.to.teamId);
   // challengeView names no leader when the scores are level or neither team has one.
   const standing = view.leader ? `${view.leader.teamId === myTeamId ? 'You lead' : `${view.leader.teamName} leads`}.` : 'Level so far.';
   return (
@@ -77,6 +78,7 @@ function LiveCard({ view, myTeamId, closesAt }: { view: ChallengeView; myTeamId:
           </span>
         </Tag>
         {mine && <Tag tone="good">Yours</Tag>}
+        {rivals && <Tag tone="bad">Rivals</Tag>}
       </Box>
       <Box sx={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', columnGap: 1 }}>
         <Side team={view.from} best={view.fromBest} mine={view.from.teamId === myTeamId} />
@@ -284,6 +286,7 @@ export default function Challenges() {
                       primary={
                         <Box component="span" sx={{ whiteSpace: 'normal' }}>
                           {tied ? `${winner.teamName} and ${loser.teamName} tied on ${v.machine.name}` : `${winner.teamName} beat ${loser.teamName} on ${v.machine.name}`}
+                          {areRivals(league, v.from.teamId, v.to.teamId) && <> <Tag tone="bad">Rivals</Tag></>}
                         </Box>
                       }
                       secondary={`${weekLabel(v.challenge.week)}, ${tied ? 'no points moved' : `won ${points(v.challenge.stake)}`}`}

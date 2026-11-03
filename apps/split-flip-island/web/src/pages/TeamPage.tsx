@@ -11,7 +11,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useLeague, useMe } from '../hooks';
-import { currentWeek, findTeam, nightStatus, seasonLine, shortScore, teamGames, teamSeason, weekLabel } from '../sample/league';
+import { areRivals, currentWeek, findTeam, headToHead, nightStatus, seasonLine, shortScore, team as teamOf, teamGames, teamSeason, weekLabel } from '../sample/league';
 import { ordinal } from '../sample/time';
 import EmptyNote from '../ui/EmptyNote';
 import Page from '../ui/Page';
@@ -115,6 +115,7 @@ export default function TeamPage() {
       <Stack spacing={4}>
         <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
           {isMine && <Tag tone="good">This is your team</Tag>}
+          {canChallenge && areRivals(league, me.team.teamId, team.teamId) && <Tag tone="bad">Your rivals</Tag>}
           {canChallenge &&
             (night.open ? (
               <>
@@ -145,6 +146,8 @@ export default function TeamPage() {
         </Stack>
 
         <TeamRecord teamId={team.teamId} mine={isMine} />
+
+        <HeadToHeadSection teamId={team.teamId} />
 
         <Section title="Badges">
           {stats.badges.length === 0 ? (
@@ -236,6 +239,45 @@ function GamesByMachine({ teamId }: { teamId: string }) {
               </Typography>
             </Row>
           ))}
+        </RowCard>
+      )}
+    </Section>
+  );
+}
+
+/** The team's challenge record against each team it has played (Matt, Nov 3: challenges only). */
+function HeadToHeadSection({ teamId }: { teamId: string }) {
+  const league = useLeague();
+  const rows = headToHead(league, teamId);
+  return (
+    <Section title="Head to head" aside="Challenges">
+      {rows.length === 0 ? (
+        <EmptyNote>No challenges played yet. Two challenges against the same team makes you rivals.</EmptyNote>
+      ) : (
+        <RowCard>
+          {rows.map((r) => {
+            const other = teamOf(league, r.opponentId);
+            const record = `${r.won}–${r.lost}${r.tied ? `–${r.tied}` : ''}`;
+            const net = r.net === 0 ? 'even on points' : r.net > 0 ? `up ${r.net} ${r.net === 1 ? 'point' : 'points'}` : `down ${-r.net} ${r.net === -1 ? 'point' : 'points'}`;
+            const live = r.played - r.won - r.lost - r.tied;
+            return (
+              <Row key={r.opponentId}>
+                <TeamAvatar team={other} size={36} />
+                <RowText
+                  primary={
+                    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                      <Link component={RouterLink} to={`/teams/${other.teamId}`} color="inherit">{other.teamName}</Link>
+                      {r.rival && <Tag tone="bad">Rivals</Tag>}
+                    </Box>
+                  }
+                  secondary={`${r.played} ${r.played === 1 ? 'challenge' : 'challenges'}, ${net}${live ? `, ${live} live tonight` : ''}`}
+                />
+                <Typography sx={{ fontWeight: 700, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }} aria-label={`Won ${r.won}, lost ${r.lost}${r.tied ? `, tied ${r.tied}` : ''}`}>
+                  {record}
+                </Typography>
+              </Row>
+            );
+          })}
         </RowCard>
       )}
     </Section>

@@ -186,6 +186,13 @@ export const TOUR: TourPage[] = [
     tryIt: 'Use the switch at the top to see the page as it looks before finals and on the night itself.'
   },
   {
+    path: '/standings/machines', example: '/standings/machines', title: 'Machine stats', group: 'Following the league', role: 'visitor',
+    who: 'Anyone.',
+    when: 'Picking what to play, or arguing about which machine is the hardest.',
+    does: ['Every machine played this season side by side: games, teams, average, median, high and low.', 'Tap a column to sort. Each machine page has the same numbers for the season and for tonight.'],
+    tryIt: 'Sort by Average to find the toughest machine.'
+  },
+  {
     path: '/standings/log', example: '/standings/log', title: 'League log', group: 'Following the league', role: 'visitor',
     who: 'Anyone.',
     when: 'When someone asks "why did that score change?"',

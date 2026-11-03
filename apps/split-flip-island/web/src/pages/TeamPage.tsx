@@ -11,7 +11,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useLeague, useMe } from '../hooks';
-import { currentWeek, findTeam, nightStatus, seasonLine, teamSeason, weekLabel } from '../sample/league';
+import { currentWeek, findTeam, nightStatus, seasonLine, shortScore, teamGames, teamSeason, weekLabel } from '../sample/league';
 import { ordinal } from '../sample/time';
 import EmptyNote from '../ui/EmptyNote';
 import Page from '../ui/Page';
@@ -184,6 +184,8 @@ export default function TeamPage() {
           )}
         </Section>
 
+        <GamesByMachine teamId={team.teamId} />
+
         <Section title="Week by week">
           {stats.weeks.length === 0 ? (
             <EmptyNote>No league nights yet.</EmptyNote>
@@ -210,5 +212,32 @@ export default function TeamPage() {
         </Section>
       </Stack>
     </Page>
+  );
+}
+
+/** How many games the team has played on each machine, with its average and best there. */
+function GamesByMachine({ teamId }: { teamId: string }) {
+  const league = useLeague();
+  const { total, machines } = teamGames(league, teamId);
+  return (
+    <Section title="Games on each machine" aside={`${total} ${total === 1 ? 'game' : 'games'} so far`}>
+      {machines.length === 0 ? (
+        <EmptyNote>No games yet.</EmptyNote>
+      ) : (
+        <RowCard>
+          {machines.map((m) => (
+            <Row key={m.machine.machineId}>
+              <RowText
+                primary={<Link component={RouterLink} to={`/machines/${m.machine.machineId}`} color="inherit">{m.machine.name}</Link>}
+                secondary={`Average ${shortScore(m.average)} · best ${shortScore(m.best)}`}
+              />
+              <Typography sx={{ fontWeight: 700, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                {m.games} {m.games === 1 ? 'game' : 'games'}
+              </Typography>
+            </Row>
+          ))}
+        </RowCard>
+      )}
+    </Section>
   );
 }

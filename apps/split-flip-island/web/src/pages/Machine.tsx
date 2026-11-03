@@ -11,7 +11,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useAppDispatch, useLeague, useMe } from '../hooks';
-import { SEASON_HIGH_BONUS, seasonOver, findMachine, lineFor, linesView, machineBoard, nightStatus, placeInLine, scoreList, scoreSpread, seasonHigh, team, weekLabel, weekOf } from '../sample/league';
+import { machineStats, SEASON_HIGH_BONUS, seasonOver, findMachine, lineFor, linesView, machineBoard, nightStatus, placeInLine, scoreList, scoreSpread, seasonHigh, team, weekLabel, weekOf } from '../sample/league';
 import { clock } from '../sample/time';
 import { sample } from '../sample/slice';
 import { showToast } from '../store';
@@ -21,6 +21,7 @@ import Page from '../ui/Page';
 import { Row, RowCard } from '../ui/Rows';
 import ScoreDisplay from '../ui/ScoreDisplay';
 import ShareButton from '../ui/ShareButton';
+import MachineStats from '../ui/MachineStats';
 import ScorePhoto from '../ui/ScorePhoto';
 import Tag from '../ui/Tag';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -126,6 +127,7 @@ export default function Machine() {
   const inThisLine = mine?.machine.machineId === machine.machineId;
   const board = machineBoard(league, week.week, machine.machineId);
   const high = seasonHigh(league, machine.machineId);
+  const stats = machineStats(league, machine.machineId, week.week);
   // Every game on this machine, not just each team's best: the chart and the full list below.
   const spread = scoreSpread(league, machine.machineId);
   const allScores = scoreList(league, { machineId: machine.machineId });
@@ -303,6 +305,12 @@ export default function Machine() {
             <EmptyNote>Nobody has played it yet.</EmptyNote>
           )}
         </Section>
+
+        {stats.season && (
+          <Section title="Machine stats">
+            <MachineStats season={stats.season} week={stats.week} weekLabel={night.open ? 'Tonight' : weekLabel(week.week)} />
+          </Section>
+        )}
 
         <Section title="Where scores land">
           {spread ? (

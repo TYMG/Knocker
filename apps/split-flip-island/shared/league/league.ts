@@ -895,3 +895,4 @@ export function teamRecord(s: SampleState, teamId: string) {
 }
 
 export const noShowCount = (s: SampleState, teamId: string) => (s.noShows ?? []).filter((n) => n.teamId === teamId && !n.excused).length;
+export * from './stats.js';

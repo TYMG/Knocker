@@ -54,6 +54,7 @@ const Wrapped = lazy(() => import('./pages/Wrapped'));
 import Weeks from './pages/admin/Weeks';
 import Finals from './pages/standings/Finals';
 import LeagueLog from './pages/standings/LeagueLog';
+import MachineTable from './pages/standings/MachineTable';
 import Season from './pages/standings/Season';
 import StandingsLayout from './pages/standings/StandingsLayout';
 import Tonight from './pages/standings/Tonight';
@@ -152,6 +153,7 @@ export default function App() {
               <Route index element={<Tonight />} />
               <Route path="season" element={<Season />} />
               <Route path="finals" element={<Finals />} />
+              <Route path="machines" element={<MachineTable />} />
               <Route path="log" element={<LeagueLog />} />
             </Route>
             <Route path="/teams/:teamId" element={<TeamPage />} />

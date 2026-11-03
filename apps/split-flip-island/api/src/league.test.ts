@@ -738,12 +738,15 @@ describe('security, phase 1', () => {
   const from = (ip: string) => ({ headers: { 'x-viewer-ip': ip } });
 
   it('limits log-in tries and sign-ups from one address', async () => {
-    for (let i = 0; i < 20; i++) expect((await call('POST', '/api/login', { ...from('203.0.113.9'), body: { teamName: 'Nobody', pin: '1111' } })).status).toBe(401);
+    const { LIMITS } = await import('./limits.js');
+    for (let i = 0; i < LIMITS.login.max; i++) expect((await call('POST', '/api/login', { ...from('203.0.113.9'), body: { teamName: 'Nobody', pin: '1111' } })).status).toBe(401);
     expect((await call('POST', '/api/login', { ...from('203.0.113.9'), body: { teamName: 'Nobody', pin: '1111' } })).status).toBe(429);
     expect((await call('POST', '/api/login', { ...from('203.0.113.10'), body: { teamName: 'Nobody', pin: '1111' } })).status).toBe(401); // another address is fine
     const traits = { why: 'win', energy: 'loud', experience: 'some', style: 'coach' };
-    for (let i = 0; i < 5; i++) {
-      expect((await call('POST', '/api/waitlist', { ...from('198.51.100.7'), body: { name: `P${i}`, phone: `20255501${10 + i}`, pin: '4826', traits, wants: 'anyone' } })).status).toBe(201);
+    // Sized for a full bar on one wifi (Nov 3).
+    expect(LIMITS.signUp.max).toBeGreaterThanOrEqual(40);
+    for (let i = 0; i < LIMITS.signUp.max; i++) {
+      expect((await call('POST', '/api/waitlist', { ...from('198.51.100.7'), body: { name: `P${i}`, phone: `202555${String(1000 + i)}`, pin: '4826', traits, wants: 'anyone' } })).status).toBe(201);
     }
     expect((await call('POST', '/api/waitlist', { ...from('198.51.100.7'), body: { name: 'P9', phone: '2025550199', pin: '4826', traits, wants: 'anyone' } })).status).toBe(429);
     // Counters are kept under scrambled names: no addresses or phone numbers in the table.

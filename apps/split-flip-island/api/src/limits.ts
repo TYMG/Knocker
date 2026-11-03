@@ -16,16 +16,18 @@ export interface Limit { max: number; seconds: number }
 
 /** The limits, in one place. */
 export const LIMITS = {
-  login: { max: 20, seconds: 15 * 60 },            // per address: team and solo log-ins
+  // Per-address limits are sized for a full bar: every phone on the bar's wifi shares one
+  // address (Matt, Nov 3). Per-account limits (10 wrong PINs, per-team actions) stay tight.
+  login: { max: 150, seconds: 15 * 60 },           // per address: team and solo log-ins
   adminLogin: { max: 10, seconds: 15 * 60 },       // per address
   adminCodes: { max: 20, seconds: 15 * 60 },       // per admin: codes typed to confirm a hard change
-  signUp: { max: 5, seconds: 60 * 60 },            // per address: team sign-ups and joining the waitlist
-  photoUpload: { max: 15, seconds: 60 * 60 },      // per address: sign-up photos (no account yet)
+  signUp: { max: 40, seconds: 60 * 60 },           // per address: team sign-ups and joining the waitlist
+  photoUpload: { max: 60, seconds: 60 * 60 },      // per address: sign-up photos (no account yet)
   scoreUpload: { max: 40, seconds: 60 * 60 },      // per team
   actions: { max: 90, seconds: 60 },               // per team, solo player or admin: league actions
-  addressActions: { max: 300, seconds: 60 },       // per address, all of the above together
+  addressActions: { max: 1500, seconds: 60 },      // per address, all of the above together
   pushSubscribe: { max: 20, seconds: 60 * 60 },    // per team or solo player
-  phoneCodes: { max: 6, seconds: 60 * 60 },        // per address: phone confirmation codes asked for
+  phoneCodes: { max: 40, seconds: 60 * 60 },       // per address: phone confirmation codes asked for
   textsPerPhone: { max: 3, seconds: 24 * 60 * 60 } // per phone, a day
 } satisfies Record<string, Limit>;
 

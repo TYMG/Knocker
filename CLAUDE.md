@@ -290,6 +290,12 @@ The server runs the **same rules code** as the sample league, so the two can nev
   `POST /api/me/photo` keeps it under a new key each time (`teams/<id>-<uuid>.jpg`, because
   CloudFront caches photos) and deletes the old one; rule `setTeamPhoto` (server-only). It
   shows at once; admins can still take it down.
+- **Per-address limits fit a full bar** (Matt, Nov 3): every phone on the bar's wifi shares one
+  address, so per-address limits are login 150/15 min, signUp 40/h, photoUpload 60/h,
+  addressActions 1500/min, phoneCodes 40/h. Per-account and per-team limits stay tight.
+- **Season download** (Nov 3): `ui/SeasonDownloads.tsx` makes CSVs in the browser (standings
+  with both options and the tiebreak, every score, challenges, the log) on League setup and on
+  each past season. No phones or PINs.
 - **Past seasons (Matt, Nov 2): every season is kept until the owner deletes it.**
   `api/src/seasons.ts`: items `SEASONS#<league>` / `SEASON#<first night date>` with the league
   gzipped through `forTheRecord` (nothing private: no phones, PINs, texts, waitlist answers).

@@ -627,5 +627,8 @@ Keep this current: tick off what's done, add what comes up.
 
 ## Open decisions (ask before assuming)
 
-None right now (Nov 2). Add new ones here as they come up.
+- Social Champion (Matt, Nov 3: think about it, don't build yet): 5 points for a @POCPBC Collab
+  post, at most once a night, and 10 extra points at season end for the team with the most posts
+  (like Challenge Champion). An admin awards each post once @POCPBC accepts the Collab. Open: up to
+  50 points a season may be too big next to the 10-point bonuses. Notion: "More Features: Brainstorm".
 

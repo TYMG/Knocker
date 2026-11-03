@@ -374,6 +374,15 @@ describe('league setup, pause and start over', () => {
     expect((await loadLeagueState())!.league.log.map((l) => l.action)).toContain('Admin set the season scoring to Option 1, machine points add up');
   });
 
+  it('an admin sets the share-card account and hashtag, cleaned; a team cannot', async () => {
+    const admin = await asAdmin();
+    expect((await act('setSocial', { handle: '@x', hashtag: '#y' }, asTeam('aaaa1111'))).status).toBe(403);
+    expect((await act('setSocial', 'nope', admin)).status).toBe(400);
+    const out = await act('setSocial', { handle: '  @@Split Flip<script>!', hashtag: 'Split Flipper Island' }, admin);
+    expect(out.status).toBe(200);
+    expect(out.body.league.social).toEqual({ handle: '@SplitFlipscript', hashtag: '#SplitFlipperIsland' });
+  });
+
   it('pausing stops the night opening by itself and new sign-ups, and resuming brings them back', async () => {
     const admin = await asAdmin();
     expect((await act('setPaused', true, admin)).body.league.paused).toBe(true);

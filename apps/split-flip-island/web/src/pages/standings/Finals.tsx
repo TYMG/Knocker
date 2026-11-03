@@ -34,6 +34,7 @@ import TeamAvatar, { TeamLink } from '../../ui/TeamAvatar';
 import { whatTeamNeeds } from './finalsNeeds';
 import Switcher from './Switcher';
 import { celebrateOnce } from '../../ui/celebrate';
+import ShareButton from '../../ui/ShareButton';
 
 type Mode = 'before' | 'night';
 type Bracket = 'championship' | 'secondChance';
@@ -183,6 +184,7 @@ function OnTheNight({ bracket, onBracket, preview: early }: { bracket: Bracket; 
   // The League Champion is decided: the whole screen celebrates, once.
   const top = rows.length ? Math.max(...rows.map((r) => r.total)) : 0;
   const champion = bracket === 'championship' && !preview && (final.winnerId ? true : allPlayed && rows.filter((r) => r.total === top).length === 1);
+  const winnerTeam = champion ? (final.winnerId ? league.teams.find((t) => t.teamId === final.winnerId) : rows.find((r) => r.total === top)?.team) : undefined;
   useEffect(() => {
     if (champion) celebrateOnce('champion', 'champion');
   }, [champion]);
@@ -215,6 +217,13 @@ function OnTheNight({ bracket, onBracket, preview: early }: { bracket: Bracket; 
       ) : rows.length > 0 ? (
         <Typography color="textSecondary">{allPlayed ? resultLine(league, final) : 'The next game has not started yet.'}</Typography>
       ) : null}
+
+      {champion && winnerTeam && (
+        <div>
+          <ShareButton variant="contained" size="medium" label="Share the champions" kicker="League champions" title={winnerTeam.teamName}
+            lines={[final.title, winnerTeam.players.filter(Boolean).join(' and ')]} photo={winnerTeam.photo} name="champions" />
+        </div>
+      )}
 
       <FinalPhotos final={final} />
 

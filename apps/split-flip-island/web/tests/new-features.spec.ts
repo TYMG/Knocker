@@ -309,3 +309,23 @@ test('a team page shows no-shows, subs and forfeits only when there are some, an
   await go(page, '/standings/season');
   expect(await standingOf(page, 'bumper-crop')).toMatchObject({ points: -40 });
 });
+
+// Share cards (Nov 3): a picture for the phone's share sheet. Headless browsers have no share
+// sheet, so the picture downloads instead.
+test('the champions of a past season can be shared as a Stories-sized picture', async ({ page }) => {
+  await open(page, '/seasons', 'Team');
+  await page.locator('main a[href^="/seasons/"]').first().click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Share the champions/ }).click();
+  expect((await download).suggestedFilename()).toMatch(/^champions-.*\.png$/);
+});
+
+test('an admin sets the account and hashtag the share cards carry, cleaned up', async ({ page }) => {
+  await open(page, '/admin/league', 'Admin');
+  await expect(page.getByRole('heading', { name: 'Share cards' })).toBeVisible();
+  await expect(page.getByLabel('Hashtag')).toHaveValue('#SplitFlipperIsland');
+  await page.getByLabel('League account').fill('@@lymans pin!');
+  await expect(page.getByText('Shows as @lymanspin')).toBeVisible();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByLabel('League account')).toHaveValue('@lymanspin');
+});

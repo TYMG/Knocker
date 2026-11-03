@@ -20,6 +20,7 @@ import MachineArt from '../ui/MachineArt';
 import Page from '../ui/Page';
 import { Row, RowCard } from '../ui/Rows';
 import ScoreDisplay from '../ui/ScoreDisplay';
+import ShareButton from '../ui/ShareButton';
 import ScorePhoto from '../ui/ScorePhoto';
 import Tag from '../ui/Tag';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -291,6 +292,12 @@ export default function Machine() {
                 <ScoreDisplay value={high.score} />
                 <ScorePhoto score={high} machineName={machine.name} teamName={team(league, high.teamId).teamName} size={44} />
               </Box>
+              {high.teamId === myId && (
+                <Box sx={{ flexBasis: '100%' }}>
+                  <ShareButton kicker="Season high" title={team(league, high.teamId).teamName} lines={[`${high.score.toLocaleString('en-US')} on ${machine.name}`]}
+                    photo={(!high.photoHidden && high.photo) || team(league, high.teamId).photo} name={`season-high-${machine.machineId}`} />
+                </Box>
+              )}
             </Card>
           ) : (
             <EmptyNote>Nobody has played it yet.</EmptyNote>

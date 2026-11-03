@@ -269,6 +269,27 @@ export function challengeChampions(s: SampleState): ChallengeRecord[] {
 /** The league's official season scoring: Option 2 unless an admin picks Option 1 on League setup. */
 export const scoringOf = (s: Pick<SampleState, 'scoring'>): SeasonOption => (s.scoring === 'option1' ? 'option1' : 'option2');
 
+// ---- Share cards ----
+
+export const DEFAULT_HASHTAG = '#SplitFlipperIsland';
+/** An account name: letters, numbers, dots and underscores, up to 30, with one @ in front. '' for none. */
+export function cleanHandle(raw: string): string {
+  const name = raw.trim().replace(/^@+/, '').replace(/[^A-Za-z0-9._]/g, '').slice(0, 30);
+  return name ? `@${name}` : '';
+}
+/** A hashtag: letters, numbers and underscores, up to 40, with one # in front. '' for none. */
+export function cleanHashtag(raw: string): string {
+  const tag = raw.trim().replace(/^#+/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 40);
+  return tag ? `#${tag}` : '';
+}
+/** What a Share card prints: the league's account (may be '') and hashtag. */
+export function socialOf(s: Pick<SampleState, 'social'>): { handle: string; hashtag: string } {
+  return {
+    handle: cleanHandle(s.social?.handle ?? ''),
+    hashtag: s.social?.hashtag === undefined ? DEFAULT_HASHTAG : cleanHashtag(s.social.hashtag)
+  };
+}
+
 /** The official season standings (the scoring option the league uses). */
 export const standingsOf = (s: SampleState): SeasonRow[] => season(s)[scoringOf(s)];
 

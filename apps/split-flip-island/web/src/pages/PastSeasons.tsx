@@ -2,6 +2,7 @@
 // deletes it. /seasons lists them; /seasons/:id shows one: the champions and their photo, the
 // final standings, the finals, challenges, season highs, score photos and the league log.
 // On the sample league there is one made-up past season to show how it looks.
+import ShareButton from '../ui/ShareButton';
 import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router';
 import Box from '@mui/material/Box';
@@ -133,6 +134,13 @@ function SeasonRecord({ season, league }: { season: SeasonSummary; league: Sampl
             </div>
           </Stack>
           {season.secondChance && <Typography sx={{ mt: 1 }}>Second-chance final: <b>{season.secondChance.teamName}</b></Typography>}
+          {season.champion && (
+            <Box sx={{ mt: 1.5 }}>
+              <ShareButton label="Share the champions" kicker="League champions" title={season.champion.teamName}
+                lines={[season.title, champ ? champ.players.filter(Boolean).join(' and ') : ''].filter(Boolean)}
+                photo={season.championPhoto ?? champ?.photo} name={`champions-${season.startDate}`} />
+            </Box>
+          )}
         </Card>
 
         <Section title="Final standings">

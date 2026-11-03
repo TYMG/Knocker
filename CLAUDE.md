@@ -613,8 +613,13 @@ Keep this current: tick off what's done, add what comes up.
 
 - [x] "Report a bug" link in the app: bottom of Settings (Help) and the ? help; URL in web/src/ui/bugReport.ts
 - [ ] Love Dr. image: swap the drawn heart for Matt's file once he sends it
-- [ ] Social media: Matt's answers on the Notion "Social Media Ideas" page (accounts, hashtag,
-      which moments), then likely Share cards first
+- [x] Share cards (Nov 3): a Share button makes a 1080 x 1920 picture and opens the phone's share
+      sheet (downloads where there is none). On the season high (Machine page, holder only), a
+      won challenge (Challenges, winner only) and the champions (Finals and Past seasons, anyone).
+      The account and hashtag are set on League setup (rule setSocial, default #SplitFlipperIsland).
+      Code: web/src/ui/shareCard.ts, ui/ShareButton.tsx. Not built: weekly wins (Matt left them out)
+- [ ] Social media, next ideas on the Notion page if Matt wants them: couple selfie, Wrapped as a
+      Story, a post kit for the league's account, a photo wall
 - [ ] Matt: run the rehearsal kit once ahead of Dec 14 (league.sh demo, loadtest.sh, clear)
 - [ ] Matt: texting approval, then the live reminder test and the $30 spend limit
 - [ ] Matt: Account Lockdown Checklist; confirm the alarm and budget emails

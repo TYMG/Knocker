@@ -311,6 +311,11 @@ export interface SampleState {
    * (Matt, Nov 2: most of the group text went with ranking the night).
    */
   scoring?: 'option1' | 'option2';
+  /**
+   * The league's social accounts, printed on every Share card (League setup). Missing parts fall
+   * back to socialOf's defaults. (Matt, Nov 3: share cards for season highs, challenges, champions.)
+   */
+  social?: { handle?: string; hashtag?: string };
   teams: STeam[];
   locations: SLocation[];
   machines: SMachine[];

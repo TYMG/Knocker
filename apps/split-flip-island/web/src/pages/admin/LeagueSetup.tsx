@@ -20,7 +20,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { newLeague } from '../../../../shared/league/new';
-import { scoringOf } from '../../sample/league';
+import { cleanHandle, cleanHashtag, scoringOf, socialOf } from '../../sample/league';
 import { useAppDispatch, useAppSelector, useLeague } from '../../hooks';
 import { live } from '../../live/client';
 import { refreshLive } from '../../live/sync';
@@ -46,6 +46,7 @@ export default function LeagueSetup() {
         <Stack spacing={4}>
           <Season />
           <Scoring />
+          <ShareCards />
           <Section title="Download this season">
             <Card variant="outlined" sx={{ p: 2 }}>
               <SeasonDownloads league={league} name={`season-${league.weeks[0]?.date ?? 'now'}`} />
@@ -181,6 +182,37 @@ function Scoring() {
           The standings, team pages and who makes the finals all follow this. Both are worked out every night, so switching later loses nothing.
           {value === 'option2' && ' Teams level on points are split by total machine points: in the table, at the finals cut line and in the seeds.'}
         </Typography>
+      </Card>
+    </Section>
+  );
+}
+
+/** The league's account and hashtag, printed on every Share card. */
+function ShareCards() {
+  const league = useLeague();
+  const dispatch = useAppDispatch();
+  const now = socialOf(league);
+  const [handle, setHandle] = useState(now.handle);
+  const [hashtag, setHashtag] = useState(now.hashtag);
+  useEffect(() => { setHandle(now.handle); setHashtag(now.hashtag); }, [now.handle, now.hashtag]);
+  const changed = cleanHandle(handle) !== now.handle || cleanHashtag(hashtag) !== now.hashtag;
+  const save = () => {
+    dispatch(sample.setSocial({ handle, hashtag }));
+    dispatch(showToast('Share cards updated.'));
+  };
+  return (
+    <Section title="Share cards">
+      <Card variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
+          Players can share a picture of a season high, a challenge they won, or the champions, straight to Instagram, TikTok or Threads. Each picture carries the league's account and hashtag. Leave either one empty to leave it off.
+        </Typography>
+        <Stack spacing={2} sx={{ maxWidth: 420 }}>
+          <TextField label="League account" placeholder="@splitflipperisland" value={handle} onChange={(e) => setHandle(e.target.value)}
+            helperText={handle && cleanHandle(handle) !== handle ? `Shows as ${cleanHandle(handle) || 'nothing'}` : ' '} slotProps={{ htmlInput: { maxLength: 40, autoCapitalize: 'off', autoCorrect: 'off' } }} />
+          <TextField label="Hashtag" placeholder="#SplitFlipperIsland" value={hashtag} onChange={(e) => setHashtag(e.target.value)}
+            helperText={hashtag && cleanHashtag(hashtag) !== hashtag ? `Shows as ${cleanHashtag(hashtag) || 'nothing'}` : ' '} slotProps={{ htmlInput: { maxLength: 50, autoCapitalize: 'off', autoCorrect: 'off' } }} />
+          <div><Button variant="contained" onClick={save} disabled={!changed}>Save</Button></div>
+        </Stack>
       </Card>
     </Section>
   );

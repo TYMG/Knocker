@@ -8,7 +8,7 @@
 // Who is acting comes from the league itself: myTeamId (the team), adminName, role and now.
 // The server sets those for each request before applying an action.
 
-import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf } from './league.js';
+import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf, cleanHandle, cleanHashtag, socialOf } from './league.js';
 import { teamPhoto } from './art.js';
 import { addMinutes as plusMinutes, at, clockLabel, easternDate, longDate, ordinal } from './time.js';
 import type { SampleState, SFinal, SScore, SWaitlistEntry } from './types.js';
@@ -819,6 +819,15 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         if (scoringOf(s) === a.payload) return;
         s.scoring = a.payload;
         addLog(s, 'admin', `Admin set the season scoring to ${a.payload === 'option1' ? 'Option 1, machine points add up' : 'Option 2, rank the night'}`);
+      },
+      /** The league's account and hashtag for Share cards (League setup). Cleaned, so any text is safe. */
+      setSocial(s: SampleState, a: PayloadAction<{ handle: string; hashtag: string }>) {
+        if (typeof a.payload?.handle !== 'string' || typeof a.payload?.hashtag !== 'string') throw new TypeError('Send a handle and a hashtag.');
+        const next = { handle: cleanHandle(a.payload.handle), hashtag: cleanHashtag(a.payload.hashtag) };
+        const now = socialOf(s);
+        if (now.handle === next.handle && now.hashtag === next.hashtag) return;
+        s.social = next;
+        addLog(s, 'admin', `Admin set the share cards to ${[next.handle, next.hashtag].filter(Boolean).join(' ') || 'no account or hashtag'}`);
       },
       /** For a night closed by mistake. Only when no other night is open. */
       reopenNight(s: SampleState, a: PayloadAction<number>) {

@@ -36,6 +36,7 @@ import { useTopOfPage } from './useTopOfPage';
 import { celebrateOnce } from '../ui/celebrate';
 import ChallengeChampionRace from '../ui/ChallengeChampionRace';
 import RollingNumber from '../ui/RollingNumber';
+import ShareButton from '../ui/ShareButton';
 
 /** One side of a live challenge: photo, name and best score tonight. */
 function Side({ team, best, mine }: { team: STeam; best: number | undefined; mine: boolean }) {
@@ -287,6 +288,10 @@ export default function Challenges() {
                       }
                       secondary={`${weekLabel(v.challenge.week)}, ${tied ? 'no points moved' : `won ${points(v.challenge.stake)}`}`}
                     />
+                    {!tied && winner.teamId === myTeamId && (
+                      <ShareButton kicker="Challenge won" title={winner.teamName} lines={[`Beat ${loser.teamName} on ${v.machine.name}`, `for ${points(v.challenge.stake)}`]}
+                        photo={winner.photo} name={`challenge-${v.challenge.id}`} />
+                    )}
                   </Row>
                 );
               })}

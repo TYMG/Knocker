@@ -620,18 +620,43 @@ Keep this current: tick off what's done, add what comes up.
       Code: web/src/ui/shareCard.ts, ui/ShareButton.tsx. Not built: weekly wins (Matt left them out)
 - [ ] Social media, next ideas on the Notion page if Matt wants them: couple selfie, Wrapped as a
       Story, a post kit for the league's account, a photo wall
-- [ ] Matt's picks from "More Features: Brainstorm" (Nov 3). Scope each with Matt, one question
-      at a time, before building:
-  - [ ] Head-to-head records on team pages
-  - [ ] Night recap: a pop-up when a player opens the app after a night (not a text or push)
-  - [ ] Machine guides: a rule sheet link (PinTips) and a YouTube tutorial per machine (data, not code)
-  - [ ] Report a machine problem
-  - [ ] A bigger set of achievements and badges (gamify the season: play, challenges, social)
-  - [ ] Machine stats like Match Play: average, median, high, low per machine
-  - [ ] Bar TV challenge moments: a big "X challenges Y" pop-up (two fists), then the team icons
-        clash into an explosion and only the winner remains once it's settled
-  - [ ] Rivalries: teams that keep challenging each other are shown as rivals
+- [ ] Matt's picks from "More Features: Brainstorm" (Nov 3), scoped with Matt. Build in this order:
+  - [ ] Machine stats: average, median, high, low, games. A card on each machine page (season, with
+        tonight beside it) and a sortable Machines table in Standings
+  - [ ] Machine guides: per machine, a rule sheet link (PinTips) and a YouTube link, pasted by an
+        admin on Locations and machines, with "Find it" buttons that open a search. Data, not code
+  - [ ] Report a machine problem: admins get a push and see it on Admin home (take it out or clear
+        it); the machine page shows "Reported: <problem>" to everyone
+  - [ ] Head-to-head: challenges only. Each team page lists its record against every team it has
+        played a challenge with (won, lost, tied, net points)
+  - [ ] Rivalries: 2+ challenges between two teams in a season makes them rivals (any number)
+  - [ ] Badges (see list below), with confetti when earned and a spot in the recap
+  - [ ] Recaps, two kinds, one per week, kept all season:
+        - Season recap, public: a new Recaps tab in Standings (newest first)
+        - Team recap, that team only: on its Home (Season tab), ending with the Love Dr.'s note on
+          the night and one thing to try next week; the Love Dr. page looks back across them
+        - Pop-up: the first time a team opens the app after a night closes, it shows the team recap
+          with a link to the season recap (an admin with no team sees the season recap)
+  - [ ] Bar TV challenge moments: when a challenge is accepted, a big "X challenges Y" pop-up with
+        two fists. When both teams have scored on the machine, their names and icons clash into an
+        explosion and the leader remains (again if the lead changes). At close, a "victorious" card
   - [ ] Later: post to @POCPBC automatically (Matt checks it's a Business or Creator account)
+  Badges (Matt, Nov 3). With points: Challenge Champion 10 (exists as a bonus), High Score Champion
+  5 (most season highs at season end, on top of 10 per high), Social Media Master 5 (on hold with
+  Social Champion). No points: Won week N, <machine> season high, The Grinders, Most games week N
+  (all exist); Grinder Stars per machine (5, 10, 20 games on one machine); Owned It (best on a
+  machine 3 different nights); Personal Best; Photo Finish (1st by under 1%); Hat Trick (won 3
+  nights); Hot Streak (top 3 three nights running); Comeback (up 3+ places in a night); Full House
+  (every night, no no-shows); Giant Slayer (beat 1st place in a challenge); All In (won a 10-point
+  challenge); Unbeaten (3 challenge wins, no losses); Rivals (first rival); Bragging Rights (won the
+  season series against a rival); First on the Board; Buzzer Beater (last score before close);
+  Double Trouble (1st on two machines one night); Clean Sweep (1st on every machine played that
+  night, 3+); Iron Couple (10+ games a night); Wizard Mode (a score on every machine in play that
+  night); Dethroned (took a season high from another team); Lockdown (held a season high 4 weeks);
+  Late Steal (took 1st in the last 15 minutes); Revenge; Called It (won a challenge you sent);
+  Underdog (beat a team above you); Marathon (50 games a season); Veteran (2+ seasons); Champion's
+  Ring (won a past season); Doctor's Orders (beat your best on the machine the Love Dr. named).
+  Dropped by Matt: Every machine, Always ready.
 - [ ] Matt: run the rehearsal kit once ahead of Dec 14 (league.sh demo, loadtest.sh, clear)
 - [ ] Matt: texting approval, then the live reminder test and the $30 spend limit
 - [ ] Matt: Account Lockdown Checklist; confirm the alarm and budget emails
@@ -640,7 +665,8 @@ Keep this current: tick off what's done, add what comes up.
 ## Open decisions (ask before assuming)
 
 - Social Champion (Matt, Nov 3: think about it, don't build yet): 5 points for a @POCPBC Collab
-  post, at most once a night, and 10 extra points at season end for the team with the most posts
+  post, at most once a night, and 5 extra points (badge: Social Media Master) at season end for the
+  team with the most posts
   (like Challenge Champion). An admin awards each post once @POCPBC accepts the Collab. Open: up to
-  50 points a season may be too big next to the 10-point bonuses. Notion: "More Features: Brainstorm".
+  45 points a season may be too big next to the 10-point bonuses. Notion: "More Features: Brainstorm".
 

@@ -26,7 +26,7 @@ export default function BadgeList({ badges, compact = false }: { badges: Badge[]
   if (badges.length === 0) return <EmptyNote>No badges yet.</EmptyNote>;
   const groups = groupBadges(badges);
   return (
-    <Box component="ul" aria-label="Badges" sx={{ display: 'grid', gridTemplateColumns: compact ? 'repeat(auto-fill, minmax(150px, 1fr))' : 'repeat(auto-fill, minmax(190px, 1fr))', gap: 1, m: 0, p: 0, listStyle: 'none' }}>
+    <Box component="ul" aria-label="Badges" sx={{ display: 'grid', gridTemplateColumns: compact ? 'repeat(auto-fill, minmax(150px, 1fr))' : 'repeat(auto-fill, minmax(150px, 1fr))', gap: 1, m: 0, p: 0, listStyle: 'none' }}>
       {groups.map(({ badge, details }) => (
         <Box component="li" key={badge.name} sx={{ border: 1, borderColor: badge.points ? 'primary.main' : 'divider', borderRadius: 2, px: 1.25, py: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>

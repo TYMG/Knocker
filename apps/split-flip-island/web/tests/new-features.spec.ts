@@ -330,3 +330,47 @@ test('an admin sets the account and hashtag the share cards carry, cleaned up', 
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByLabel('League account')).toHaveValue('@lymanspin');
 });
+
+// Nov 3: machine stats, guides, problem reports, head-to-head, badges, recaps, bar TV moments.
+test('machine stats show on the machine page and in a sortable Machines tab', async ({ page }) => {
+  await open(page, '/machines/godzilla');
+  await expect(page.getByRole('heading', { name: 'Machine stats' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Machine stats' }).getByText('Median')).toBeVisible();
+  await go(page, '/standings/machines');
+  const table = page.getByRole('table', { name: 'Machine stats' });
+  await expect(table.getByRole('link', { name: 'Godzilla' })).toBeVisible();
+  await table.getByRole('button', { name: 'Average' }).click();
+});
+
+test('a machine guide links out, and a team can report a problem the admins see', async ({ page }) => {
+  await open(page, '/machines/godzilla', 'Team');
+  await expect(page.getByRole('link', { name: 'Rule sheet' })).toHaveAttribute('href', /tiltforums\.com/);
+  await page.getByRole('button', { name: 'Report a problem' }).click();
+  await page.getByRole('dialog').getByLabel('Stuck ball').check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Tell the admins' }).click();
+  await expect(page.getByText(/Reported: stuck ball/)).toBeVisible();
+  await become(page, 'Admin');
+  await go(page, '/admin');
+  await expect(page.getByRole('heading', { name: 'Machine problems' })).toBeVisible();
+  await page.getByRole('button', { name: "It's fine now" }).first().click();
+});
+
+test('team pages show head-to-head, games on each machine and badges', async ({ page }) => {
+  await open(page, '/teams/flip-city');
+  await expect(page.getByRole('heading', { name: 'Head to head' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Games on each machine' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Badges' })).toBeVisible();
+});
+
+test('the Season standings show the four bonus stars, and Recaps has each finished week', async ({ page }) => {
+  await open(page, '/standings/season', 'Team');
+  await expect(page.getByRole('heading', { name: 'Bonus stars' })).toBeVisible();
+  await expect(page.getByText('Social Media Master')).toBeVisible();
+  await go(page, '/standings/recaps');
+  await expect(page.getByTestId('season-recap').first()).toContainText('Week 4');
+});
+
+test('the bar TV plays the challenge moments', async ({ page }) => {
+  await open(page, '/tv?moments');
+  await expect(page.getByTestId('tv-moment')).toContainText('challenges');
+});

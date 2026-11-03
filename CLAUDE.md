@@ -620,31 +620,38 @@ Keep this current: tick off what's done, add what comes up.
       Code: web/src/ui/shareCard.ts, ui/ShareButton.tsx. Not built: weekly wins (Matt left them out)
 - [ ] Social media, next ideas on the Notion page if Matt wants them: couple selfie, Wrapped as a
       Story, a post kit for the league's account, a photo wall
-- [ ] Matt's picks from "More Features: Brainstorm" (Nov 3), scoped with Matt. Build in this order:
-  - [ ] Machine stats: average, median, high, low, games. A card on each machine page (season, with
+- [x] Matt's picks from "More Features: Brainstorm" (Nov 3), all built Nov 3 except the last. Code:
+      shared/league/stats.ts (stats, head-to-head, rivals), badges.ts, recaps.ts; web ui/MachineStats,
+      MachineGuide, MachineReports, BadgeList, BonusStars, BadgeWatcher, Recaps, TvMoments;
+      pages/standings/MachineTable + Recaps; admin MachineProblems + SocialPosts. Notes: the recap
+      pop-up and badge confetti run on the live league only (they'd get in the way of the sample's
+      demo flows and tests); Veteran and Champion's Ring wait on player accounts across seasons;
+      admins can now turn on phone notifications (machine problems, posts to count);
+      /tv?moments plays the three TV moments for a look. Not run yet: the new browser tests.
+  - [x] Machine stats: average, median, high, low, games. A card on each machine page (season, with
         tonight beside it) and a sortable Machines table in Standings
-  - [ ] Machine guides: per machine, a rule sheet link (PinTips) and a YouTube link, pasted by an
+  - [x] Machine guides: per machine, a rule sheet link (PinTips) and a YouTube link, pasted by an
         admin on Locations and machines, with "Find it" buttons that open a search. Data, not code
-  - [ ] Report a machine problem: admins get a push and see it on Admin home (take it out or clear
+  - [x] Report a machine problem: admins get a push and see it on Admin home (take it out or clear
         it); the machine page shows "Reported: <problem>" to everyone
-  - [ ] Games played: the team page shows games so far and games on each machine (with the
+  - [x] Games played: the team page shows games so far and games on each machine (with the
         team's average and best there); the league Machines table shows games per machine
-  - [ ] Head-to-head: challenges only. Each team page lists its record against every team it has
+  - [x] Head-to-head: challenges only. Each team page lists its record against every team it has
         played a challenge with (won, lost, tied, net points)
-  - [ ] Rivalries: 2+ challenges between two teams in a season makes them rivals (any number)
-  - [ ] Badges (see list below), with confetti when earned and a spot in the recap
-  - [ ] @POCPBC posts (Matt, Nov 3: only the season badge): a team pastes its Collab post link, an
+  - [x] Rivalries: 2+ challenges between two teams in a season makes them rivals (any number)
+  - [x] Badges (see list below), with confetti when earned and a spot in the recap
+  - [x] @POCPBC posts (Matt, Nov 3: only the season badge): a team pastes its Collab post link, an
         admin counts it once @POCPBC accepts the Collab. No points a night. The team with the most
         posts gets Social Media Master (5 points) at season end. The count is public in the log
   - [ ] Suggested (Claude, not yet agreed): a "Bonus stars" reveal at season end, Mario Party style,
         showing each season-end bonus one by one before the final standings, also on the bar TV
-  - [ ] Recaps, two kinds, one per week, kept all season:
+  - [x] Recaps, two kinds, one per week, kept all season:
         - Season recap, public: a new Recaps tab in Standings (newest first)
         - Team recap, that team only: on its Home (Season tab), ending with the Love Dr.'s note on
           the night and one thing to try next week; the Love Dr. page looks back across them
         - Pop-up: the first time a team opens the app after a night closes, it shows the team recap
           with a link to the season recap (an admin with no team sees the season recap)
-  - [ ] Bar TV challenge moments: when a challenge is accepted, a big "X challenges Y" pop-up with
+  - [x] Bar TV challenge moments: when a challenge is accepted, a big "X challenges Y" pop-up with
         two fists. When both teams have scored on the machine, their names and icons clash into an
         explosion and the leader remains (again if the lead changes). At close, a "victorious" card
   - [ ] Later: post to @POCPBC automatically (Matt checks it's a Business or Creator account)

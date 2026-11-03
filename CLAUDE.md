@@ -620,6 +620,18 @@ Keep this current: tick off what's done, add what comes up.
       Code: web/src/ui/shareCard.ts, ui/ShareButton.tsx. Not built: weekly wins (Matt left them out)
 - [ ] Social media, next ideas on the Notion page if Matt wants them: couple selfie, Wrapped as a
       Story, a post kit for the league's account, a photo wall
+- [ ] Matt's picks from "More Features: Brainstorm" (Nov 3). Scope each with Matt, one question
+      at a time, before building:
+  - [ ] Head-to-head records on team pages
+  - [ ] Night recap: a pop-up when a player opens the app after a night (not a text or push)
+  - [ ] Machine guides: a rule sheet link (PinTips) and a YouTube tutorial per machine (data, not code)
+  - [ ] Report a machine problem
+  - [ ] A bigger set of achievements and badges (gamify the season: play, challenges, social)
+  - [ ] Machine stats like Match Play: average, median, high, low per machine
+  - [ ] Bar TV challenge moments: a big "X challenges Y" pop-up (two fists), then the team icons
+        clash into an explosion and only the winner remains once it's settled
+  - [ ] Rivalries: teams that keep challenging each other are shown as rivals
+  - [ ] Later: post to @POCPBC automatically (Matt checks it's a Business or Creator account)
 - [ ] Matt: run the rehearsal kit once ahead of Dec 14 (league.sh demo, loadtest.sh, clear)
 - [ ] Matt: texting approval, then the live reminder test and the $30 spend limit
 - [ ] Matt: Account Lockdown Checklist; confirm the alarm and budget emails

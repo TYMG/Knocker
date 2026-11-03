@@ -35,6 +35,7 @@ import PhotoPicker, { type PickedPhoto } from '../ui/PhotoPicker';
 import TeamAvatar from '../ui/TeamAvatar';
 import { refreshLive } from '../live/sync';
 import { teamPhoto } from '../sample/art';
+import { BUG_REPORT_URL } from '../ui/bugReport';
 
 export default function Settings() {
   const me = useMe();
@@ -65,6 +66,12 @@ export default function Settings() {
           </Section>
         ) : <ChangePinSection />)}
         <AccountSection loggedIn={me.isTeam || me.isAdmin} who={me.isAdmin ? `admin ${league.adminName}` : me.isTeam ? me.team.teamName : ''} />
+        <Section title="Help">
+          <Typography color="textSecondary">Something broken, or an idea for the app?</Typography>
+          <Link href={BUG_REPORT_URL} target="_blank" rel="noopener" sx={{ display: 'inline-block', mt: 1, py: 1, fontWeight: 700 }}>
+            Report a bug or send feedback
+          </Link>
+        </Section>
       </Stack>
     </Page>
   );

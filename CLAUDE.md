@@ -611,7 +611,7 @@ Summarize every plan and wait for a yes before the matching apply.
 
 Keep this current: tick off what's done, add what comes up.
 
-- [ ] "Report a bug" link in the app: needs the public link to the Notion bug form from Matt
+- [x] "Report a bug" link in the app: bottom of Settings (Help) and the ? help; URL in web/src/ui/bugReport.ts
 - [ ] Love Dr. image: swap the drawn heart for Matt's file once he sends it
 - [ ] Social media: Matt's answers on the Notion "Social Media Ideas" page (accounts, hashtag,
       which moments), then likely Share cards first

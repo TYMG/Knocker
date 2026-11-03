@@ -7,6 +7,7 @@ import { useLocation, useNavigate } from 'react-router';
 import Box from '@mui/material/Box';
 import Dialog from '@mui/material/Dialog';
 import Fab from '@mui/material/Fab';
+import Link from '@mui/material/Link';
 import IconButton from '@mui/material/IconButton';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
@@ -17,6 +18,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import QuestionMarkIcon from '@mui/icons-material/QuestionMark';
 import { useCalm, useMe } from '../hooks';
 import { colors } from '../theme';
+import { BUG_REPORT_URL } from '../ui/bugReport';
 import { EXAMPLE, LINES, PLAY, SCORING, SCORING_AFTER, SEASON, type HelpSection } from './howToPlayText';
 
 /** Open the modal on a tab from anywhere: 0 How to play, 1 Lines, 2 Scoring. */
@@ -150,6 +152,10 @@ function HelpModal({ start, onClose, calm }: { start: number; onClose: () => voi
         <Header calm={calm} title={['How to play Split Flipper', 'How lines work', 'How scoring works'][tab]!} />
         <Box sx={{ position: 'relative', zIndex: 1, px: { xs: 2.5, sm: 4 }, pb: 5 }}>
           {tab === 0 ? <Sections list={PLAY} /> : tab === 1 ? <Sections list={LINES} /> : <ScoringTab />}
+          <Typography sx={{ mt: 4, opacity: 0.85 }}>
+            Something not working?{' '}
+            <Link href={BUG_REPORT_URL} target="_blank" rel="noopener" sx={{ color: colors.lime, fontWeight: 700 }}>Report a bug</Link>
+          </Typography>
         </Box>
       </Box>
     </Dialog>

@@ -116,3 +116,13 @@ test('past seasons are open to anyone: the champions, the standings and the fina
   await expect(page.getByText('Won by Tilt Me Tender')).toBeVisible();
   await expect(page.getByText('Second-chance final: Flip City')).toBeVisible();
 });
+
+test('a past season downloads as spreadsheet files, with no phone numbers', async ({ page }) => {
+  await open(page, '/seasons/2026-10-14');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Standings' }).click()]);
+  expect(file.suggestedFilename()).toBe('fall-2026-season-sample-standings.csv');
+  const text = await (await import('node:fs/promises')).readFile((await file.path())!, 'utf8');
+  expect(text).toContain('Place,Team,Players');
+  expect(text).toContain('Nudge Nudge');
+  expect(text).not.toMatch(/\(\d{3}\) \d{3}-\d{4}|202555/);
+});

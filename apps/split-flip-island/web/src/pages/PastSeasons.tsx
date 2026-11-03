@@ -23,6 +23,7 @@ import { Row, RowCard } from '../ui/Rows';
 import Section from '../ui/Section';
 import StandingsTable from '../ui/StandingsTable';
 import TeamAvatar from '../ui/TeamAvatar';
+import SeasonDownloads from '../ui/SeasonDownloads';
 
 /** The sample league's one past season: the demo league, finished. */
 function samplePast(): { season: SeasonSummary; league: SampleState } {
@@ -174,6 +175,10 @@ function SeasonRecord({ season, league }: { season: SeasonSummary; league: Sampl
             ))}
           </RowCard>
           {league.log.length > 15 && !allLog && <Button onClick={() => setAllLog(true)} sx={{ mt: 1 }}>Show all {league.log.length}</Button>}
+        </Section>
+
+        <Section title="Download this season">
+          <SeasonDownloads league={league} name={season.title} />
         </Section>
 
         <Button component={RouterLink} to="/seasons" variant="outlined" sx={{ alignSelf: 'flex-start' }}>All past seasons</Button>

@@ -3,6 +3,7 @@
 //
 // On the sample league, starting over and setting up only change the made-up league in this
 // browser ("Back to the demo" brings the demo back). On the live league they go to the server.
+import SeasonDownloads from '../../ui/SeasonDownloads';
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import PhotoPicker, { type PickedPhoto } from '../../ui/PhotoPicker';
@@ -33,6 +34,7 @@ import { ADMIN_HOME } from './nightShared';
 const WORDS = 'START OVER';
 
 export default function LeagueSetup() {
+  const league = useLeague();
   const liveOn = useAppSelector((s) => s.live.on);
   const missing = useAppSelector((s) => s.live.missing);
   // On the sample, "start over" just opens the setup form here.
@@ -44,6 +46,11 @@ export default function LeagueSetup() {
         <Stack spacing={4}>
           <Season />
           <Scoring />
+          <Section title="Download this season">
+            <Card variant="outlined" sx={{ p: 2 }}>
+              <SeasonDownloads league={league} name={`season-${league.weeks[0]?.date ?? 'now'}`} />
+            </Card>
+          </Section>
           <PastSeasonsAdmin />
           <Pause />
           <StartOver onSampleStartOver={() => setSettingUp(true)} />

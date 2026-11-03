@@ -39,6 +39,7 @@ import StoryCard from './StoryCard';
 import HowToPlay from './HowToPlay';
 import TurnAlerts from './TurnAlerts';
 import BadgeWatcher from '../ui/BadgeWatcher';
+import { RecapPopup } from '../ui/Recaps';
 import CheckInReminder from './CheckInReminder';
 import PausedNote from './PausedNote';
 
@@ -243,6 +244,7 @@ export default function PlayerLayout() {
       <HowToPlay />
       <TurnAlerts />
       <BadgeWatcher />
+      <RecapPopup />
     </Box>
   );
 }

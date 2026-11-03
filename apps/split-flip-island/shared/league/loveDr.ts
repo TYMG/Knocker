@@ -539,6 +539,8 @@ export interface CheckUp {
   earned: { phrase: string; text: string }[];
   /** One thing to try next week. */
   next: string;
+  /** The machine that advice names, if it names one (for the Doctor's Orders badge). */
+  nextMachineId?: string;
 }
 
 /** The latest week that has closed and that the team posted a score in. */
@@ -597,7 +599,8 @@ export function checkUp(s: SampleState, teamId: string, weekNumber = lastPlayedW
     earned: earned.slice(0, 3),
     next: missed.length > 0
       ? `Next week, play every machine in the lineup before you go back to a favorite.`
-      : byRank.length > 1 ? `Next week, start on ${bottom.machine.name} while you are fresh.` : 'Next week, play every machine in the lineup.'
+      : byRank.length > 1 ? `Next week, start on ${bottom.machine.name} while you are fresh.` : 'Next week, play every machine in the lineup.',
+    ...(missed.length === 0 && byRank.length > 1 ? { nextMachineId: bottom.machine.machineId } : {})
   };
 }
 

@@ -55,6 +55,7 @@ import Weeks from './pages/admin/Weeks';
 import Finals from './pages/standings/Finals';
 import LeagueLog from './pages/standings/LeagueLog';
 import MachineTable from './pages/standings/MachineTable';
+import Recaps from './pages/standings/Recaps';
 import Season from './pages/standings/Season';
 import StandingsLayout from './pages/standings/StandingsLayout';
 import Tonight from './pages/standings/Tonight';
@@ -154,6 +155,7 @@ export default function App() {
               <Route path="season" element={<Season />} />
               <Route path="finals" element={<Finals />} />
               <Route path="machines" element={<MachineTable />} />
+              <Route path="recaps" element={<Recaps />} />
               <Route path="log" element={<LeagueLog />} />
             </Route>
             <Route path="/teams/:teamId" element={<TeamPage />} />

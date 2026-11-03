@@ -2,7 +2,7 @@
 // sees the team, it remembers what's there without cheering, so nobody gets a flood of old ones.
 import { useEffect, useMemo } from 'react';
 import { teamBadges } from '../../../shared/league/badges';
-import { useAppDispatch, useLeague, useMe } from '../hooks';
+import { useAppDispatch, useLeague, useLiveOn, useMe } from '../hooks';
 import { showToast } from '../store';
 import { celebrate } from './celebrate';
 
@@ -10,7 +10,9 @@ export default function BadgeWatcher() {
   const league = useLeague();
   const me = useMe();
   const dispatch = useAppDispatch();
-  const teamId = me.isTeam && me.team.status === 'approved' ? me.team.teamId : undefined;
+  // The live league only: in the sample, demo actions would bury their own messages under badge toasts.
+  const liveOn = useLiveOn();
+  const teamId = liveOn && me.isTeam && me.team.status === 'approved' ? me.team.teamId : undefined;
   const ids = useMemo(() => (teamId ? teamBadges(league, teamId).map((b) => `${b.id}|${b.name}`) : []), [league, teamId]);
   const key = ids.join(',');
   useEffect(() => {

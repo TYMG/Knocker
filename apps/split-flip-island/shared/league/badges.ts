@@ -4,12 +4,14 @@
 //
 // Badges for a night only count once that night is final, except where noted. Veteran and
 // Champion's Ring need a player's history across seasons, which waits on player accounts.
+// Doctor's Orders follows the Love Dr.'s check-up (loveDr.ts checkUp: "Next week, start on X").
 import {
   CHALLENGE_CHAMPION_BONUS, GRINDERS_BONUS, HIGH_SCORE_CHAMPION_BONUS, SOCIAL_MEDIA_MASTER_BONUS,
   challengeChampions, countedMachines, gamesRace, highScoreRace, machineBoard, playedWeeks, raceLeaders,
   season, scoringOf, seasonHigh, socialRace, tonightRows
 } from './league.js';
 import { headToHead } from './stats.js';
+import { checkUp } from './loveDr.js';
 import { addMinutes, at } from './time.js';
 import type { SampleState, SScore, SWeek } from './types.js';
 
@@ -174,6 +176,16 @@ export function teamBadges(s: SampleState, teamId: string): Badge[] {
       longest = Math.max(longest, run);
     }
     if (longest >= 4) add({ id: `lockdown-${m.machineId}`, name: 'Lockdown', detail: `Held the ${m.name} season high ${longest} weeks`, kind: 'machine' });
+  }
+
+  // ---- Doctor's Orders: the Love Dr. named a machine to work on, and the next week you beat your best on it ----
+  for (const w of finals) {
+    const tip = checkUp(s, teamId, w.week - 1)?.nextMachineId;
+    if (!tip) continue;
+    const earlier = Math.max(-1, ...mine.filter((x) => x.machineId === tip && x.week < w.week).map((x) => x.score));
+    if (earlier >= 0 && mine.some((x) => x.machineId === tip && x.week === w.week && x.score > earlier)) {
+      add({ id: `doctors-orders-${w.week}`, name: "Doctor's Orders", detail: `Beat your best on ${s.machines.find((m) => m.machineId === tip)?.name ?? 'the machine'} in week ${w.week}`, kind: 'machine' });
+    }
   }
 
   // ---- The long haul ----

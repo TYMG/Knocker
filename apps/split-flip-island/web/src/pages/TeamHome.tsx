@@ -8,6 +8,7 @@
 //   - league night open: everything;
 //   - league night closed: how the week ended, with the line and submit parts hidden.
 
+import { TeamRecapList } from '../ui/Recaps';
 import BadgeList from '../ui/BadgeList';
 import { teamBadges } from '../../../shared/league/badges';
 import { AskFromSubList } from '../ui/SubList';
@@ -132,6 +133,7 @@ function SeasonTab({ team }: { team: STeam }) {
   return (
     <Stack spacing={3}>
       <DrWrapped teamId={team.teamId} />
+      <TeamRecapList teamId={team.teamId} />
       <Section title="Your season">
         <Typography sx={{ fontWeight: 700, mb: 1.5 }}>{seasonLine(league, team.teamId)}</Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1 }}>

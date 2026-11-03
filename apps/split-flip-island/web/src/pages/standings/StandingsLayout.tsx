@@ -1,5 +1,5 @@
 // The frame shared by the four public standings pages: the "Standings" title, one line saying
-// where the night stands, and the tabs Tonight / Season / Finals / Machines / Log. The page for the current
+// where the night stands, and the tabs Tonight / Season / Finals / Machines / Recaps / Log. The page for the current
 // tab is drawn where <Outlet /> sits. Anyone with the link can open these pages.
 
 import { Link as RouterLink, Outlet, useLocation } from 'react-router';
@@ -16,6 +16,7 @@ const TABS = [
   { to: '/standings/season', label: 'Season' },
   { to: '/standings/finals', label: 'Finals' },
   { to: '/standings/machines', label: 'Machines' },
+  { to: '/standings/recaps', label: 'Recaps' },
   { to: '/standings/log', label: 'Log' }
 ];
 

@@ -85,7 +85,17 @@ export const SCORING_AFTER: HelpSection[] = [
     title: 'Season-end bonuses',
     lines: [
       { lead: 'Season high:', text: '+10 to the team holding the highest score of the season on each machine.' },
-      { lead: 'Challenge Champion:', text: '+10 to the team with the most challenge wins. Level on wins? Most points won takes it. Still level? Each gets the 10.' }
+      { lead: 'Challenge Champion:', text: '+10 to the team with the most challenge wins. Level on wins? Most points won takes it. Still level? Each gets the 10.' },
+      { lead: 'High Score Champion:', text: '+5 to the team holding the most season highs.' },
+      { lead: 'The Grinders:', text: '+5 to the team that played the most games.' },
+      { lead: 'Social Media Master:', text: '+5 to the team with the most Instagram Collab posts with the league, counted by an admin. One a league night.' },
+      { text: 'For the last three, teams level at the top each get the 5.' }
+    ]
+  },
+  {
+    title: 'Badges',
+    lines: [
+      { text: 'Your team earns badges for big moments: a season high, 1st on two machines in a night, a comeback, a challenge you called and won, 50 games, and many more. They show on your team page. Only the season-end bonuses above are worth points.' }
     ]
   },
   {

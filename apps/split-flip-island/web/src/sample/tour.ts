@@ -193,6 +193,13 @@ export const TOUR: TourPage[] = [
     tryIt: 'Sort by Average to find the toughest machine.'
   },
   {
+    path: '/standings/recaps', example: '/standings/recaps', title: 'Weekly recaps', group: 'Following the league', role: 'visitor',
+    who: 'Anyone in the league.',
+    when: 'The morning after a league night.',
+    does: ['Each finished night: top of the night, new season highs, the best on each machine, challenges, who moved and the badges earned.', "Each team also gets its own recap on its Home, Season tab, ending with the Love Dr.'s tip for next week. It pops up the first time the team opens the app after a night."],
+    tryIt: 'Open week 4.'
+  },
+  {
     path: '/standings/log', example: '/standings/log', title: 'League log', group: 'Following the league', role: 'visitor',
     who: 'Anyone.',
     when: 'When someone asks "why did that score change?"',

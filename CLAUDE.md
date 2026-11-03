@@ -633,6 +633,11 @@ Keep this current: tick off what's done, add what comes up.
         played a challenge with (won, lost, tied, net points)
   - [ ] Rivalries: 2+ challenges between two teams in a season makes them rivals (any number)
   - [ ] Badges (see list below), with confetti when earned and a spot in the recap
+  - [ ] @POCPBC posts (Matt, Nov 3: only the season badge): a team pastes its Collab post link, an
+        admin counts it once @POCPBC accepts the Collab. No points a night. The team with the most
+        posts gets Social Media Master (5 points) at season end. The count is public in the log
+  - [ ] Suggested (Claude, not yet agreed): a "Bonus stars" reveal at season end, Mario Party style,
+        showing each season-end bonus one by one before the final standings, also on the bar TV
   - [ ] Recaps, two kinds, one per week, kept all season:
         - Season recap, public: a new Recaps tab in Standings (newest first)
         - Team recap, that team only: on its Home (Season tab), ending with the Love Dr.'s note on
@@ -645,7 +650,7 @@ Keep this current: tick off what's done, add what comes up.
   - [ ] Later: post to @POCPBC automatically (Matt checks it's a Business or Creator account)
   Badges (Matt, Nov 3). With points: Challenge Champion 10 (exists as a bonus), High Score Champion
   5 (most season highs at season end, on top of 10 per high), The Grinders 5 (most games this
-  season, already a badge, now worth 5), Social Media Master 5 (on hold with Social Champion). No points: Won week N, <machine> season high, The Grinders, Most games week N
+  season, already a badge, now worth 5), Social Media Master 5 (most @POCPBC Collab posts this season). No points: Won week N, <machine> season high, The Grinders, Most games week N
   (all exist); Grinder Stars per machine (5, 10, 20 games on one machine); Owned It (best on a
   machine 3 different nights); Personal Best; Photo Finish (1st by under 1%); Hat Trick (won 3
   nights); Hot Streak (top 3 three nights running); Comeback (up 3+ places in a night); Full House
@@ -666,9 +671,5 @@ Keep this current: tick off what's done, add what comes up.
 
 ## Open decisions (ask before assuming)
 
-- Social Champion (Matt, Nov 3: think about it, don't build yet): 5 points for a @POCPBC Collab
-  post, at most once a night, and 5 extra points (badge: Social Media Master) at season end for the
-  team with the most posts
-  (like Challenge Champion). An admin awards each post once @POCPBC accepts the Collab. Open: up to
-  45 points a season may be too big next to the 10-point bonuses. Notion: "More Features: Brainstorm".
+None right now (Nov 3). Social Champion was settled: only the season badge (see Next up).
 

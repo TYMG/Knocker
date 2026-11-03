@@ -14,7 +14,9 @@
 //      and the page scrolls like any other.
 //   3. Open it as /tv?live on the bar's screen and it switches itself to the live league (no
 //      tapping needed), and stays there.
-//   4. On the live league the bar's screen (a laptop or iPad) is logged in as an admin (Matt,
+//   4. Challenge moments (ui/TvMoments.tsx) play over the page: a challenge accepted, the two
+//      teams clashing once both have scored, and the winner when the night closes.
+//   5. On the live league the bar's screen (a laptop or iPad) is logged in as an admin (Matt,
 //      Oct 30): the league is only sent to admins and approved teams. Without that log-in the
 //      page says so and links to the admin log-in, which comes back here afterwards.
 
@@ -35,6 +37,7 @@ import MovingList from '../ui/MovingList';
 import ScoreDisplay from '../ui/ScoreDisplay';
 import RollingNumber from '../ui/RollingNumber';
 import PinballBackground from '../ui/PinballBackground';
+import TvMoments from '../ui/TvMoments';
 
 /** Seconds each machine's board stays up. */
 const ROTATE_SECONDS = 15;
@@ -120,6 +123,8 @@ export default function Tv() {
         }
       })}
     >
+      {/* Challenge moments play over everything (Matt, Nov 3) */}
+      <TvMoments league={league} />
       {/* 5.3: livelier pinballs behind the panels */}
       <PinballBackground lively fixed={false} />
       {/* Name, week and the clock */}

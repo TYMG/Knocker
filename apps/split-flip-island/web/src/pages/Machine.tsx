@@ -22,6 +22,7 @@ import { Row, RowCard } from '../ui/Rows';
 import ScoreDisplay from '../ui/ScoreDisplay';
 import ShareButton from '../ui/ShareButton';
 import MachineStats from '../ui/MachineStats';
+import MachineGuide from '../ui/MachineGuide';
 import ScorePhoto from '../ui/ScorePhoto';
 import Tag from '../ui/Tag';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -272,6 +273,8 @@ export default function Machine() {
             </RowCard>
           )}
         </Section>
+
+        <MachineGuide machine={machine} isAdmin={me.isAdmin} />
 
         <Section title="Season high score" aside={`Worth ${SEASON_HIGH_BONUS} points`}>
           <Typography sx={{ color: 'text.secondary', mb: 1.5 }}>

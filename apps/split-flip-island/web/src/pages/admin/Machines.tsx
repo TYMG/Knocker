@@ -18,8 +18,9 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import AddIcon from '@mui/icons-material/Add';
 import PrintIcon from '@mui/icons-material/Print';
+import SearchIcon from '@mui/icons-material/Search';
 import { useAppDispatch, useLeague } from '../../hooks';
-import { machinesAt, machineWeeks } from '../../sample/league';
+import { cleanGuideUrl, guideSearch, machinesAt, machineWeeks } from '../../sample/league';
 import { sample } from '../../sample/slice';
 import type { SampleState, SMachine } from '../../sample/types';
 import { showToast, type RootState } from '../../store';
@@ -89,6 +90,53 @@ function NameDialog({ open, title, label, confirmLabel, taken, onConfirm, onClos
   );
 }
 
+/** A machine's rule sheet and YouTube tutorial, with buttons that search for them. */
+function GuideDialog({ machine, onClose }: { machine: SMachine | null; onClose: () => void }) {
+  const dispatch = useAppDispatch();
+  const [rules, setRules] = useState('');
+  const [video, setVideo] = useState('');
+  useEffect(() => {
+    if (machine) { setRules(machine.guide?.rules ?? ''); setVideo(machine.guide?.video ?? ''); }
+  }, [machine]);
+  const rulesOk = cleanGuideUrl(rules, 'rules') !== undefined;
+  const videoOk = cleanGuideUrl(video, 'video') !== undefined;
+  const save = () => {
+    if (!machine || !rulesOk || !videoOk) return;
+    dispatch(sample.setMachineGuide({ machineId: machine.machineId, rules, video }));
+    dispatch(showToast(`Saved the guide for ${machine.name}.`));
+    onClose();
+  };
+  const find = (kind: 'rules' | 'video') => machine && (
+    <Button size="small" startIcon={<SearchIcon />} href={guideSearch(machine.name, kind)} target="_blank" rel="noopener" sx={{ alignSelf: 'flex-start' }}>
+      Find it
+    </Button>
+  );
+  return (
+    <Dialog open={!!machine} onClose={onClose} fullWidth maxWidth="sm">
+      <Box component="form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <DialogTitle>How to play {machine?.name}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
+            Players see these on the machine's page. Find it opens a search in a new tab: copy the link you want and paste it here. Leave a box empty to leave it off.
+          </Typography>
+          <Stack spacing={1}>
+            <TextField label="Rule sheet (PinTips or Tilt Forums)" value={rules} onChange={(e) => setRules(e.target.value)} error={!rulesOk}
+              helperText={rulesOk ? ' ' : 'Paste a web address, like https://tiltforums.com/...'} autoComplete="off" slotProps={{ htmlInput: { maxLength: 500, inputMode: 'url' } }} />
+            {find('rules')}
+            <TextField label="YouTube tutorial" value={video} onChange={(e) => setVideo(e.target.value)} error={!videoOk}
+              helperText={videoOk ? ' ' : 'Paste a YouTube address, like https://youtu.be/...'} autoComplete="off" slotProps={{ htmlInput: { maxLength: 500, inputMode: 'url' } }} sx={{ pt: 1 }} />
+            {find('video')}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="contained" color="secondary" disabled={!rulesOk || !videoOk}>Save</Button>
+        </DialogActions>
+      </Box>
+    </Dialog>
+  );
+}
+
 // When printing, only the stickers should reach the paper: the app behind the dialog, the dialog's
 // own title and buttons, and its dark background are all left out.
 const PRINT_ONLY_STICKERS = {
@@ -145,6 +193,8 @@ export default function Machines() {
   const [removing, setRemoving] = useState<SMachine | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [stickersOpen, setStickersOpen] = useState(false);
+  const [guideFor, setGuideFor] = useState<string | null>(null);
+  const guideMachine = guideFor ? league.machines.find((m) => m.machineId === guideFor) ?? null : null;
 
   const here = league.locations.find((l) => l.locationId === chosenId) ?? league.locations[0];
   const machines = here ? machinesAt(league, here.locationId) : [];
@@ -212,7 +262,10 @@ export default function Machines() {
                 {machines.map((m) => (
                   <Row key={m.machineId}>
                     <MachineArt machine={m} size={48} />
-                    <RowText primary={m.name} secondary={inPlayNote(league, m.machineId)} />
+                    <RowText primary={m.name} secondary={`${inPlayNote(league, m.machineId)}${m.guide ? '' : '. No guide yet'}`} />
+                    <Button onClick={() => setGuideFor(m.machineId)} aria-label={`Guide for ${m.name}`} sx={{ minHeight: 44, flexShrink: 0 }}>
+                      Guide
+                    </Button>
                     <Button onClick={() => { setRemoving(m); setRemoveOpen(true); }} aria-label={`Remove ${m.name}`} sx={{ minHeight: 44, flexShrink: 0, mr: -1 }}>
                       Remove
                     </Button>
@@ -293,6 +346,7 @@ export default function Machines() {
         </DialogActions>
       </Dialog>
 
+      <GuideDialog machine={guideMachine} onClose={() => setGuideFor(null)} />
       {here && <StickersDialog open={stickersOpen} locationName={here.name} machines={machines} onClose={() => setStickersOpen(false)} />}
     </Page>
   );

@@ -8,7 +8,7 @@
 // Who is acting comes from the league itself: myTeamId (the team), adminName, role and now.
 // The server sets those for each request before applying an action.
 
-import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf, cleanHandle, cleanHashtag, socialOf } from './league.js';
+import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf, cleanHandle, cleanHashtag, socialOf, cleanGuideUrl } from './league.js';
 import { teamPhoto } from './art.js';
 import { addMinutes as plusMinutes, at, clockLabel, easternDate, longDate, ordinal } from './time.js';
 import type { SampleState, SFinal, SScore, SWaitlistEntry } from './types.js';
@@ -889,6 +889,20 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         if (s.machines.some((m) => !m.removed && m.name.toLowerCase() === name.toLowerCase())) return;
         s.machines.push({ machineId: slug(name, s.machines.map((m) => m.machineId)), name, locationId: a.payload.locationId, removed: false });
         addLog(s, 'admin', `Admin added ${name} to the machines`);
+      },
+      /** A machine's rule sheet and YouTube tutorial. An empty box clears that link. */
+      setMachineGuide(s: SampleState, a: PayloadAction<{ machineId: string; rules: string; video: string }>) {
+        const m = s.machines.find((x) => x.machineId === a.payload?.machineId);
+        if (!m) throw new TypeError('No such machine.');
+        if (typeof a.payload.rules !== 'string' || typeof a.payload.video !== 'string') throw new TypeError('Send a rules link and a video link.');
+        const rules = cleanGuideUrl(a.payload.rules, 'rules');
+        const video = cleanGuideUrl(a.payload.video, 'video');
+        if (rules === undefined) throw new TypeError('The rule sheet link is not a web address.');
+        if (video === undefined) throw new TypeError('The video link must be a YouTube address.');
+        const next = { ...(rules ? { rules } : {}), ...(video ? { video } : {}) };
+        if ((m.guide?.rules ?? '') === (next.rules ?? '') && (m.guide?.video ?? '') === (next.video ?? '')) return;
+        if (next.rules || next.video) m.guide = next; else delete m.guide;
+        addLog(s, 'admin', `Admin updated the guide for ${m.name}`);
       },
       /** Keeps the machine's old scores. It just can't be picked for a week any more. */
       removeMachine(s: SampleState, a: PayloadAction<string>) {

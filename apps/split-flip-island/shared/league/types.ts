@@ -47,6 +47,11 @@ export interface SMachine {
   locationId: string;
   /** Removed machines keep their old scores but can't be picked for a week. */
   removed: boolean;
+  /**
+   * How to play it (Matt, Nov 3): a rule sheet (PinTips, Tilt Forums) and a YouTube tutorial,
+   * pasted by an admin on Locations and machines.
+   */
+  guide?: { rules?: string; video?: string };
 }
 
 /** week 1 to 8 are league nights; week 9 is finals night. */

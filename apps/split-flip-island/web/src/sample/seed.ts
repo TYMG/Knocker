@@ -92,6 +92,8 @@ export function buildSeed(seed = SEED): SampleState {
   );
 
   const machines: SMachine[] = MACHINES.map(([machineId, name]) => ({ machineId, name, locationId: 'lymans', removed: false }));
+  // One machine has a guide, so the demo shows what one looks like. (The others show an admin "Add a guide".)
+  machines.find((m) => m.machineId === 'godzilla')!.guide = { rules: 'https://tiltforums.com/t/godzilla-rules/2361' };
   const machineName = (machineId: string) => machines.find((m) => m.machineId === machineId)!.name;
   const teamName = (teamId: string) => teams.find((t) => t.teamId === teamId)!.teamName;
 

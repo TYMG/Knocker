@@ -383,6 +383,18 @@ describe('league setup, pause and start over', () => {
     expect(out.body.league.social).toEqual({ handle: '@SplitFlipscript', hashtag: '#SplitFlipperIsland' });
   });
 
+  it('an admin sets a machine guide: any https rule sheet, a YouTube video only', async () => {
+    const admin = await asAdmin();
+    const machineId = (await call('GET', '/api/league', admin)).body.league.machines[0].machineId;
+    expect((await act('setMachineGuide', { machineId, rules: 'https://x.com', video: '' }, asTeam('aaaa1111'))).status).toBe(403);
+    expect((await act('setMachineGuide', { machineId, rules: '', video: 'https://vimeo.com/1' }, admin)).status).toBe(400);
+    expect((await act('setMachineGuide', { machineId, rules: 'javascript:alert(1)', video: '' }, admin)).status).toBe(400);
+    const out = await act('setMachineGuide', { machineId, rules: 'tiltforums.com/t/rules/1', video: 'https://youtu.be/abc' }, admin);
+    expect(out.status).toBe(200);
+    expect(out.body.league.machines[0].guide).toEqual({ rules: 'https://tiltforums.com/t/rules/1', video: 'https://youtu.be/abc' });
+    expect((await act('setMachineGuide', { machineId, rules: '', video: '' }, admin)).body.league.machines[0].guide).toBeUndefined();
+  });
+
   it('pausing stops the night opening by itself and new sign-ups, and resuming brings them back', async () => {
     const admin = await asAdmin();
     expect((await act('setPaused', true, admin)).body.league.paused).toBe(true);

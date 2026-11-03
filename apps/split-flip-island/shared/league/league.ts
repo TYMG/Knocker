@@ -269,6 +269,32 @@ export function challengeChampions(s: SampleState): ChallengeRecord[] {
 /** The league's official season scoring: Option 2 unless an admin picks Option 1 on League setup. */
 export const scoringOf = (s: Pick<SampleState, 'scoring'>): SeasonOption => (s.scoring === 'option1' ? 'option1' : 'option2');
 
+// ---- Machine guides ----
+
+const VIDEO_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'];
+/**
+ * A guide link an admin pasted: a full https address up to 500 characters. A video must be on
+ * YouTube. Returns '' for an empty box and undefined for an address that won't do.
+ */
+export function cleanGuideUrl(raw: string, kind: 'rules' | 'video'): string | undefined {
+  const text = raw.trim();
+  if (!text) return '';
+  if (text.length > 500) return undefined;
+  let url: URL;
+  try { url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`); } catch { return undefined; }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
+  url.protocol = 'https:';
+  if (!url.hostname.includes('.')) return undefined;
+  if (kind === 'video' && !VIDEO_HOSTS.includes(url.hostname.toLowerCase())) return undefined;
+  return url.toString();
+}
+
+/** Where the "Find it" buttons search. */
+export const guideSearch = (name: string, kind: 'rules' | 'video') =>
+  kind === 'rules'
+    ? `https://www.google.com/search?q=${encodeURIComponent(`${name} pinball rulesheet pintips OR tiltforums`)}`
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} pinball tutorial`)}`;
+
 // ---- Share cards ----
 
 export const DEFAULT_HASHTAG = '#SplitFlipperIsland';

@@ -607,6 +607,19 @@ Summarize every plan and wait for a yes before the matching apply.
   team in person, the team changes it in Settings. No texting for PINs.
   (`POST /api/admin/teams/{teamId}/reset-pin`, returns `{pin}` once, clears the lockout, logged.)
 
+## Next up (Matt, Nov 3: start every day by reading this list and working through it)
+
+Keep this current: tick off what's done, add what comes up.
+
+- [ ] "Report a bug" link in the app: needs the public link to the Notion bug form from Matt
+- [ ] Love Dr. image: swap the drawn heart for Matt's file once he sends it
+- [ ] Social media: Matt's answers on the Notion "Social Media Ideas" page (accounts, hashtag,
+      which moments), then likely Share cards first
+- [ ] Matt: run the rehearsal kit once ahead of Dec 14 (league.sh demo, loadtest.sh, clear)
+- [ ] Matt: texting approval, then the live reminder test and the $30 spend limit
+- [ ] Matt: Account Lockdown Checklist; confirm the alarm and budget emails
+- [ ] Dec: full rehearsal on real phones, the Dec 14 demo, the fix list after it
+
 ## Open decisions (ask before assuming)
 
 None right now (Nov 2). Add new ones here as they come up.

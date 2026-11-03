@@ -627,6 +627,8 @@ Keep this current: tick off what's done, add what comes up.
         admin on Locations and machines, with "Find it" buttons that open a search. Data, not code
   - [ ] Report a machine problem: admins get a push and see it on Admin home (take it out or clear
         it); the machine page shows "Reported: <problem>" to everyone
+  - [ ] Games played: the team page shows games so far and games on each machine (with the
+        team's average and best there); the league Machines table shows games per machine
   - [ ] Head-to-head: challenges only. Each team page lists its record against every team it has
         played a challenge with (won, lost, tied, net points)
   - [ ] Rivalries: 2+ challenges between two teams in a season makes them rivals (any number)
@@ -642,8 +644,8 @@ Keep this current: tick off what's done, add what comes up.
         explosion and the leader remains (again if the lead changes). At close, a "victorious" card
   - [ ] Later: post to @POCPBC automatically (Matt checks it's a Business or Creator account)
   Badges (Matt, Nov 3). With points: Challenge Champion 10 (exists as a bonus), High Score Champion
-  5 (most season highs at season end, on top of 10 per high), Social Media Master 5 (on hold with
-  Social Champion). No points: Won week N, <machine> season high, The Grinders, Most games week N
+  5 (most season highs at season end, on top of 10 per high), The Grinders 5 (most games this
+  season, already a badge, now worth 5), Social Media Master 5 (on hold with Social Champion). No points: Won week N, <machine> season high, The Grinders, Most games week N
   (all exist); Grinder Stars per machine (5, 10, 20 games on one machine); Owned It (best on a
   machine 3 different nights); Personal Best; Photo Finish (1st by under 1%); Hat Trick (won 3
   nights); Hot Streak (top 3 three nights running); Comeback (up 3+ places in a night); Full House
@@ -654,7 +656,7 @@ Keep this current: tick off what's done, add what comes up.
   night, 3+); Iron Couple (10+ games a night); Wizard Mode (a score on every machine in play that
   night); Dethroned (took a season high from another team); Lockdown (held a season high 4 weeks);
   Late Steal (took 1st in the last 15 minutes); Revenge; Called It (won a challenge you sent);
-  Underdog (beat a team above you); Marathon (50 games a season); Veteran (2+ seasons); Champion's
+  Underdog (beat a team above you); Marathon tiers (25, 50, 100, 200 games in a season); Veteran (2+ seasons); Champion's
   Ring (won a past season); Doctor's Orders (beat your best on the machine the Love Dr. named).
   Dropped by Matt: Every machine, Always ready.
 - [ ] Matt: run the rehearsal kit once ahead of Dec 14 (league.sh demo, loadtest.sh, clear)

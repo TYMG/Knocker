@@ -76,6 +76,14 @@ server. Set it up and look after it from the app (**Admin → League setup**) or
 ./scripts/demo-password.sh --check    # test a password against the live site
 ```
 
+**Rehearsal (before the Dec 14 demo):** on a league night date, before the night opens:
+
+```bash
+./scripts/league.sh demo        # 12 test teams, approved, sharing a PIN you type
+./scripts/loadtest.sh           # 24 phones play the night for 20 minutes, then a speed and error report
+./scripts/league.sh clear       # afterwards: wipe the demo
+```
+
 The app is a private demo. Until a visitor enters the demo password they get only the password
 page: no app, no API, no photos. New sign-ups wait for an admin's approval and are deleted if
 nobody approves them within 24 hours. Admins are created only from this computer, never online.

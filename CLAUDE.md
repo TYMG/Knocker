@@ -290,6 +290,13 @@ The server runs the **same rules code** as the sample league, so the two can nev
   `POST /api/me/photo` keeps it under a new key each time (`teams/<id>-<uuid>.jpg`, because
   CloudFront caches photos) and deletes the old one; rule `setTeamPhoto` (server-only). It
   shows at once; admins can still take it down.
+- **Rehearsal kit** (Nov 3): `./scripts/league.sh demo [--teams 12]` adds approved "Test Team NN"
+  teams sharing one PIN (hidden prompt), playing from the current week. `./scripts/loadtest.sh
+  [--site --teams --minutes --admin]` (`api/scripts/loadtest.ts`) passes the demo password
+  gate, logs in the admin (both steps), opens the night if it can, checks the test teams in,
+  then 2 phones per team refresh every ~10 s while each team joins lines and posts scores with
+  real JPEG uploads; prints count, median, 95% and slowest per call, and any errors. Not run
+  from here: Matt runs it on a league night date against the demo league, then `clear`.
 - **Per-address limits fit a full bar** (Matt, Nov 3): every phone on the bar's wifi shares one
   address, so per-address limits are login 150/15 min, signUp 40/h, photoUpload 60/h,
   addressActions 1500/min, phoneCodes 40/h. Per-account and per-team limits stay tight.

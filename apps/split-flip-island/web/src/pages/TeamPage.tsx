@@ -22,6 +22,8 @@ import Section from '../ui/Section';
 import Tag from '../ui/Tag';
 import TeamAvatar from '../ui/TeamAvatar';
 import TeamRecord from '../ui/TeamRecord';
+import BadgeList from '../ui/BadgeList';
+import { teamBadges } from '../../../shared/league/badges';
 import { DrCouple } from './DrParts';
 import { smallLabel } from './lineWords';
 import { useTopOfPage } from './useTopOfPage';
@@ -150,18 +152,7 @@ export default function TeamPage() {
         <HeadToHeadSection teamId={team.teamId} />
 
         <Section title="Badges">
-          {stats.badges.length === 0 ? (
-            <EmptyNote>No badges yet.</EmptyNote>
-          ) : (
-            <Box component="ul" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, m: 0, p: 0, listStyle: 'none' }}>
-              {stats.badges.map((badge) => (
-                // A long badge wraps inside its tag instead of pushing the page sideways.
-                <Box component="li" key={badge} sx={{ maxWidth: '100%', '& > span': { whiteSpace: 'normal' } }}>
-                  <Tag tone="good">{badge}</Tag>
-                </Box>
-              ))}
-            </Box>
-          )}
+          <BadgeList badges={teamBadges(league, team.teamId)} />
         </Section>
 
         <Section title="Best score on each machine">

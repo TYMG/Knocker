@@ -266,6 +266,53 @@ export function challengeChampions(s: SampleState): ChallengeRecord[] {
   return race.filter((r) => r.wins === top.wins && r.pointsWon === top.pointsWon);
 }
 
+// ---- Season-end bonus stars (Matt, Nov 3) ----
+
+/** Most season highs held when the season ends. On top of the 10 points per season high. */
+export const HIGH_SCORE_CHAMPION_BONUS = 5;
+/** Most games played this season. */
+export const GRINDERS_BONUS = 5;
+/** Most @POCPBC Collab posts counted this season. */
+export const SOCIAL_MEDIA_MASTER_BONUS = 5;
+
+export interface BonusRaceRow { team: STeam; count: number }
+
+/** Teams by a count, most first, only teams that can still win season prizes and have at least one. */
+function race(s: SampleState, count: (teamId: string) => number): BonusRaceRow[] {
+  return s.teams
+    .filter(inTheRunning)
+    .map((t) => ({ team: t, count: count(t.teamId) }))
+    .filter((r) => r.count > 0)
+    .sort((a, b) => b.count - a.count || a.team.teamName.localeCompare(b.team.teamName));
+}
+/** The leaders of a race: everyone level at the top shares it. */
+export const raceLeaders = (rows: BonusRaceRow[]) => rows.filter((r) => r.count === rows[0]?.count);
+
+export function highScoreRace(s: SampleState): BonusRaceRow[] {
+  const held = new Map<string, number>();
+  for (const m of s.machines) {
+    const top = seasonHigh(s, m.machineId);
+    if (top) held.set(top.teamId, (held.get(top.teamId) ?? 0) + 1);
+  }
+  return race(s, (id) => held.get(id) ?? 0);
+}
+export function gamesRace(s: SampleState): BonusRaceRow[] {
+  const games = new Map<string, number>();
+  for (const x of s.scores) if (x.status === 'active') games.set(x.teamId, (games.get(x.teamId) ?? 0) + 1);
+  return race(s, (id) => games.get(id) ?? 0);
+}
+export function socialRace(s: SampleState): BonusRaceRow[] {
+  const posts = new Map<string, number>();
+  for (const p of s.socialPosts ?? []) if (p.status === 'counted') posts.set(p.teamId, (posts.get(p.teamId) ?? 0) + 1);
+  return race(s, (id) => posts.get(id) ?? 0);
+}
+
+/** An Instagram post or reel address, cleaned; undefined if it isn't one. */
+export function cleanInstagramUrl(raw: string): string | undefined {
+  const m = raw.trim().match(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/(?:[A-Za-z0-9._]+\/)?(p|reel|reels)\/([A-Za-z0-9_-]{5,40})\/?(?:[?#].*)?$/i);
+  return m ? `https://www.instagram.com/${m[1]!.toLowerCase() === 'p' ? 'p' : 'reel'}/${m[2]}/` : undefined;
+}
+
 /** The league's official season scoring: Option 2 unless an admin picks Option 1 on League setup. */
 export const scoringOf = (s: Pick<SampleState, 'scoring'>): SeasonOption => (s.scoring === 'option1' ? 'option1' : 'option2');
 
@@ -357,6 +404,9 @@ export function season(s: SampleState): Season {
   for (const night of penalties) for (const [teamId, points] of night) penaltyTotals.set(teamId, (penaltyTotals.get(teamId) ?? 0) + points);
   const bonuses = seasonOver(s) ? seasonHighBonuses(s) : [];
   const champions = seasonOver(s) ? challengeChampions(s) : [];
+  const stars: [BonusRaceRow[], number][] = seasonOver(s)
+    ? [[raceLeaders(highScoreRace(s)), HIGH_SCORE_CHAMPION_BONUS], [raceLeaders(gamesRace(s)), GRINDERS_BONUS], [raceLeaders(socialRace(s)), SOCIAL_MEDIA_MASTER_BONUS]]
+    : [];
   const build = (pick: (r: WeekResult) => Map<string, number>, tiebreak: boolean) => {
     // A team's season total is what it earned playing, plus or minus what it won or lost in
     // challenges. A challenge is paid from the points a team has at that moment, so `have`
@@ -384,6 +434,8 @@ export function season(s: SampleState): Season {
     if (last) for (const b of bonuses) last.set(b.team.teamId, (last.get(b.team.teamId) ?? 0) + SEASON_HIGH_BONUS);
     // So does the Challenge Champion bonus.
     if (last) for (const c of champions) last.set(c.team.teamId, (last.get(c.team.teamId) ?? 0) + CHALLENGE_CHAMPION_BONUS);
+    // And the other bonus stars (Matt, Nov 3): most season highs, most games, most @POCPBC posts.
+    if (last) for (const [rows, bonus] of stars) for (const r of rows) last.set(r.team.teamId, (last.get(r.team.teamId) ?? 0) + bonus);
     const ranks = runningRanks(nightly, teamIds, tiebreak ? machineNightly : undefined);
     const totals = new Map<string, number>();
     for (const night of nightly) for (const [teamId, points] of night) totals.set(teamId, (totals.get(teamId) ?? 0) + points);

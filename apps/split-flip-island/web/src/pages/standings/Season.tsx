@@ -14,6 +14,7 @@ import { nightStatus, scoringOf, season, type SeasonOption } from '../../sample/
 import Section from '../../ui/Section';
 import ChallengeChampionRace from '../../ui/ChallengeChampionRace';
 import SeasonHighBonusList from '../../ui/SeasonHighBonusList';
+import BonusStars from '../../ui/BonusStars';
 import StandingsTable from '../../ui/StandingsTable';
 import { DrStandingsNote } from '../DrParts';
 import Switcher from './Switcher';
@@ -97,6 +98,8 @@ export default function Season() {
           Season totals include points won and lost in challenges, and 50 points off for every 3rd forfeited turn.
         </Typography>
       </Section>
+
+      <BonusStars myTeamId={myTeamId} />
 
       <ChallengeChampionRace myTeamId={myTeamId} />
 

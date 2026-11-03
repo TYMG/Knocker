@@ -8,7 +8,7 @@
 // Who is acting comes from the league itself: myTeamId (the team), adminName, role and now.
 // The server sets those for each request before applying an action.
 
-import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf, cleanHandle, cleanHashtag, socialOf, cleanGuideUrl } from './league.js';
+import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf, cleanHandle, cleanHashtag, socialOf, cleanGuideUrl, cleanInstagramUrl } from './league.js';
 import { teamPhoto } from './art.js';
 import { addMinutes as plusMinutes, at, clockLabel, easternDate, longDate, ordinal } from './time.js';
 import type { SampleState, SFinal, SScore, SWaitlistEntry, MachineProblem } from './types.js';
@@ -890,6 +890,32 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         if (s.machines.some((m) => !m.removed && m.name.toLowerCase() === name.toLowerCase())) return;
         s.machines.push({ machineId: slug(name, s.machines.map((m) => m.machineId)), name, locationId: a.payload.locationId, removed: false });
         addLog(s, 'admin', `Admin added ${name} to the machines`);
+      },
+      /**
+       * A team sends in its Instagram Collab post with @POCPBC. One a league night, so the count
+       * can't be run up in a sitting. An admin counts it once @POCPBC has accepted the Collab.
+       */
+      submitSocialPost(s: SampleState, a: PayloadAction<string>) {
+        const t = s.teams.find((x) => x.teamId === s.myTeamId && x.status === 'approved');
+        if (!t) return;
+        if (typeof a.payload !== 'string') throw new TypeError('Send the post address.');
+        const url = cleanInstagramUrl(a.payload);
+        if (!url) throw new RangeError('That is not an Instagram post address.');
+        const posts = s.socialPosts ?? [];
+        if (posts.some((p) => p.url === url)) return;
+        const week = currentWeek(s).week;
+        if (posts.some((p) => p.teamId === t.teamId && p.week === week && p.status !== 'turned-down')) return;
+        s.socialPosts = [...posts, { id: nextId(s, 'post'), teamId: t.teamId, url, week, at: s.now, status: 'waiting' }];
+        addLog(s, 'league', `${t.teamName} sent in an Instagram post for Social Media Master`);
+      },
+      /** Admin: count a post (it's a Collab with @POCPBC) or turn it down. */
+      judgeSocialPost(s: SampleState, a: PayloadAction<{ id: string; count: boolean; reason?: string }>) {
+        const p = (s.socialPosts ?? []).find((x) => x.id === a.payload?.id);
+        if (!p || p.status !== 'waiting') return;
+        const reason = typeof a.payload.reason === 'string' ? a.payload.reason.trim().slice(0, REASON_MAX) : '';
+        p.status = a.payload.count ? 'counted' : 'turned-down';
+        const name = s.teams.find((x) => x.teamId === p.teamId)?.teamName ?? 'A team';
+        addLog(s, 'admin', a.payload.count ? `Admin counted ${name}'s Instagram post` : `Admin turned down ${name}'s Instagram post`, reason || undefined);
       },
       /** A team reports a problem with a machine. One open report per team per machine. */
       reportMachine(s: SampleState, a: PayloadAction<{ machineId: string; problem: MachineProblem; note?: string }>) {

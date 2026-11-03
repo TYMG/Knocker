@@ -137,6 +137,11 @@ export function newsFor(before: League, after: League): News[] {
       news.push({ to: 'all-admins', title: `Problem with ${m.name}`, body: `${teamName(after, r.teamId)}: ${r.problem.toLowerCase()}${r.note ? `. "${r.note}"` : ''}`, url: '/admin', tag: `report-${m.machineId}` });
     }
   }
+  // An Instagram post sent in for Social Media Master, to every admin.
+  const oldPosts = new Set((before.socialPosts ?? []).map((p) => p.id));
+  for (const p of after.socialPosts ?? []) {
+    if (!oldPosts.has(p.id)) news.push({ to: 'all-admins', title: 'An Instagram post to count', body: `${teamName(after, p.teamId)} sent in a post for Social Media Master.`, url: '/admin', tag: `post-${p.id}` });
+  }
   // Checked in by the admin.
   for (const teamId of Object.keys(after.checkIns)) {
     if (!before.checkIns[teamId]) news.push({ to: [`team:${teamId}`], title: "You're checked in", body: 'Join a line and play. Good luck tonight!', url: '/', tag: 'check-in' });

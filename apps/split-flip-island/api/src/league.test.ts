@@ -410,6 +410,18 @@ describe('league setup, pause and start over', () => {
     expect(cleared.body.league.machines.find((x: { machineId: string }) => x.machineId === machineId).reports).toBeUndefined();
   });
 
+  it('a team sends in an Instagram post once a night and an admin counts it', async () => {
+    const admin = await asAdmin();
+    expect((await act('submitSocialPost', 'https://example.com/p/abc', asTeam('aaaa1111'))).status).toBe(400);
+    const out = await act('submitSocialPost', 'instagram.com/p/AbC_123-x/?igsh=xyz', asTeam('aaaa1111'));
+    expect(out.status).toBe(200);
+    const post = out.body.league.socialPosts[0];
+    expect(post).toMatchObject({ url: 'https://www.instagram.com/p/AbC_123-x/', status: 'waiting' });
+    expect((await act('submitSocialPost', 'https://www.instagram.com/reel/Zzzzz9/', asTeam('aaaa1111'))).status).toBe(409); // one a night
+    expect((await act('judgeSocialPost', { id: post.id, count: true }, asTeam('aaaa1111'))).status).toBe(403);
+    expect((await act('judgeSocialPost', { id: post.id, count: true }, admin)).body.league.socialPosts[0].status).toBe('counted');
+  });
+
   it('pausing stops the night opening by itself and new sign-ups, and resuming brings them back', async () => {
     const admin = await asAdmin();
     expect((await act('setPaused', true, admin)).body.league.paused).toBe(true);

@@ -41,3 +41,20 @@ describe('head-to-head', () => {
     expect(rivalries(s)).toEqual([{ a: 'a', b: 'b', played: 3 }]);
   });
 });
+
+describe('bonus stars', () => {
+  it('pays 5 each for most season highs, most games and most posts when the season ends, ties included', async () => {
+    const { season, gamesRace, raceLeaders } = await import('../../shared/league/league.js');
+    const { buildSeed } = await import('../../web/src/sample/seed.js');
+    const s = buildSeed();
+    const before = Object.fromEntries(season(s).option2.map((r) => [r.team.teamId, r.points]));
+    // End the season: every league night final.
+    const over = { ...s, weeks: s.weeks.map((w) => (w.week <= 8 ? { ...w, state: 'final' as const } : w)),
+      socialPosts: [{ id: 'p1', teamId: 'flip-city', url: 'https://www.instagram.com/p/aaaaa/', week: 1, at: '', status: 'counted' as const }] };
+    const after = Object.fromEntries(season(over).option2.map((r) => [r.team.teamId, r.points]));
+    const grinders = raceLeaders(gamesRace(over)).map((r) => r.team.teamId);
+    expect(grinders.length).toBeGreaterThan(0);
+    // Flip City gets Social Media Master's 5 on top of whatever else changed.
+    expect(after['flip-city']! - before['flip-city']!).toBeGreaterThanOrEqual(5);
+  });
+});

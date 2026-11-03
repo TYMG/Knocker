@@ -8,6 +8,8 @@
 //   - league night open: everything;
 //   - league night closed: how the week ended, with the line and submit parts hidden.
 
+import BadgeList from '../ui/BadgeList';
+import { teamBadges } from '../../../shared/league/badges';
 import { AskFromSubList } from '../ui/SubList';
 import TeamRecord from '../ui/TeamRecord';
 import { ConfirmPhonesNudge } from '../ui/ConfirmPhone';
@@ -126,6 +128,7 @@ function SeasonTile({ label, value, under }: { label: string; value: string; und
 function SeasonTab({ team }: { team: STeam }) {
   const league = useLeague();
   const stats = teamSeason(league, team.teamId);
+  const badges = teamBadges(league, team.teamId);
   return (
     <Stack spacing={3}>
       <DrWrapped teamId={team.teamId} />
@@ -136,15 +139,7 @@ function SeasonTab({ team }: { team: STeam }) {
           <SeasonTile label="Best night" value={stats.bestNight ? ordinal(stats.bestNight.rank) : 'None'} under={stats.bestNight ? `week ${stats.bestNight.week}` : 'yet'} />
           <SeasonTile label="Machine wins" value={String(stats.machineWins)} />
         </Box>
-        {stats.badges.length > 0 && (
-          <Box component="ul" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, m: 0, mt: 1.5, p: 0, listStyle: 'none' }}>
-            {stats.badges.map((badge) => (
-              <Box component="li" key={badge} sx={{ maxWidth: '100%', '& > span': { whiteSpace: 'normal' } }}>
-                <Tag tone="good">{badge}</Tag>
-              </Box>
-            ))}
-          </Box>
-        )}
+        {badges.length > 0 && <Box sx={{ mt: 1.5 }}><BadgeList badges={badges} compact /></Box>}
         <Button component={RouterLink} to={`/teams/${team.teamId}`} sx={{ mt: 1, minHeight: 44 }}>
           Your full team page
         </Button>

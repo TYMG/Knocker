@@ -28,6 +28,7 @@ import { adminSummary, approvedTeams, machinesAt, nightStatus } from '../../samp
 import { clock, longDate } from '../../sample/time';
 import ActionCard from '../../ui/ActionCard';
 import MachineProblems from './MachineProblems';
+import SocialPosts from './SocialPosts';
 import Page from '../../ui/Page';
 import Section from '../../ui/Section';
 import Tag from '../../ui/Tag';
@@ -122,6 +123,7 @@ export default function AdminHome() {
         </Card>
 
         <MachineProblems />
+        <SocialPosts />
 
         <Section title="Tonight">
           <Buttons>

@@ -203,6 +203,17 @@ export interface SChallenge {
   winnerTeamId?: string;
 }
 
+export interface SSocialPost {
+  id: string;
+  teamId: string;
+  /** The post's Instagram address. */
+  url: string;
+  week: number;
+  at: string;
+  /** Waiting for an admin, counted, or turned down (not a Collab with the league, a repeat...). */
+  status: 'waiting' | 'counted' | 'turned-down';
+}
+
 export interface SLogEntry {
   id: string;
   at: string;
@@ -358,6 +369,11 @@ export interface SampleState {
   checkInRequests?: Record<string, string>;
   message: SMessage | null;
   challenges: SChallenge[];
+  /**
+   * Instagram Collab posts with @POCPBC, counted by an admin (Matt, Nov 3). The team with the
+   * most counted posts at season end is Social Media Master.
+   */
+  socialPosts?: SSocialPost[];
   log: SLogEntry[];
   feed: SFeedItem[];
   waitlist: SWaitlistEntry[];

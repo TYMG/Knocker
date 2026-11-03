@@ -2,7 +2,7 @@
 // tiebreak under Option 2, and 50 points off at every 3rd forfeited turn.
 import { describe, expect, it } from 'vitest';
 import { rankTotals, runningRanks } from '../../shared/scoring.js';
-import { DEFAULT_HASHTAG, FORFEIT_PENALTY, forfeitPenalties, scoringOf, socialOf } from '../../shared/league/league.js';
+import { DEFAULT_HANDLE, DEFAULT_HASHTAG, FORFEIT_PENALTY, forfeitPenalties, scoringOf, socialOf } from '../../shared/league/league.js';
 import type { SampleState } from '../../shared/league/types.js';
 
 describe('season scoring', () => {
@@ -12,8 +12,9 @@ describe('season scoring', () => {
     expect(scoringOf({ scoring: 'option2' })).toBe('option2');
   });
 
-  it('share cards carry the default hashtag until an admin changes it, and an empty one stays empty', () => {
-    expect(socialOf({})).toEqual({ handle: '', hashtag: DEFAULT_HASHTAG });
+  it('share cards carry @POCPBC and the default hashtag until an admin changes it, and an empty one stays empty', () => {
+    expect(socialOf({})).toEqual({ handle: '@POCPBC', hashtag: DEFAULT_HASHTAG });
+    expect(DEFAULT_HANDLE).toBe('@POCPBC');
     expect(socialOf({ social: { handle: 'lymans', hashtag: '' } })).toEqual({ handle: '@lymans', hashtag: '' });
   });
 

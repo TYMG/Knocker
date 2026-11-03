@@ -323,6 +323,7 @@ test('the champions of a past season can be shared as a Stories-sized picture', 
 test('an admin sets the account and hashtag the share cards carry, cleaned up', async ({ page }) => {
   await open(page, '/admin/league', 'Admin');
   await expect(page.getByRole('heading', { name: 'Share cards' })).toBeVisible();
+  await expect(page.getByLabel('League account')).toHaveValue('@POCPBC');
   await expect(page.getByLabel('Hashtag')).toHaveValue('#SplitFlipperIsland');
   await page.getByLabel('League account').fill('@@lymans pin!');
   await expect(page.getByText('Shows as @lymanspin')).toBeVisible();

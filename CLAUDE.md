@@ -616,7 +616,7 @@ Keep this current: tick off what's done, add what comes up.
 - [x] Share cards (Nov 3): a Share button makes a 1080 x 1920 picture and opens the phone's share
       sheet (downloads where there is none). On the season high (Machine page, holder only), a
       won challenge (Challenges, winner only) and the champions (Finals and Past seasons, anyone).
-      The account and hashtag are set on League setup (rule setSocial, default #SplitFlipperIsland).
+      The account and hashtag are set on League setup (rule setSocial, defaults @POCPBC and #SplitFlipperIsland).
       Code: web/src/ui/shareCard.ts, ui/ShareButton.tsx. Not built: weekly wins (Matt left them out)
 - [ ] Social media, next ideas on the Notion page if Matt wants them: couple selfie, Wrapped as a
       Story, a post kit for the league's account, a photo wall

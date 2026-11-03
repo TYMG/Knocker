@@ -207,7 +207,7 @@ function ShareCards() {
           Players can share a picture of a season high, a challenge they won, or the champions, straight to Instagram, TikTok or Threads. Each picture carries the league's account and hashtag. Leave either one empty to leave it off.
         </Typography>
         <Stack spacing={2} sx={{ maxWidth: 420 }}>
-          <TextField label="League account" placeholder="@splitflipperisland" value={handle} onChange={(e) => setHandle(e.target.value)}
+          <TextField label="League account" placeholder="@POCPBC" value={handle} onChange={(e) => setHandle(e.target.value)}
             helperText={handle && cleanHandle(handle) !== handle ? `Shows as ${cleanHandle(handle) || 'nothing'}` : ' '} slotProps={{ htmlInput: { maxLength: 40, autoCapitalize: 'off', autoCorrect: 'off' } }} />
           <TextField label="Hashtag" placeholder="#SplitFlipperIsland" value={hashtag} onChange={(e) => setHashtag(e.target.value)}
             helperText={hashtag && cleanHashtag(hashtag) !== hashtag ? `Shows as ${cleanHashtag(hashtag) || 'nothing'}` : ' '} slotProps={{ htmlInput: { maxLength: 50, autoCapitalize: 'off', autoCorrect: 'off' } }} />

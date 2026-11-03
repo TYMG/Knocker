@@ -272,6 +272,8 @@ export const scoringOf = (s: Pick<SampleState, 'scoring'>): SeasonOption => (s.s
 // ---- Share cards ----
 
 export const DEFAULT_HASHTAG = '#SplitFlipperIsland';
+/** The league posts from the collective's account (Matt, Nov 3). */
+export const DEFAULT_HANDLE = '@POCPBC';
 /** An account name: letters, numbers, dots and underscores, up to 30, with one @ in front. '' for none. */
 export function cleanHandle(raw: string): string {
   const name = raw.trim().replace(/^@+/, '').replace(/[^A-Za-z0-9._]/g, '').slice(0, 30);
@@ -285,7 +287,7 @@ export function cleanHashtag(raw: string): string {
 /** What a Share card prints: the league's account (may be '') and hashtag. */
 export function socialOf(s: Pick<SampleState, 'social'>): { handle: string; hashtag: string } {
   return {
-    handle: cleanHandle(s.social?.handle ?? ''),
+    handle: s.social?.handle === undefined ? DEFAULT_HANDLE : cleanHandle(s.social.handle),
     hashtag: s.social?.hashtag === undefined ? DEFAULT_HASHTAG : cleanHashtag(s.social.hashtag)
   };
 }

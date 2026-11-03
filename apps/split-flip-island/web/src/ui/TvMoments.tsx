@@ -54,7 +54,9 @@ function momentsBetween(s: SampleState, before: ReturnType<typeof snapshot>): Mo
 
 /** A demo run of all three moments on the first live challenge (sample, /tv?moments). */
 function demoMoments(s: SampleState): Moment[] {
-  const c = s.challenges.find((x) => x.status === 'live') ?? s.challenges[0];
+  // A rivalry makes the best show, so a live challenge between rivals goes first.
+  const live = s.challenges.filter((x) => x.status === 'live');
+  const c = live.find((x) => areRivals(s, x.fromTeamId, x.toTeamId)) ?? live[0] ?? s.challenges[0];
   if (!c) return [];
   const v = challengeView(s, c);
   const base = { machine: v.machine.name, stake: c.stake, rivals: areRivals(s, c.fromTeamId, c.toTeamId) };

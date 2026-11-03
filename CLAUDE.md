@@ -627,7 +627,9 @@ Keep this current: tick off what's done, add what comes up.
       pop-up and badge confetti run on the live league only (they'd get in the way of the sample's
       demo flows and tests); Veteran and Champion's Ring wait on player accounts across seasons;
       admins can now turn on phone notifications (machine problems, posts to count);
-      /tv?moments plays the three TV moments for a look. Not run yet: the new browser tests.
+      /tv?moments plays the three TV moments for a look (the sample rivalry, Tilt Me Tender vs
+      Outlane Lovers: 1-1, net zero so the table is unchanged, rubber match live tonight).
+      Not run yet: the new browser tests.
   - [x] Machine stats: average, median, high, low, games. A card on each machine page (season, with
         tonight beside it) and a sortable Machines table in Standings
   - [x] Machine guides: per machine, a rule sheet link (PinTips) and a YouTube link, pasted by an

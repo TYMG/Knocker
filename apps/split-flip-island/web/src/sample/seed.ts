@@ -215,7 +215,10 @@ export function buildSeed(seed = SEED): SampleState {
     { id: id('l'), at: at(TONIGHT, '19:32'), kind: 'league', action: "Drain Gang accepted Nudge Nudge's challenge on Pulp Fiction" },
     { id: id('l'), at: at(TONIGHT, '19:40'), kind: 'admin', action: 'Admin took Venom out for the night', reason: 'left flipper stuck' },
     { id: id('l'), at: at(TONIGHT, '19:41'), kind: 'admin', action: 'Admin posted a message to everyone' },
-    { id: id('l'), at: at(TONIGHT, '20:01'), kind: 'league', action: 'Flip City challenged Left & Right on Godzilla for 10 points' }
+    { id: id('l'), at: at(TONIGHT, '20:01'), kind: 'league', action: 'Flip City challenged Left & Right on Godzilla for 10 points' },
+    // The rivalry (below): the rubber match, accepted tonight.
+    { id: id('l'), at: at(TONIGHT, '19:50'), kind: 'league', action: 'Tilt Me Tender challenged Outlane Lovers on Godzilla for 3 points' },
+    { id: id('l'), at: at(TONIGHT, '19:52'), kind: 'league', action: "Outlane Lovers accepted Tilt Me Tender's challenge on Godzilla" }
   );
   log.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)); // newest first
 
@@ -233,7 +236,13 @@ export function buildSeed(seed = SEED): SampleState {
     { id: id('c'), week: 5, machineId: 'pulp-fiction', fromTeamId: 'nudge-nudge', toTeamId: 'drain-gang', at: at(TONIGHT, '19:30'), stake: 5, status: 'live' },
     // Small stakes between teams that are not neck and neck, so the season table keeps its story.
     settled(4, 'south-park', 'flip-city', 'slam-tilt', 2),
-    settled(3, 'venom', 'extra-ballers', 'bumper-crop', 3)
+    settled(3, 'venom', 'extra-ballers', 'bumper-crop', 3),
+    // A rivalry to show off (Matt, Nov 3): Tilt Me Tender and Outlane Lovers keep challenging each
+    // other. Tilt Me Tender took week 2, Outlane Lovers got revenge in week 4 (the same 2 points
+    // each way, so the season table is unchanged), and tonight is the rubber match.
+    settled(2, 'godzilla', 'tilt-me-tender', 'outlane-lovers', 2),
+    settled(4, 'pulp-fiction', 'outlane-lovers', 'tilt-me-tender', 2),
+    { id: id('c'), week: 5, machineId: 'godzilla', fromTeamId: 'tilt-me-tender', toTeamId: 'outlane-lovers', at: at(TONIGHT, '19:50'), stake: 3, status: 'live' }
   ];
 
   const feed: SFeedItem[] = [

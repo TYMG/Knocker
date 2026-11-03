@@ -3,7 +3,8 @@
 //   GET  /api/push/key            the league's public key, which a phone subscribes with
 //   POST /api/push/subscribe      {endpoint, keys: {p256dh, auth}}: this phone wants notifications
 //   POST /api/push/unsubscribe    {endpoint}: it doesn't any more
-// A phone subscribes as whoever it's logged in as: a team or a solo player. Each one's phones are
+// A phone subscribes as whoever it's logged in as: a team or a solo player, and its admin account
+// if an admin is logged in on it too (admin:<name>, for machine problem reports). Each one's phones are
 // one item, PUSH#<league> / team:<id> or solo:<id>, up to 6 phones. A solo player's phones move to
 // their team when they pair up.
 //
@@ -15,7 +16,8 @@
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { limit } from './limits.js';
 import { GetCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
-import { readSoloToken, readToken } from './auth.js';
+import { readAdminToken, readSoloToken, readToken } from './auth.js';
+import { requireAdmin } from './admin.js';
 import { requireTeamSession } from './session.js';
 import { ddb, leagueId, queryAll, table } from './db.js';
 import type { League } from './leagueStore.js';
@@ -23,19 +25,27 @@ import { HttpError, nowIso, parseBody, text } from './util.js';
 import { isPushEndpoint, pushOn, sendPush, vapidPublicKey, type PushSub } from './webpush.js';
 
 const MAX_PHONES = 6;
-type Owner = `team:${string}` | `solo:${string}`;
+type Owner = `team:${string}` | `solo:${string}` | `admin:${string}`;
 const pk = () => `PUSH#${leagueId()}`;
 const key = (owner: Owner) => ({ PK: pk(), SK: owner });
 interface PushItem { subs: (PushSub & { at: string })[] }
 
-export interface News { to: Owner[] | 'all-teams'; title: string; body: string; url: string; tag?: string }
+export interface News { to: Owner[] | 'all-teams' | 'all-admins'; title: string; body: string; url: string; tag?: string }
 
-async function who(event: APIGatewayProxyEventV2): Promise<Owner> {
-  const team = readToken(event);
-  if (team) return `team:${(await requireTeamSession(event)).teamId}`;
-  const solo = readSoloToken(event);
-  if (solo) return `solo:${solo.soloId}`;
-  throw new HttpError(401, 'Log in first, then turn on notifications.');
+/**
+ * Who this phone belongs to: its team or solo player, and its admin account if an admin is logged
+ * in on it too (admins hear about machine problems). An admin on a team gets both.
+ */
+async function who(event: APIGatewayProxyEventV2): Promise<Owner[]> {
+  const owners: Owner[] = [];
+  if (readToken(event)) owners.push(`team:${(await requireTeamSession(event)).teamId}`);
+  else {
+    const solo = readSoloToken(event);
+    if (solo) owners.push(`solo:${solo.soloId}`);
+  }
+  if (readAdminToken(event)) owners.push(`admin:${(await requireAdmin(event)).name}`);
+  if (owners.length === 0) throw new HttpError(401, 'Log in first, then turn on notifications.');
+  return owners;
 }
 
 export async function pushKey(): Promise<{ publicKey: string }> {
@@ -50,8 +60,8 @@ const write = async (owner: Owner, subs: PushItem['subs']) => {
 };
 
 export async function subscribe(event: APIGatewayProxyEventV2): Promise<{ ok: true }> {
-  const owner = await who(event);
-  await limit('pushSubscribe', owner);
+  const owners = await who(event);
+  await limit('pushSubscribe', owners[0]!);
   const body = parseBody<{ endpoint?: string; keys?: { p256dh?: string; auth?: string } }>(event);
   const endpoint = text(body.endpoint);
   const p256dh = text(body.keys?.p256dh);
@@ -59,16 +69,19 @@ export async function subscribe(event: APIGatewayProxyEventV2): Promise<{ ok: tr
   if (!isPushEndpoint(endpoint)) throw new HttpError(400, "That phone's notification address isn't one we can send to.");
   if (Buffer.from(p256dh, 'base64url').length !== 65 || Buffer.from(auth, 'base64url').length !== 16) throw new HttpError(400, 'That subscription is missing its keys.');
   // A phone belongs to one owner at a time: take it off anyone else first (a phone that logged out and back in as another team).
-  const subs = (await read(owner)).filter((s) => s.endpoint !== endpoint);
-  await write(owner, [...subs, { endpoint, p256dh, auth, at: nowIso() }].slice(-MAX_PHONES));
+  for (const owner of owners) {
+    const subs = (await read(owner)).filter((s) => s.endpoint !== endpoint);
+    await write(owner, [...subs, { endpoint, p256dh, auth, at: nowIso() }].slice(-MAX_PHONES));
+  }
   return { ok: true };
 }
 
 export async function unsubscribe(event: APIGatewayProxyEventV2): Promise<{ ok: true }> {
-  const owner = await who(event);
   const endpoint = text(parseBody<{ endpoint?: string }>(event).endpoint);
-  const subs = await read(owner);
-  if (subs.some((s) => s.endpoint === endpoint)) await write(owner, subs.filter((s) => s.endpoint !== endpoint));
+  for (const owner of await who(event)) {
+    const subs = await read(owner);
+    if (subs.some((s) => s.endpoint === endpoint)) await write(owner, subs.filter((s) => s.endpoint !== endpoint));
+  }
   return { ok: true };
 }
 
@@ -115,6 +128,14 @@ export function newsFor(before: League, after: League): News[] {
   for (const c of after.challenges) {
     if (oldChallenges.has(c.id)) continue;
     news.push({ to: [`team:${c.toTeamId}`], title: `${teamName(after, c.fromTeamId)} challenged you`, body: `On ${machineName(after, c.machineId)}, for ${c.stake} ${c.stake === 1 ? 'point' : 'points'}. Answer in the app.`, url: '/challenges' });
+  }
+  // A machine problem, to every admin.
+  for (const m of after.machines) {
+    const was = new Set((before.machines.find((x) => x.machineId === m.machineId)?.reports ?? []).map((r) => r.id));
+    for (const r of m.reports ?? []) {
+      if (was.has(r.id)) continue;
+      news.push({ to: 'all-admins', title: `Problem with ${m.name}`, body: `${teamName(after, r.teamId)}: ${r.problem.toLowerCase()}${r.note ? `. "${r.note}"` : ''}`, url: '/admin', tag: `report-${m.machineId}` });
+    }
   }
   // Checked in by the admin.
   for (const teamId of Object.keys(after.checkIns)) {
@@ -180,10 +201,10 @@ export async function deliver(before: League, after: League): Promise<void> {
     const sends: Promise<void>[] = [];
     for (const n of news) {
       let targets: { owner: Owner; subs: PushItem['subs'] }[];
-      if (n.to === 'all-teams') {
+      if (n.to === 'all-teams' || n.to === 'all-admins') {
         everyone ??= (await queryAll<{ SK: string; subs: PushItem['subs'] }>({ KeyConditionExpression: 'PK = :pk', ExpressionAttributeValues: { ':pk': pk() } }))
           .map((i) => ({ owner: i.SK as Owner, subs: i.subs }));
-        targets = everyone.filter((t) => approved.has(t.owner));
+        targets = n.to === 'all-teams' ? everyone.filter((t) => approved.has(t.owner)) : everyone.filter((t) => t.owner.startsWith('admin:'));
       } else {
         targets = await Promise.all(n.to.map(async (owner) => ({ owner, subs: await read(owner) })));
       }

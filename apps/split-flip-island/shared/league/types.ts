@@ -52,6 +52,21 @@ export interface SMachine {
    * pasted by an admin on Locations and machines.
    */
   guide?: { rules?: string; video?: string };
+  /** Open problem reports from players (Matt, Nov 3). Cleared by an admin. */
+  reports?: SMachineReport[];
+}
+
+/** The problems a player can pick when reporting a machine. */
+export const MACHINE_PROBLEMS = ['Stuck ball', 'Flipper weak or dead', 'Tilt too touchy', 'Display or scoring wrong', 'Something else'] as const;
+export type MachineProblem = (typeof MACHINE_PROBLEMS)[number];
+
+export interface SMachineReport {
+  id: string;
+  teamId: string;
+  problem: MachineProblem;
+  /** A few words from the player, optional. */
+  note?: string;
+  at: string;
 }
 
 /** week 1 to 8 are league nights; week 9 is finals night. */

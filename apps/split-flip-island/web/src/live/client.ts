@@ -41,6 +41,9 @@ async function call<T>(path: string, body?: unknown, code?: string): Promise<T> 
   if (tokens.admin()) headers['x-admin-token'] = tokens.admin();
   else if (tokens.team()) headers['x-team-token'] = tokens.team();
   else if (tokens.solo()) headers['x-solo-token'] = tokens.solo();
+  // Phone notifications are the exception: an admin on a team wants both the team's alerts and
+  // the admins' (machine problems), so the phone signs up as both.
+  if (path.startsWith('push/') && tokens.admin() && tokens.team()) headers['x-team-token'] = tokens.team();
   if (code) headers['x-admin-code'] = code;
   const res = await fetch(`/api/${path}`, { method: body === undefined ? 'GET' : 'POST', headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));

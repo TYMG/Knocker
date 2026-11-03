@@ -48,7 +48,8 @@ export default function Settings() {
         {(me.isTeam || me.isAdmin || !!league.mySoloId) && (
           <Section title="Alerts">
             <Stack spacing={1.5}>
-              {me.isTeam && <PushToggle what="Your turn on a machine, a challenge, being checked in, the night opening and messages from the league." />}
+              {me.isTeam && <PushToggle what={`Your turn on a machine, a challenge, being checked in, the night opening and messages from the league${me.isAdmin ? ', and machine problems players report' : ''}.`} />}
+              {me.isAdmin && !me.isTeam && <PushToggle what="Machine problems players report." />}
               {!!league.mySoloId && !me.isTeam && <PushToggle what="A match, a request to pair up, and when you're a team." />}
               {me.isTeam && <TextsSetting team={me.team} />}
               {me.isTeam && <DrPopupsSetting />}

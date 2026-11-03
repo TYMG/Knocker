@@ -11,7 +11,8 @@
 import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf, cleanHandle, cleanHashtag, socialOf, cleanGuideUrl } from './league.js';
 import { teamPhoto } from './art.js';
 import { addMinutes as plusMinutes, at, clockLabel, easternDate, longDate, ordinal } from './time.js';
-import type { SampleState, SFinal, SScore, SWaitlistEntry } from './types.js';
+import type { SampleState, SFinal, SScore, SWaitlistEntry, MachineProblem } from './types.js';
+import { MACHINE_PROBLEMS } from './types.js';
 import { fits, readTraits, readWants } from './match.js';
 
 /** An action's payload (the same shape Redux uses). */
@@ -889,6 +890,24 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         if (s.machines.some((m) => !m.removed && m.name.toLowerCase() === name.toLowerCase())) return;
         s.machines.push({ machineId: slug(name, s.machines.map((m) => m.machineId)), name, locationId: a.payload.locationId, removed: false });
         addLog(s, 'admin', `Admin added ${name} to the machines`);
+      },
+      /** A team reports a problem with a machine. One open report per team per machine. */
+      reportMachine(s: SampleState, a: PayloadAction<{ machineId: string; problem: MachineProblem; note?: string }>) {
+        const m = s.machines.find((x) => x.machineId === a.payload?.machineId);
+        const t = s.teams.find((x) => x.teamId === s.myTeamId && x.status === 'approved');
+        if (!m || m.removed || !t) return;
+        if (!(MACHINE_PROBLEMS as readonly string[]).includes(a.payload.problem)) throw new TypeError('Pick one of the problems.');
+        const note = typeof a.payload.note === 'string' ? a.payload.note.trim().replace(/\s+/g, ' ').slice(0, 120) : '';
+        if ((m.reports ?? []).some((r) => r.teamId === t.teamId)) return;
+        m.reports = [...(m.reports ?? []), { id: nextId(s, 'report'), teamId: t.teamId, problem: a.payload.problem, ...(note ? { note } : {}), at: s.now }];
+        addLog(s, 'league', `${t.teamName} reported a problem with ${m.name}: ${a.payload.problem.toLowerCase()}`, note || undefined);
+      },
+      /** Admin: the problem is fixed (or wasn't one). Clears every open report on the machine. */
+      clearMachineReports(s: SampleState, a: PayloadAction<string>) {
+        const m = s.machines.find((x) => x.machineId === a.payload);
+        if (!m?.reports?.length) return;
+        delete m.reports;
+        addLog(s, 'admin', `Admin cleared the problem reports on ${m.name}`);
       },
       /** A machine's rule sheet and YouTube tutorial. An empty box clears that link. */
       setMachineGuide(s: SampleState, a: PayloadAction<{ machineId: string; rules: string; video: string }>) {

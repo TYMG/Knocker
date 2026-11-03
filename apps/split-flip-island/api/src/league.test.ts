@@ -395,6 +395,21 @@ describe('league setup, pause and start over', () => {
     expect((await act('setMachineGuide', { machineId, rules: '', video: '' }, admin)).body.league.machines[0].guide).toBeUndefined();
   });
 
+  it('a team reports a machine problem once, it shows to everyone and goes to admins, and an admin clears it', async () => {
+    const admin = await asAdmin();
+    const machineId = (await call('GET', '/api/league', admin)).body.league.machines[0].machineId;
+    expect((await act('reportMachine', { machineId, problem: 'On fire' }, asTeam('aaaa1111'))).status).toBe(400);
+    const out = await act('reportMachine', { machineId, problem: 'Stuck ball', note: '  ball   behind the ramp ' }, asTeam('aaaa1111'));
+    expect(out.status).toBe(200);
+    const m = out.body.league.machines.find((x: { machineId: string }) => x.machineId === machineId);
+    expect(m.reports).toHaveLength(1);
+    expect(m.reports[0]).toMatchObject({ problem: 'Stuck ball', note: 'ball behind the ramp' });
+    expect((await act('reportMachine', { machineId, problem: 'Tilt too touchy' }, asTeam('aaaa1111'))).status).toBe(409); // one open report per team
+    expect((await act('clearMachineReports', machineId, asTeam('aaaa1111'))).status).toBe(403);
+    const cleared = await act('clearMachineReports', machineId, admin);
+    expect(cleared.body.league.machines.find((x: { machineId: string }) => x.machineId === machineId).reports).toBeUndefined();
+  });
+
   it('pausing stops the night opening by itself and new sign-ups, and resuming brings them back', async () => {
     const admin = await asAdmin();
     expect((await act('setPaused', true, admin)).body.league.paused).toBe(true);

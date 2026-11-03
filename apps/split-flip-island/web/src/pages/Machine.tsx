@@ -23,6 +23,7 @@ import ScoreDisplay from '../ui/ScoreDisplay';
 import ShareButton from '../ui/ShareButton';
 import MachineStats from '../ui/MachineStats';
 import MachineGuide from '../ui/MachineGuide';
+import { MachineReportNote, ReportMachineButton } from '../ui/MachineReports';
 import ScorePhoto from '../ui/ScorePhoto';
 import Tag from '../ui/Tag';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -162,6 +163,7 @@ export default function Machine() {
       }
     >
       <Stack spacing={4}>
+        <MachineReportNote machine={machine} />
         {canPlay && inPlay && (
           <Button component={RouterLink} to={`/submit?machine=${machine.machineId}`} variant="contained" color="secondary" size="large" fullWidth>
             Submit a score on {machine.name}
@@ -275,6 +277,7 @@ export default function Machine() {
         </Section>
 
         <MachineGuide machine={machine} isAdmin={me.isAdmin} />
+        {canPlay && !machine.removed && <ReportMachineButton machine={machine} teamId={me.team.teamId} />}
 
         <Section title="Season high score" aside={`Worth ${SEASON_HIGH_BONUS} points`}>
           <Typography sx={{ color: 'text.secondary', mb: 1.5 }}>

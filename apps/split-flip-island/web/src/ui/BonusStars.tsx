@@ -6,7 +6,7 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useAppDispatch, useLeague } from '../hooks';
+import { useAppDispatch, useLeague, useLiveOn } from '../hooks';
 import {
   CHALLENGE_CHAMPION_BONUS, GRINDERS_BONUS, HIGH_SCORE_CHAMPION_BONUS, SOCIAL_MEDIA_MASTER_BONUS,
   challengeChampions, challengeRace, cleanInstagramUrl, currentWeek, gamesRace, highScoreRace, raceLeaders, seasonOver, socialOf, socialRace
@@ -15,10 +15,13 @@ import { sample } from '../sample/slice';
 import { showToast } from '../store';
 import Section from './Section';
 import Tag from './Tag';
+import { BonusRevealDialog, revealSteps } from './BonusReveal';
 
 export default function BonusStars({ myTeamId }: { myTeamId?: string }) {
   const league = useLeague();
   const over = seasonOver(league);
+  const liveOn = useLiveOn();
+  const [revealing, setRevealing] = useState(false);
   const challenge = challengeChampions(league);
   const cr = challengeRace(league)[0];
   const highs = highScoreRace(league), games = gamesRace(league), social = socialRace(league);
@@ -33,6 +36,12 @@ export default function BonusStars({ myTeamId }: { myTeamId?: string }) {
       <Typography color="textSecondary" sx={{ mb: 1.5 }}>
         {over ? 'The season is over. These points are in the season totals.' : 'Four prizes paid when the last league night ends. Teams level at the top all get the points.'}
       </Typography>
+      {(over || !liveOn) && (
+        <Button variant="outlined" onClick={() => setRevealing(true)} sx={{ mb: 1.5 }}>
+          {over ? 'Watch the reveal' : 'Preview the season-end reveal'}
+        </Button>
+      )}
+      {revealing && <BonusRevealDialog steps={revealSteps(league)} onClose={() => setRevealing(false)} />}
       <Card>
         {rows.map((r, i) => {
           const mine = !!myTeamId && r.leaders.some((t) => t.teamId === myTeamId);

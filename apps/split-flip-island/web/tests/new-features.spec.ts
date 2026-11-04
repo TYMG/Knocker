@@ -413,3 +413,17 @@ test('your own badges and recaps have Share cards', async ({ page }) => {
   await go(page, '/standings/recaps');
   await expect(page.getByRole('button', { name: /recap/ }).first()).toBeVisible();
 });
+
+// Nov 4: the bonus stars reveal at season end, on the bar TV and phones.
+test('the bonus stars reveal plays on the bar TV and on a phone', async ({ page }) => {
+  await open(page, '/tv?reveal');
+  await expect(page.getByTestId('tv-reveal')).toContainText('Bonus star');
+  await open(page, '/standings/season', 'Team');
+  await page.getByRole('button', { name: 'Preview the season-end reveal' }).click();
+  const reveal = page.getByRole('dialog', { name: 'Bonus stars reveal' });
+  await expect(reveal).toContainText('Bonus star');
+  for (let i = 0; i < 6 && !(await reveal.getByRole('button', { name: 'Done' }).count()); i++) await reveal.getByRole('button', { name: 'Next' }).click();
+  await expect(reveal).toContainText('If it ended now'); // the sample's season isn't over
+  await reveal.getByRole('button', { name: 'Done' }).click();
+  await expect(reveal).toHaveCount(0);
+});

@@ -43,6 +43,7 @@ import { showToast } from '../store';
 import Page from '../ui/Page';
 import PhotoPicker, { type PickedPhoto } from '../ui/PhotoPicker';
 import Section from '../ui/Section';
+import PushToggle from '../ui/PushToggle';
 import TeamAvatar from '../ui/TeamAvatar';
 
 const digits = (x: string) => x.replace(/\D/g, '');
@@ -314,7 +315,7 @@ export function AccountHome() {
         {invites?.sent.map((i) => (
           <Card key={i.inviteId} sx={{ p: 2 }}>
             <Typography sx={{ fontWeight: 700 }}>Waiting for {i.to} to say yes to {i.teamName}</Typography>
-            <Typography color="textSecondary" sx={{ mb: 1.5 }}>They see the invite when they log in. It lasts 7 days.</Typography>
+            <Typography color="textSecondary" sx={{ mb: 1.5 }}>They see it in the app, and get a phone notification if they turned them on. It lasts 7 days. You'll get one when they say yes.</Typography>
             <Button variant="outlined" onClick={() => cancel(i.inviteId)}>Take it back</Button>
           </Card>
         ))}
@@ -334,10 +335,14 @@ export function AccountHome() {
               <Button component={RouterLink} to="/solo" variant="outlined">See your matches</Button>
             </Stack>
           ) : invites?.sent.length ? (
-            <Typography color="textSecondary">Your team starts when your partner says yes.</Typography>
+            <Stack spacing={1.5}>
+              <Typography color="textSecondary">Your team starts when your partner says yes.</Typography>
+              {liveOn && <PushToggle what="When your partner says yes." />}
+            </Stack>
           ) : (
             <Stack spacing={1.5}>
               <Typography>You're not on a team this season.</Typography>
+              {liveOn && <PushToggle what="A team invite from your partner, and when they say yes." />}
               <Button component={RouterLink} to="/account/team" variant="contained" color="secondary" size="large">Start a team</Button>
               <Typography variant="body2" color="textSecondary">Your partner has an account? Invite them by phone. If not, add them as team only. Or <Link component={RouterLink} to="/join">join the waitlist</Link> to find a partner.</Typography>
             </Stack>

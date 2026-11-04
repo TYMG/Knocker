@@ -38,6 +38,7 @@ import ScoreDisplay from '../ui/ScoreDisplay';
 import RollingNumber from '../ui/RollingNumber';
 import PinballBackground from '../ui/PinballBackground';
 import TvMoments from '../ui/TvMoments';
+import { TvBonusReveal } from '../ui/BonusReveal';
 
 /** Seconds each machine's board stays up. */
 const ROTATE_SECONDS = 15;
@@ -126,6 +127,7 @@ export default function Tv() {
     >
       {/* Challenge moments play over everything (Matt, Nov 3) */}
       <TvMoments league={league} />
+      <TvBonusReveal league={league} />
       {/* 5.3: livelier pinballs behind the panels */}
       <PinballBackground lively fixed={false} />
       {/* Name, week and the clock */}

@@ -28,7 +28,7 @@ import { TextsSetting } from '../ui/TextsParts';
 import TextField from '@mui/material/TextField';
 import { useState } from 'react';
 import { pinProblem } from '../../../shared/pin';
-import { live } from '../live/client';
+import { live, tokens } from '../live/client';
 import PushToggle from '../ui/PushToggle';
 import Alert from '@mui/material/Alert';
 import PhotoPicker, { type PickedPhoto } from '../ui/PhotoPicker';
@@ -41,16 +41,19 @@ import { AccountSettings, useAccount } from './Account';
 export default function Settings() {
   const me = useMe();
   const league = useLeague();
+  // A player account with no team yet hears about a partner's invite (Nov 4).
+  const playerOnly = !me.isTeam && !league.mySoloId && (!!league.myPlayerId || !!tokens.player());
   return (
     <Page title="Settings">
       <Stack spacing={4}>
         <LookSection />
         <MotionSection />
-        {(me.isTeam || me.isAdmin || !!league.mySoloId) && (
+        {(me.isTeam || me.isAdmin || !!league.mySoloId || playerOnly) && (
           <Section title="Alerts">
             <Stack spacing={1.5}>
               {me.isTeam && <PushToggle what={`Your turn on a machine, a challenge, being checked in, the night opening and messages from the league${me.isAdmin ? ', and machine problems players report' : ''}.`} />}
               {me.isAdmin && !me.isTeam && <PushToggle what="Machine problems players report." />}
+              {playerOnly && <PushToggle what="A team invite from your partner, and when they say yes." />}
               {!!league.mySoloId && !me.isTeam && <PushToggle what="A match, a request to pair up, and when you're a team." />}
               {me.isTeam && <TextsSetting team={me.team} />}
               {me.isTeam && <DrPopupsSetting />}

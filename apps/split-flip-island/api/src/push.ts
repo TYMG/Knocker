@@ -4,7 +4,8 @@
 //   POST /api/push/subscribe      {endpoint, keys: {p256dh, auth}}: this phone wants notifications
 //   POST /api/push/unsubscribe    {endpoint}: it doesn't any more
 // A phone subscribes as whoever it's logged in as: a team or a solo player, and its admin account
-// if an admin is logged in on it too (admin:<name>, for machine problem reports). Each one's phones are
+// if an admin is logged in on it too (admin:<name>, for machine problem reports), and its player
+// account (player:<id>, Nov 4: a partner's team invite, and their yes). Each one's phones are
 // one item, PUSH#<league> / team:<id> or solo:<id>, up to 6 phones. A solo player's phones move to
 // their team when they pair up.
 //
@@ -16,7 +17,7 @@
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { limit } from './limits.js';
 import { GetCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
-import { readAdminToken, readSoloToken, readToken } from './auth.js';
+import { readAdminToken, readPlayerToken, readSoloToken, readToken } from './auth.js';
 import { requireAdmin } from './admin.js';
 import { requireTeamSession } from './session.js';
 import { ddb, leagueId, queryAll, table } from './db.js';
@@ -25,7 +26,7 @@ import { HttpError, nowIso, parseBody, text } from './util.js';
 import { isPushEndpoint, pushOn, sendPush, vapidPublicKey, type PushSub } from './webpush.js';
 
 const MAX_PHONES = 6;
-type Owner = `team:${string}` | `solo:${string}` | `admin:${string}`;
+export type Owner = `team:${string}` | `solo:${string}` | `admin:${string}` | `player:${string}`;
 const pk = () => `PUSH#${leagueId()}`;
 const key = (owner: Owner) => ({ PK: pk(), SK: owner });
 interface PushItem { subs: (PushSub & { at: string })[] }
@@ -44,6 +45,11 @@ async function who(event: APIGatewayProxyEventV2): Promise<Owner[]> {
     if (solo) owners.push(`solo:${solo.soloId}`);
   }
   if (readAdminToken(event)) owners.push(`admin:${(await requireAdmin(event)).name}`);
+  if (readPlayerToken(event)) {
+    // Loaded here, not at the top: players.ts reaches push.ts through the league store.
+    const { requirePlayer } = await import('./players.js');
+    owners.push(`player:${(await requirePlayer(event)).playerId}`);
+  }
   if (owners.length === 0) throw new HttpError(401, 'Log in first, then turn on notifications.');
   return owners;
 }
@@ -92,6 +98,29 @@ export async function movePhones(from: Owner[], to: Owner): Promise<void> {
   const kept = (await read(to)).filter((s) => !moving.some((m) => m.endpoint === s.endpoint));
   await write(to, [...kept, ...moving].slice(-MAX_PHONES));
   await Promise.all(from.map((o) => write(o, [])));
+}
+
+/** A player's phones also get their new team's news (after a partner says yes). Kept on the player too. */
+export async function sharePhones(from: Owner[], to: Owner): Promise<void> {
+  const adding = (await Promise.all(from.map(read))).flat();
+  if (adding.length === 0) return;
+  const kept = (await read(to)).filter((s) => !adding.some((m) => m.endpoint === s.endpoint));
+  await write(to, [...kept, ...adding].slice(-MAX_PHONES));
+}
+
+/** Tells these owners' phones one thing now (not from a league change): a team invite, its answer. Never throws. */
+export async function notify(to: Owner[], title: string, body: string, url: string): Promise<void> {
+  if (!pushOn()) return;
+  try {
+    for (const owner of to) {
+      const subs = await read(owner);
+      const gone = new Set<string>();
+      await Promise.all(subs.map((sub) => sendPush(sub, { title, body, url }).then((r) => { if (r === 'gone') gone.add(sub.endpoint); }, (err: Error) => console.error('Push failed', err.name))));
+      if (gone.size) await write(owner, subs.filter((s) => !gone.has(s.endpoint)));
+    }
+  } catch (err) {
+    console.error('Push notify failed', (err as Error).name);
+  }
 }
 
 // ---------- What changed, and who to tell ----------

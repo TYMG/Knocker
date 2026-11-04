@@ -23,6 +23,7 @@ import { cleanPlayers, makeTeam } from './handlers.js';
 import { loadLeagueState } from './leagueStore.js';
 import { limitAddress } from './limits.js';
 import { findPlayerByPhone, getPlayer, playerPhone, PLAYERS_PK, publicProfile, requirePlayer, type PlayerItem } from './players.js';
+import { notify, sharePhones } from './push.js';
 import { HttpError, nowIso, parseBody, text } from './util.js';
 
 const INVITE_DAYS = 7;
@@ -97,6 +98,7 @@ export async function startTeam(event: APIGatewayProxyEventV2): Promise<AuthResp
     teamName: teamName.trim().replace(/\s+/g, ' '), photoKey, pinHash: hashPin(pin), fromTexts: texts, createdAt: nowIso(), exp: Date.now() + INVITE_DAYS * 86_400_000
   };
   await ddb.send(new PutCommand({ TableName: table(), Item: item }));
+  await notify([`player:${partner.playerId}`], 'Team invite', `${me.name} invited you to be partners on ${item.teamName}. Open the app to say yes.`, '/account');
   return { invited: viewOf(item) };
 }
 
@@ -111,10 +113,14 @@ export async function answerInvite(event: APIGatewayProxyEventV2): Promise<AuthR
   if (!from) throw new HttpError(404, 'The player who invited you no longer has an account.');
   if (await onATeam(me.playerId) || await onATeam(from.playerId)) throw new HttpError(409, 'One of you is already on a team this season.');
   const p = (x: PlayerItem) => ({ name: x.name.slice(0, PLAYER_NAME_MAX), ...(x.pronouns ? { pronouns: x.pronouns.slice(0, PRONOUNS_MAX) } : {}) });
-  return makeTeam({
+  const made = await makeTeam({
     teamName: invite.teamName, players: [p(from), p(me)], phone1: playerPhone(from), phone2: playerPhone(me), pinHash: invite.pinHash,
     photoKey: invite.photoKey, texts: [invite.fromTexts, false], playerIds: [from.playerId, me.playerId], profiles: [publicProfile(from), publicProfile(me)]
   });
+  // Both partners' phones hear the team's news from now on (once the team is approved).
+  await sharePhones([`player:${from.playerId}`, `player:${me.playerId}`], `team:${made.team.teamId}`);
+  await notify([`player:${from.playerId}`], `${me.name} said yes!`, `You're partners on ${made.team.teamName}. The league admin approves new teams.`, '/account');
+  return made;
 }
 
 export async function cancelInvite(event: APIGatewayProxyEventV2): Promise<{ ok: true }> {

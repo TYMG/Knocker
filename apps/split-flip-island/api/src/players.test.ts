@@ -17,6 +17,11 @@ vi.mock('./db.js', async (importOriginal) => {
   return { ...real, ddb: { send: fake.table.send }, s3: { send: fake.bucket.send }, queryAll: async (input: { ExpressionAttributeValues: Record<string, string> }) => fake.table.all(input.ExpressionAttributeValues[':pk']) };
 });
 const sms = vi.hoisted(() => ({ texts: [] as { to: string; body: string }[] }));
+const pushes = vi.hoisted(() => ({ sent: [] as { endpoint: string; title: string }[] }));
+vi.mock('./webpush.js', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./webpush.js')>();
+  return { ...real, pushOn: () => true, sendPush: async (sub: { endpoint: string }, msg: { title: string }) => { pushes.sent.push({ endpoint: sub.endpoint, title: msg.title }); return 'sent' as const; } };
+});
 vi.mock('./textsender.js', async (importOriginal) => {
   const real = await importOriginal<typeof import('./textsender.js')>();
   return { ...real, sendText: async (to: string, body: string) => { sms.texts.push({ to, body }); } };
@@ -135,7 +140,12 @@ describe('player accounts', () => {
     const morgan = (await make('Morgan', '2025550102')).body;
     const start = (who: string, partner: unknown, teamName = 'Left & Right') => call('POST', '/api/players/team', { ...asPlayer(who), body: { teamName, photoKey: photo(), pin: '4821', partner } });
     expect((await start(riley.playerToken, { invite: '2025559999' })).status).toBe(404); // no account there
+    // Morgan's phone has notifications on (as her player account): she hears about the invite.
+    const phone = { endpoint: 'https://fcm.googleapis.com/fcm/send/morgan-phone', keys: { p256dh: Buffer.alloc(65, 4).toString('base64url'), auth: Buffer.alloc(16, 1).toString('base64url') } };
+    expect((await call('POST', '/api/push/subscribe', { ...asPlayer(morgan.playerToken), body: phone })).status).toBe(200);
+    pushes.sent.length = 0;
     const sent = await start(riley.playerToken, { invite: '202-555-0102' });
+    expect(pushes.sent).toEqual([{ endpoint: phone.endpoint, title: 'Team invite' }]);
     expect(sent.body.invited).toMatchObject({ teamName: 'Left & Right', from: 'Riley', to: 'Morgan' });
     expect((await start(riley.playerToken, { invite: '2025550102' })).status).toBe(409); // one invite at a time
     const invites = await call('GET', '/api/players/invites', asPlayer(morgan.playerToken));
@@ -147,6 +157,8 @@ describe('player accounts', () => {
     const team = league.teams.find((t) => t.teamName === 'Left & Right')!;
     expect(team.playerIds).toEqual([riley.player.playerId, morgan.player.playerId]);
     expect(league.players!.map((p) => p.name).sort()).toEqual(['Morgan', 'Riley']);
+    // Morgan's phone now hears the team's news too.
+    expect((fake.table.get('PUSH#sfi-s1', `team:${team.teamId}`) as { subs: { endpoint: string }[] }).subs.map((x) => x.endpoint)).toEqual([phone.endpoint]);
     const priv = fake.table.get('LEAGUE#sfi-s1', `TEAM#${team.teamId}#PRIVATE`) as Record<string, string>;
     expect([priv.phone1, priv.phone2]).toEqual(['2025550101', '2025550102']); // the team's phones, for texts
 

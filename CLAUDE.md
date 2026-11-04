@@ -645,8 +645,11 @@ Keep this current: tick off what's done, add what comes up.
   - [x] @POCPBC posts (Matt, Nov 3: only the season badge): a team pastes its Collab post link, an
         admin counts it once @POCPBC accepts the Collab. No points a night. The team with the most
         posts gets Social Media Master (5 points) at season end. The count is public in the log
-  - [ ] Suggested (Claude, not yet agreed): a "Bonus stars" reveal at season end, Mario Party style,
-        showing each season-end bonus one by one before the final standings, also on the bar TV
+  - [x] Bonus stars reveal (Matt said yes Nov 4; ui/BonusReveal.tsx): at season end, Social Media
+        Master, The Grinders, High Score Champion, then Challenge Champion, one card each, then the
+        final top 3. Phones: once after the season ends (live; the recap pop-up waits a visit), and
+        "Watch the reveal" on the Bonus stars section (the sample: "Preview the season-end reveal").
+        Bar TV: plays when the last night closes, 7 s a card; /tv?reveal shows it
   - [x] Recaps, two kinds, one per week, kept all season:
         - Season recap, public: a new Recaps tab in Standings (newest first)
         - Team recap, that team only: on its Home (Season tab), ending with the Love Dr.'s note on
@@ -688,7 +691,10 @@ Keep this current: tick off what's done, add what comes up.
         (resetCodeText), the phone carries over from the log-in page, Send a new code / Use a
         different number. Until texting is approved, /players/reset/start answers {textsOff}
         for every number and the page says to ask an admin for a temporary password.
-        Not yet: no text or push for an invite.
+        Invite push (Nov 4): phones subscribe as player:<id> too (push.ts who); the partner gets
+        "Team invite", the inviter gets "<name> said yes!", and both phones join the team's
+        notifications (sharePhones). The switch is on Account and in Settings for a player with no
+        team. No text for invites (that needs the partner's consent).
         Log in as a player with a real password (normal password rules).
         Optional: a player can stay team-only, but the app must say plainly that then only the
         team is tracked, not them across seasons. Matt's answers (Nov 4):

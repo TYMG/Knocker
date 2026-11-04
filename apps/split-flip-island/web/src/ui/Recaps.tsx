@@ -6,6 +6,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import ShareButton from './ShareButton';
+import { revealDue } from './BonusReveal';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -186,6 +187,8 @@ export function RecapPopup() {
   const [closed, setClosed] = useState(false);
   const due = useMemo(() => {
     if (!liveOn || !who || week === undefined || night.open || league.outsider) return false;
+    // At season end the bonus stars reveal comes first; the recap waits for the next visit.
+    if (revealDue(league, liveOn)) return false;
     try { return !localStorage.getItem(seenKey(who, week)); } catch { return false; }
   }, [liveOn, who, week, night.open, league.outsider]);
   const team = useMemo(() => (due && teamId && week !== undefined ? teamRecap(league, teamId, week) : undefined), [due, teamId, week, league]);

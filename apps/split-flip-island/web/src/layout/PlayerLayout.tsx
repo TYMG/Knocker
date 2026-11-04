@@ -41,6 +41,7 @@ import TurnAlerts from './TurnAlerts';
 import BadgeWatcher from '../ui/BadgeWatcher';
 import FirstWatcher from '../ui/FirstWatcher';
 import { RecapPopup } from '../ui/Recaps';
+import { BonusRevealPopup } from '../ui/BonusReveal';
 import CheckInReminder from './CheckInReminder';
 import PausedNote from './PausedNote';
 
@@ -246,6 +247,7 @@ export default function PlayerLayout() {
       <TurnAlerts />
       <BadgeWatcher />
       <FirstWatcher />
+      <BonusRevealPopup />
       <RecapPopup />
     </Box>
   );

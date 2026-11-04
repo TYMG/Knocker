@@ -673,6 +673,9 @@ Keep this current: tick off what's done, add what comes up.
   Underdog (beat a team above you); Marathon tiers (25, 50, 100, 200 games in a season); Veteran (2+ seasons); Champion's
   Ring (won a past season); Doctor's Orders (beat your best on the machine the Love Dr. named).
   Dropped by Matt: Every machine, Always ready.
+- [ ] Round 2 ideas (Notion "More Features: Round 2", Nov 3): Matt to pick. Centerpiece: player
+      accounts (each person's own account and history across teams and seasons; the team keeps
+      its PIN). Open questions there. Nothing built.
 - [ ] Matt: run the rehearsal kit once ahead of Dec 14 (league.sh demo, loadtest.sh, clear)
 - [ ] Matt: texting approval, then the live reminder test and the $30 spend limit
 - [ ] Matt: Account Lockdown Checklist; confirm the alarm and budget emails

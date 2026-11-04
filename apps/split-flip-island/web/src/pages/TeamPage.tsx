@@ -23,6 +23,7 @@ import Tag from '../ui/Tag';
 import TeamAvatar from '../ui/TeamAvatar';
 import TeamRecord from '../ui/TeamRecord';
 import BadgeList from '../ui/BadgeList';
+import PlayerNames from '../ui/PlayerNames';
 import { teamBadges } from '../../../shared/league/badges';
 import { DrCouple } from './DrParts';
 import { smallLabel } from './lineWords';
@@ -85,7 +86,7 @@ export default function TeamPage() {
   const who = playersLine(team, ' · ');
   const subtitle = (
     <Box component="span" sx={{ display: 'block', mt: 1 }}>
-      {who && <Box component="span" sx={{ display: 'block', fontWeight: 700, mb: 0.5 }}>{who}</Box>}
+      {who && <Box component="span" sx={{ display: 'block', fontWeight: 700, mb: 0.5 }}><PlayerNames team={team} /></Box>}
       {line}
     </Box>
   );

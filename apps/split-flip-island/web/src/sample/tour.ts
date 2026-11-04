@@ -200,6 +200,13 @@ export const TOUR: TourPage[] = [
     tryIt: 'Open week 4.'
   },
   {
+    path: '/players/…', example: '/players/pl-riley', title: 'A player', group: 'Following the league', role: 'visitor',
+    who: 'Anyone in the league, unless the player made it private.',
+    when: 'Looking at someone\'s history, or your own.',
+    does: ['A player\'s own career, across every team and season: seasons, teams and partners, finishes, games, badges, and their best on every machine.', 'It follows the player when they change partners. Veteran and Champion\'s Ring are earned here.'],
+    tryIt: 'Riley won last season with Jonah and plays with Morgan now.'
+  },
+  {
     path: '/standings/log', example: '/standings/log', title: 'League log', group: 'Following the league', role: 'visitor',
     who: 'Anyone.',
     when: 'When someone asks "why did that score change?"',

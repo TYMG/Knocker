@@ -13,7 +13,7 @@ import Typography from '@mui/material/Typography';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import { useLiveOn } from '../hooks';
 import { live, type SeasonSummary } from '../live/client';
-import { buildSeed } from '../sample/seed';
+import { samplePast } from '../sample/pastSeason';
 import { challengeRace, finalTable, machine as machineOf, scoringOf, seasonHighBonuses, standingsOf, team as teamOf } from '../sample/league';
 import { longDate } from '../sample/time';
 import type { SampleState, SFinal } from '../sample/types';
@@ -25,27 +25,6 @@ import Section from '../ui/Section';
 import StandingsTable from '../ui/StandingsTable';
 import TeamAvatar from '../ui/TeamAvatar';
 import SeasonDownloads from '../ui/SeasonDownloads';
-
-/** The sample league's one past season: the demo league, finished. */
-function samplePast(): { season: SeasonSummary; league: SampleState } {
-  const league = buildSeed();
-  league.weeks = league.weeks.map((w) => (w.week <= 5 ? { ...w, state: 'final' } : w));
-  // Both finals played out: game 3 decides them.
-  const { championship: c, secondChance: sc } = league.finals;
-  c.games[2] = { machineId: 'south-park', places: { 'tilt-me-tender': 1, 'nudge-nudge': 2, 'left-and-right': 3, 'outlane-lovers': 4 } };
-  sc.games[2] = { machineId: 'south-park', places: { 'flip-city': 1, 'drain-gang': 2, 'extra-ballers': 3, 'slam-tilt': 4 } };
-  c.live = undefined; sc.live = undefined;
-  c.winnerId = 'tilt-me-tender';
-  sc.winnerId = 'flip-city';
-  league.lines = []; league.checkIns = {};
-  const season: SeasonSummary = {
-    seasonId: league.weeks[0]!.date, title: 'Fall 2026 season (sample)', startDate: league.weeks[0]!.date, endDate: league.weeks.at(-1)!.date,
-    teams: league.teams.filter((t) => t.status === 'approved').length,
-    champion: { teamId: 'tilt-me-tender', teamName: 'Tilt Me Tender' }, secondChance: { teamId: 'flip-city', teamName: 'Flip City' },
-    archivedAt: league.now
-  };
-  return { season, league };
-}
 
 function useSeasons() {
   const on = useLiveOn();

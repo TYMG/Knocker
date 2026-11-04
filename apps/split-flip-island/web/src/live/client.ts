@@ -83,6 +83,8 @@ export interface LeagueResponse { version: number; league: SampleState; teamToke
 export interface NoLeagueResponse { version: 0; league: null; viewer: { role: 'visitor' | 'team' | 'admin'; adminName: string; adminIsOwner: boolean } }
 
 export const live = {
+  /** A player's career across every season (api/src/players.ts). */
+  player: (playerId: string) => call<import('../../../shared/league/players').Career>(`players/${encodeURIComponent(playerId)}`),
   league: () => call<LeagueResponse | NoLeagueResponse>('league'),
   action: (type: string, payload: unknown) => call<LeagueResponse>('league/action', { type, payload }),
 

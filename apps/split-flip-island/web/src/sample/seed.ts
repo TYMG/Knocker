@@ -35,6 +35,13 @@ const TEAMS: [string, string, [string, string], number][] = [
   ['multiball-mates', 'Multiball Mates', ['Cal', 'Joss'], 0.88]
 ];
 
+/**
+ * Player accounts (Matt, Nov 4): most players have one. A few play "team only", so the demo
+ * shows both: Multiball Mates, and Theo on Bumper Crop.
+ */
+const TEAM_ONLY = new Set(['multiball-mates:0', 'multiball-mates:1', 'bumper-crop:1']);
+export const playerId = (name: string) => `pl-${name.toLowerCase()}`;
+
 const MACHINES: [string, string, number][] = [
   ['godzilla', 'Godzilla', 40_000_000],
   ['pulp-fiction', 'Pulp Fiction', 15_000_000],
@@ -77,7 +84,8 @@ export function buildSeed(seed = SEED): SampleState {
     photo: teamPhoto(teamName),
     status: 'approved',
     createdAt: at('2026-10-01', `${10 + i}:15`),
-    firstWeek: 1
+    firstWeek: 1,
+    playerIds: players.map((name, seat) => (TEAM_ONLY.has(`${teamId}:${seat}`) ? null : playerId(name))) as [string | null, string | null]
   }));
   // Two sign-ups waiting for an admin. One runs out in under half an hour.
   teams.push(
@@ -259,6 +267,8 @@ export function buildSeed(seed = SEED): SampleState {
     adminName: ADMIN,
     teamCap: 12,
     teams,
+    players: teams.flatMap((t) => t.players.flatMap((name, seat) => (t.playerIds?.[seat] ? [{ playerId: t.playerIds[seat]!, name, ...(t.pronouns?.[seat] ? { pronouns: t.pronouns[seat] } : {}) }] : []))),
+    myPlayerId: playerId('Riley'),
     locations: [{ locationId: 'lymans', name: "Lyman's" }],
     machines,
     weeks,

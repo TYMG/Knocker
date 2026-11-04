@@ -34,6 +34,23 @@ export interface STeam {
   expiresAt?: string; // pending teams only
   /** The first week this team counts in. Points scale with the number of teams in a week. */
   firstWeek: number;
+  /**
+   * Each partner's player account, in the order of `players` (Matt, Nov 4). null for a partner
+   * playing "team only", without an account: then only the team is tracked, not them.
+   */
+  playerIds?: [string | null, string | null];
+}
+
+/**
+ * A player's public profile in this league (Matt, Nov 4: each person can have their own account,
+ * which follows them from team to team and season to season). Never a phone number.
+ */
+export interface SPlayer {
+  playerId: string;
+  name: string;
+  pronouns?: string;
+  /** The player hid their career page from everyone else. */
+  private?: boolean;
 }
 
 export interface SLocation {
@@ -165,6 +182,8 @@ export interface SSub {
   /** Which partner is out: 0 or 1, as in STeam.players. */
   outPlayer: 0 | 1;
   subName: string;
+  /** The sub's player account, if they have one: listed on their career, not counted in it. */
+  subPlayerId?: string;
   at: string;
 }
 
@@ -348,6 +367,10 @@ export interface SampleState {
    */
   social?: { handle?: string; hashtag?: string };
   teams: STeam[];
+  /** Public profiles of the players with accounts on this league's teams. */
+  players?: SPlayer[];
+  /** Viewer field: the player account the viewer is logged in as, if any. */
+  myPlayerId?: string;
   locations: SLocation[];
   machines: SMachine[];
   weeks: SWeek[];

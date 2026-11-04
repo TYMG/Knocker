@@ -26,6 +26,7 @@ import Machine from './pages/Machine';
 import SignUp from './pages/SignUp';
 import Submit from './pages/Submit';
 import TeamHome from './pages/TeamHome';
+import PlayerCareer from './pages/PlayerCareer';
 import TeamPage from './pages/TeamPage';
 import Tour from './pages/Tour';
 import Tv from './pages/Tv';
@@ -159,6 +160,7 @@ export default function App() {
               <Route path="log" element={<LeagueLog />} />
             </Route>
             <Route path="/teams/:teamId" element={<TeamPage />} />
+            <Route path="/players/:playerId" element={<PlayerCareer />} />
             <Route path="/machines/:machineId" element={<Machine />} />
           </Route>
 

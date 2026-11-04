@@ -255,6 +255,8 @@ export interface SFeedItem {
 export interface SWaitlistEntry {
   id: string;
   name: string;
+  /** Joined while logged in to a player account (Nov 4): a team made from them carries it. */
+  playerId?: string;
   /** As given when they joined ('' or missing when they skipped it). */
   pronouns?: string;
   at: string;
@@ -383,7 +385,7 @@ export interface SampleState {
   /** Subs confirmed at check-in, all season. */
   subs?: SSub[];
   /** Subs a team asked for when it tapped "I'm here", waiting with the check-in request. */
-  pendingSubs?: Record<string, { outPlayer: 0 | 1; subName: string }[]>;
+  pendingSubs?: Record<string, { outPlayer: 0 | 1; subName: string; subPlayerId?: string }[]>;
   /** Teams asking solo players on the sub list to sub tonight. */
   subAsks?: SSubAsk[];
   lineEvents?: SLineEvent[];

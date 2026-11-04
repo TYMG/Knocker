@@ -23,7 +23,8 @@ import { pinProblem } from '../../shared/pin.js';
 import { PRONOUNS_MAX, PLAYER_NAME_MAX } from '../../shared/types.js';
 import { readTraits, readWants } from '../../shared/league/match.js';
 import { requireAdmin } from './admin.js';
-import { clearLoginStrikes, hashPin, issueSoloToken, phoneLookup, readSoloToken, takeLoginStrike, verifyPin } from './auth.js';
+import { clearLoginStrikes, hashPin, issueSoloToken, phoneLookup, readPlayerToken, readSoloToken, takeLoginStrike, verifyPin } from './auth.js';
+import { playerPhone, requirePlayer } from './players.js';
 import { ddb, keys, leagueId, table } from './db.js';
 import { privateKey } from './handlers.js';
 import { applyAction, loadLeagueState, RuleRefused, type Actor, type League } from './leagueStore.js';
@@ -55,17 +56,20 @@ export function requireSolo(event: APIGatewayProxyEventV2): { soloId: string } {
 export async function joinWaitlist(event: APIGatewayProxyEventV2): Promise<{ ok: true; waiting: number; soloId: string; token: string }> {
   await limitAddress(event, 'signUp');
   const body = parseBody<{ name?: string; pronouns?: string; phone?: string; texts?: boolean; pin?: string; traits?: unknown; wants?: unknown }>(event);
-  const name = text(body.name).trim().replace(/\s+/g, ' ');
-  const pronouns = text(body.pronouns).trim().replace(/\s+/g, ' ');
-  const phone = text(body.phone).replace(/\D/g, '');
-  const pin = text(body.pin);
+  // Logged in to a player account (Nov 4): the name, pronouns and phone come from it, there's no
+  // PIN (they log in with the account), and a team made from them counts on their career.
+  const account = readPlayerToken(event) ? await requirePlayer(event) : undefined;
+  const name = (account ? account.name : text(body.name)).trim().replace(/\s+/g, ' ');
+  const pronouns = (account ? account.pronouns ?? '' : text(body.pronouns)).trim().replace(/\s+/g, ' ');
+  const phone = account ? playerPhone(account) : text(body.phone).replace(/\D/g, '');
+  const pin = account ? '' : text(body.pin);
   const traits = readTraits(body.traits);
   const wants = readWants(body.wants);
   if (name.length < 1 || name.length > PLAYER_NAME_MAX) throw new HttpError(400, `Enter your first name (up to ${PLAYER_NAME_MAX} characters).`);
   if (nameProblem(name, 'person')) throw new HttpError(400, nameProblem(name, 'person'));
   if (pronouns.length > PRONOUNS_MAX) throw new HttpError(400, `Pronouns can be up to ${PRONOUNS_MAX} characters.`);
   if (phone.length !== 10) throw new HttpError(400, 'Enter all 10 digits of your phone number.');
-  const problem = pinProblem(pin);
+  const problem = account ? '' : pinProblem(pin);
   if (problem) throw new HttpError(400, problem);
   if (!traits) throw new HttpError(400, 'Answer the four questions about how you play.');
   if (!wants) throw new HttpError(400, 'Pick who you would like to play with.');
@@ -73,13 +77,15 @@ export async function joinWaitlist(event: APIGatewayProxyEventV2): Promise<{ ok:
   if (!state) throw new HttpError(409, 'The league has not been set up yet.');
   if (state.league.paused) throw new HttpError(409, 'Sign-ups are closed while the league is paused. Try again later.');
   if (state.league.waitlist.length >= 40) throw new HttpError(409, 'The waitlist is full for now. Ask the league admin.');
+  if (account && state.league.waitlist.some((w) => w.playerId === account.playerId)) throw new HttpError(409, "You're already on the waitlist.");
+  if (account && state.league.teams.some((t) => t.status !== 'withdrawn' && t.playerIds?.includes(account.playerId))) throw new HttpError(409, "You're already on a team this season.");
   let soloId = '';
   try {
-    const saved = await applyAction({ kind: 'league' }, { type: 'joinWaitlist', payload: { name, pronouns, traits, wants } }, {
+    const saved = await applyAction({ kind: 'league' }, { type: 'joinWaitlist', payload: { name, pronouns, traits, wants, ...(account ? { playerId: account.playerId } : {}) } }, {
       refusal: 'That phone number is already on the waitlist. Log in instead.',
       extraWrites: (next) => {
         soloId = next.waitlist[next.waitlist.length - 1]!.id;
-        const item: WaitPrivate = { phone, texts: body.texts === true, at: nowIso(), pinHash: hashPin(pin) };
+        const item: WaitPrivate = { phone, texts: body.texts === true, at: nowIso(), ...(pin ? { pinHash: hashPin(pin) } : {}) };
         return [
           { Put: { TableName: table(), Item: { ...phoneKey(phone), type: 'soloPhone', soloId }, ConditionExpression: 'attribute_not_exists(PK)' } },
           { Put: { TableName: table(), Item: { ...waitKey(soloId), type: 'waitPrivate', ...item }, ConditionExpression: 'attribute_not_exists(PK)' } }

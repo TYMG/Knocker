@@ -247,6 +247,7 @@ export function ResetPassword() {
 
 export function AccountHome() {
   const { player, invites, loading, reload } = useAccount();
+  const league = useLeague();
   const me = useMe();
   const liveOn = useLiveOn();
   const dispatch = useAppDispatch();
@@ -306,6 +307,11 @@ export function AccountHome() {
                 <Typography color="textSecondary">{me.team.status === 'pending' ? 'Waiting for the league admin' : 'This season'}</Typography>
               </Box>
               <Button component={RouterLink} to="/">Team home</Button>
+            </Stack>
+          ) : league.mySoloId ? (
+            <Stack spacing={1}>
+              <Typography>You're on the waitlist, finding a partner. A team you make there counts on your career.</Typography>
+              <Button component={RouterLink} to="/solo" variant="outlined">See your matches</Button>
             </Stack>
           ) : invites?.sent.length ? (
             <Typography color="textSecondary">Your team starts when your partner says yes.</Typography>

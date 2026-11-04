@@ -45,10 +45,14 @@ export function refreshLive(): Promise<void> {
       }
       // A solo player's phone moves to their new team, or back to visiting if they left.
       if (r.teamToken) {
+        // The player's own account log-in stays; only the solo one goes.
+        const player = tokens.player();
         tokens.clear();
+        tokens.setPlayer(player);
         tokens.setTeam(r.teamToken);
         void import('./push').then((p) => p.resendPush());
       }
+      else if (r.soloToken) tokens.setSolo(r.soloToken);
       else if (r.soloGone) tokens.setSolo('');
       d(sample.loadLeague(r.league));
       d(liveActions.loaded(r.version));

@@ -189,4 +189,23 @@ describe('player accounts', () => {
     expect(team.playerIds).toEqual([riley.player.playerId, null]);
     expect((await call('POST', '/api/players/login', { body: { phone: '2025550109', password: 'flippers on the left side' } })).status).toBe(401);
   });
+
+  it('a player joins the waitlist with their account, and the team made from it carries the account', async () => {
+    const jada = (await make('Jada', '2025550111')).body;
+    const join = (who: { headers: Record<string, string> }, body: Record<string, unknown>) => call('POST', '/api/waitlist', { ...who, body: { traits: { why: 'both', energy: 'chill', experience: 'new', style: 'cheer' }, wants: 'anyone', ...body } });
+    const a = await join(asPlayer(jada.playerToken), {});
+    expect(a.status).toBe(201);
+    expect((await join(asPlayer(jada.playerToken), {})).status).toBe(409); // once
+    const b = await join({ headers: {} }, { name: 'Kai', phone: '2025550112', pin: '4821' }); // the old way: no account
+    expect(b.status).toBe(201);
+    let league = (await (await import('./leagueStore.js')).loadLeagueState())!.league;
+    expect(league.waitlist.map((w) => [w.name, w.playerId ?? null])).toEqual([['Jada', jada.player.playerId], ['Kai', null]]);
+    // The league puts the player's phone on the solo record (for texts), never in the league.
+    expect(JSON.stringify(league)).not.toContain('2025550111');
+    await applyAction({ kind: 'league' }, { type: 'pairWaitlist', payload: { ids: [league.waitlist[0]!.id, league.waitlist[1]!.id] } });
+    league = (await (await import('./leagueStore.js')).loadLeagueState())!.league;
+    const team = league.teams.at(-1)!;
+    expect(team.playerIds).toEqual([jada.player.playerId, null]);
+    expect(league.players?.some((p) => p.playerId === jada.player.playerId)).toBe(true);
+  });
 });

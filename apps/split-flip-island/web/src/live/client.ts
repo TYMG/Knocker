@@ -93,7 +93,7 @@ export interface SeasonSummary {
 }
 
 /** teamToken: a solo player whose phone is now on a team. soloGone: they left the waitlist. */
-export interface LeagueResponse { version: number; league: SampleState; teamToken?: string; soloGone?: boolean }
+export interface LeagueResponse { version: number; league: SampleState; teamToken?: string; soloToken?: string; soloGone?: boolean }
 /** What GET /api/league says when there is no league yet. */
 export interface NoLeagueResponse { version: 0; league: null; viewer: { role: 'visitor' | 'team' | 'admin'; adminName: string; adminIsOwner: boolean } }
 

@@ -6,7 +6,7 @@
 // settings, removing a sign-up, pairing solo players) are not allowed here: they have their own
 // endpoints, which save the private part and then apply the same rule.
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
-import { readPlayerToken } from './auth.js';
+import { issueSoloToken, readPlayerToken } from './auth.js';
 import { SIGNED_OUT, stillSignedIn } from './session.js';
 import { limit, limitAddress } from './limits.js';
 import type { LeagueActionName } from '../../shared/league/rules.js';
@@ -208,7 +208,7 @@ async function adminPhones() {
  */
 export interface NoLeague { version: 0; league: null; viewer: { role: 'visitor' | 'team' | 'admin'; adminName: string; adminIsOwner: boolean } }
 
-export async function getLeague(event: APIGatewayProxyEventV2): Promise<{ version: number; league: League; teamToken?: string; soloGone?: boolean } | NoLeague> {
+export async function getLeague(event: APIGatewayProxyEventV2): Promise<{ version: number; league: League; teamToken?: string; soloToken?: string; soloGone?: boolean } | NoLeague> {
   let state = await loadLeagueState();
   // Whatever the league clock has due (open or close the night, run-out turns) happens first.
   if (state && (await runLeagueClock(state.league))) state = await loadLeagueState();
@@ -221,7 +221,7 @@ export async function getLeague(event: APIGatewayProxyEventV2): Promise<{ versio
   }
   // A solo player who is now on a team (picked each other, or the admin paired them): their phone
   // switches to the team. One who left the waitlist goes back to being a visitor.
-  let handoff: { teamToken?: string; soloGone?: boolean } = {};
+  let handoff: { teamToken?: string; soloToken?: string; soloGone?: boolean } = {};
   const soloId = who?.kind === 'solo' ? who.soloId : '';
   if (soloId && !state.league.waitlist.some((w) => w.id === soloId)) {
     const teamId = ((await ddb.send(new GetCommand({ TableName: table(), Key: soloTeamKey(soloId) }))).Item?.teamId as string | undefined);
@@ -238,7 +238,9 @@ export async function getLeague(event: APIGatewayProxyEventV2): Promise<{ versio
   const player = readPlayerToken(event);
   if (player && !who) {
     const team = state.league.teams.find((t) => t.status !== 'withdrawn' && t.playerIds?.includes(player.playerId));
+    const solo = state.league.waitlist.find((w) => w.playerId === player.playerId);
     if (team) { handoff = { teamToken: issueToken(team.teamId, leagueId()) }; who = { kind: 'team', teamId: team.teamId }; }
+    else if (solo) { handoff = { soloToken: issueSoloToken(solo.id, leagueId()) }; who = { kind: 'solo', soloId: solo.id }; }
   }
   const view = viewFor(state.league, who, who?.kind === 'admin' ? await adminPhones() : undefined);
   return { version: state.version, league: player && view.players?.some((x) => x.playerId === player.playerId) ? { ...view, myPlayerId: player.playerId } : view, ...handoff };

@@ -38,7 +38,7 @@ import Page from '../ui/Page';
 import PhotoPicker, { type PickedPhoto } from '../ui/PhotoPicker';
 import TeamAvatar from '../ui/TeamAvatar';
 import Card from '@mui/material/Card';
-import { TEAM_ONLY_NOTE } from './Account';
+import { TEAM_ONLY_NOTE, useAccount } from './Account';
 import { SoloQuestions, WantsPicker, type Answers } from '../ui/SoloQuestions';
 import type { SoloTraits, Wants } from '../../../shared/league/match';
 
@@ -286,12 +286,14 @@ function SoloForm() {
   const [sending, setSending] = useState(false);
   const [left, setLeft] = useState<Record<string, boolean>>({});
   const [tried, setTried] = useState(false);
+  // Logged in to a player account (Nov 4): name, pronouns and phone come from it, and no PIN.
+  const { player } = useAccount();
 
-  const firstName = tidy(name);
+  const firstName = player ? player.name : tidy(name);
   const pick = 'Pick one.';
   const errors = {
-    name: firstName ? nameProblem(firstName, 'person') : 'Type your first name.', pronouns: pronounsError(pronouns), phone: phoneError(phone),
-    pin: pinProblem(pin), pinAgain: !pinAgain ? 'Type the PIN again.' : pinAgain !== pin ? 'The two PINs do not match.' : '',
+    name: player ? '' : firstName ? nameProblem(firstName, 'person') : 'Type your first name.', pronouns: player ? '' : pronounsError(pronouns), phone: player ? '' : phoneError(phone),
+    pin: player ? '' : pinProblem(pin), pinAgain: player ? '' : !pinAgain ? 'Type the PIN again.' : pinAgain !== pin ? 'The two PINs do not match.' : '',
     why: answers.why ? '' : pick, energy: answers.energy ? '' : pick, experience: answers.experience ? '' : pick, style: answers.style ? '' : pick
   };
   type Field = keyof typeof errors;
@@ -317,7 +319,7 @@ function SoloForm() {
         .finally(() => setSending(false));
       return;
     }
-    dispatch(sample.joinWaitlist({ name: firstName, pronouns: tidy(pronouns), traits, wants }));
+    dispatch(sample.joinWaitlist({ name: firstName, pronouns: player ? player.pronouns ?? '' : tidy(pronouns), traits, wants, ...(player ? { playerId: player.playerId } : {}) }));
     dispatch(showToast(`${firstName} joined the waitlist`));
     navigate('/solo');
   };
@@ -325,6 +327,9 @@ function SoloForm() {
   return (
     <Box component="form" noValidate onSubmit={submit}>
       <Stack spacing={2}>
+        {player ? (
+          <Typography>Joining as <b>{player.name}</b>, with your player account. A team you make from here counts on your career.</Typography>
+        ) : (<>
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
           <TextField label="First name" value={name} onChange={(e) => setName(e.target.value.slice(0, PLAYER_NAME_MAX))} autoComplete="given-name" sx={{ flex: '1 1 150px' }} {...field('name')} />
           <PronounPicker value={pronouns} onChange={setPronouns} field={field('pronouns') as { id: string; error: boolean; helperText?: string; onBlur: () => void }} />
@@ -332,6 +337,7 @@ function SoloForm() {
         <TextField label="Phone" type="tel" value={phone} onChange={(e) => setPhone(formatPhoneInput(e.target.value))} slotProps={phoneInput} {...field('phone', 'You log back in with it.')} />
         <TextField label="PIN" type="password" value={pin} onChange={(e) => setPin(digitsIn(e.target.value).slice(0, 4))} slotProps={pinInput} {...field('pin', '4 digits, to log back in and see your matches.')} />
         <TextField label="PIN again" type="password" value={pinAgain} onChange={(e) => setPinAgain(digitsIn(e.target.value).slice(0, 4))} slotProps={pinInput} {...field('pinAgain')} />
+        </>)}
         <FormControlLabel
           control={<Checkbox checked={texts} onChange={(e) => setTexts(e.target.checked)} />}
           label={<Typography variant="body2">Text this phone when you and a partner have both agreed to pair up, and once you're on a team, a reminder to check in on league nights (about 1 text a league night). Msg &amp; data rates may apply. Reply STOP to stop, HELP for help.</Typography>}

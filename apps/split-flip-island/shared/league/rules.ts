@@ -162,8 +162,11 @@ export function soloTeam(s: SampleState, [one, two]: [SWaitlistEntry, SWaitlistE
     pronouns: [one.pronouns ?? '', two.pronouns ?? ''],
     phone1: o.sample ? '(202) 555-0150' : '', phone2: o.sample ? '(202) 555-0151' : '', ...(o.texts ? { texts: o.texts } : {}),
     photo: teamPhoto(teamName), status: 'approved', createdAt: s.now, firstWeek: startWeek(s),
-    ...(o.needsSetup ? { needsSetup: true } : {})
+    ...(o.needsSetup ? { needsSetup: true } : {}),
+    // Solos who joined with a player account (Nov 4) bring it to the team, so it counts on their careers.
+    ...(one.playerId || two.playerId ? { playerIds: [one.playerId ?? null, two.playerId ?? null] as [string | null, string | null] } : {})
   });
+  for (const w of [one, two]) if (w.playerId && !(s.players ?? []).some((x) => x.playerId === w.playerId)) upsertPlayer(s, { playerId: w.playerId, name: w.name, ...(w.pronouns ? { pronouns: w.pronouns } : {}) });
   dropSolos(s, [one.id, two.id]);
   return { teamId, teamName };
 }
@@ -227,7 +230,7 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         addLog(s, 'admin', `Admin linked ${t.teamName}'s ${was || `player ${seat + 1}`} to ${a.payload.profile.name}'s player account`);
       },
       /** A solo player waits to be paired. Their phone stays private (on the server, in its own record). */
-      joinWaitlist(s: SampleState, a: PayloadAction<string | { name: string; pronouns?: string; traits?: unknown; wants?: unknown }>) {
+      joinWaitlist(s: SampleState, a: PayloadAction<string | { name: string; pronouns?: string; traits?: unknown; wants?: unknown; playerId?: string }>) {
         if (s.paused) return;
         const p = typeof a.payload === 'string' ? { name: a.payload } : a.payload;
         const traits = 'traits' in p ? readTraits(p.traits) : null;
@@ -235,6 +238,7 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         const id = nextId(s, 'w');
         s.waitlist.push({
           id, name: p.name.trim() || 'Solo player', ...(p.pronouns ? { pronouns: p.pronouns } : {}), at: s.now,
+          ...('playerId' in p && typeof p.playerId === 'string' && p.playerId ? { playerId: p.playerId } : {}),
           ...(traits ? { traits, wants: wants ?? 'anyone', likes: [], passes: [] } : {})
         });
         // The one who joined is now that solo player (the server sets this per request instead).
@@ -660,7 +664,13 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
           subs.push(x);
         }
         (s.checkInRequests ??= {})[teamId] = s.now;
-        if (subs.length) (s.pendingSubs ??= {})[teamId] = subs.map((x) => ({ outPlayer: x.outPlayer, subName: x.subName.trim() }));
+        // A sub who said yes from the sub list with a player account: their career lists the night.
+        const fromList = (name: string) => (s.subAsks ?? []).find((x) => x.teamId === teamId && x.answer === 'yes' && s.waitlist.find((w) => w.id === x.soloId)?.name.trim().toLowerCase() === name.trim().toLowerCase());
+        if (subs.length) (s.pendingSubs ??= {})[teamId] = subs.map((x) => {
+          const ask = fromList(x.subName);
+          const pid = ask ? s.waitlist.find((w) => w.id === ask.soloId)?.playerId : undefined;
+          return { outPlayer: x.outPlayer, subName: x.subName.trim(), ...(pid ? { subPlayerId: pid } : {}) };
+        });
         else delete s.pendingSubs?.[teamId];
         addLog(s, 'league', `${team(s, teamId).teamName} says they are here${subs.length === 2 ? ' with two subs' : subs.length ? ' with a sub' : ''}`);
       },
@@ -676,7 +686,8 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         delete s.checkInRequests?.[teamId];
         const week = currentWeek(s).week;
         for (const x of s.pendingSubs?.[teamId] ?? []) {
-          s.subs = [...(s.subs ?? []), { id: nextId(s, 'u'), teamId, week, outPlayer: x.outPlayer, subName: x.subName, at: s.now }];
+          s.subs = [...(s.subs ?? []), { id: nextId(s, 'u'), teamId, week, outPlayer: x.outPlayer, subName: x.subName, ...(x.subPlayerId ? { subPlayerId: x.subPlayerId } : {}), at: s.now }];
+          if (x.subPlayerId) { const w = s.waitlist.find((y) => y.playerId === x.subPlayerId); if (w && !(s.players ?? []).some((p) => p.playerId === x.subPlayerId)) upsertPlayer(s, { playerId: x.subPlayerId, name: w.name, ...(w.pronouns ? { pronouns: w.pronouns } : {}) }); }
           const out = team(current(s), teamId).players[x.outPlayer];
           addLog(s, 'league', `${team(current(s), teamId).teamName} play with a sub tonight: ${x.subName} in for ${out}`);
         }

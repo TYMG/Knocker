@@ -676,7 +676,18 @@ Keep this current: tick off what's done, add what comes up.
 - [ ] Round 2 picks (Matt, Nov 4). Scope each with Matt, one question at a time, then build:
   - [ ] FIRST: player accounts. Log in as a player with a real password (normal password rules).
         Optional: a player can stay team-only, but the app must say plainly that then only the
-        team is tracked, not them across seasons
+        team is tracked, not them across seasons. Matt's answers (Nov 4):
+        - Log in with phone number + password; a forgotten password resets by texted code
+        - Player first, then team: each person makes an account, one starts a team and invites
+          the partner by phone, the partner says yes in the app. Team name, photo, PIN as today
+        - Team only allowed both ways: a partner can be added as "team only" (name + phone,
+          confirmed by code, logs in with the team PIN), and a couple can still sign up the old
+          way with no accounts. The app says their own stats won't follow them
+        - Career pages: everyone in the league can see them (never phones); a player can make
+          theirs private
+        - Phones: an account keeps its phone (encrypted) while the account exists; deleting the
+          account is in Settings. Team-only phones still go 30 days after finals
+        - Subs: listed on the sub's career ("Subbed for X, week 3"), not counted in their stats
   - [ ] Badge progress ("3 games to Grinder ★★"). Badges in a tab on team (and player) pages:
         earned, and in progress, so the page isn't cluttered
   - [ ] Alert when someone takes your 1st on a machine (in the app), and a bar TV celebration

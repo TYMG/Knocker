@@ -3,13 +3,19 @@
 //   clash    both teams have a score on the machine: their names and photos crash into an
 //            explosion and only the leader is left standing (again whenever the lead changes)
 //   victory  the night closes and the challenge is settled: "X is victorious"
+//   first    a team takes over 1st on a machine tonight: their photo pops in, the old leader drops
+//            away (Matt, Nov 4)
+//   record   a new season high on a machine: the same, bigger, "NEW SEASON HIGH" (it replaces
+//            "first" when one score does both)
 // Each plays for a few seconds over the TV, one at a time. Calm mode (Effects off) or the
 // screen's reduce-motion setting shows the same cards without the movement.
-// Open /tv?moments to play the sample's live challenge through all three, to see them.
+// Open /tv?moments to play the sample's live challenge through all three and both 1st moments,
+// or /tv?first for just the 1st moments.
 import { useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import { keyframes } from '@mui/material/styles';
-import { areRivals, challengeView } from '../sample/league';
+import { areRivals, challengeView, countedMachines, currentWeek, machineBoard, seasonHigh } from '../sample/league';
+import { formatScore } from '../lib/format';
 import type { SampleState, STeam } from '../sample/types';
 import { colors } from '../theme';
 import { useCalm } from '../hooks';
@@ -17,23 +23,53 @@ import { useCalm } from '../hooks';
 type Moment =
   | { kind: 'thrown'; id: string; from: STeam; to: STeam; machine: string; stake: number; rivals: boolean }
   | { kind: 'clash'; id: string; leader: STeam; other: STeam; machine: string; stake: number; rivals: boolean }
-  | { kind: 'victory'; id: string; winner?: STeam; a: STeam; b: STeam; machine: string; stake: number; rivals: boolean };
+  | { kind: 'victory'; id: string; winner?: STeam; a: STeam; b: STeam; machine: string; stake: number; rivals: boolean }
+  | { kind: 'first' | 'record'; id: string; team: STeam; was?: STeam; machine: string; score: number };
 
 const SHOW_MS = 6500;
 const u = (n: number) => `calc(var(--u) * ${n})`;
 const display = "'Bungee', Impact, sans-serif";
 
-/** What each challenge looks like now, to compare with last time. */
+/** What each challenge, tonight's machine boards and the season highs look like now, to compare with last time. */
 function snapshot(s: SampleState) {
-  return new Map(s.challenges.map((c) => {
+  const challenges = new Map(s.challenges.map((c) => {
     const v = challengeView(s, c);
     const both = v.fromBest !== undefined && v.toBest !== undefined;
     return [c.id, { status: c.status, leader: both ? v.leader?.teamId : undefined }];
   }));
+  const week = currentWeek(s);
+  const tops = new Map<string, string | undefined>();
+  const highs = new Map<string, { teamId: string; score: number } | undefined>();
+  for (const id of week.state === 'open' ? countedMachines(s, week) : []) {
+    tops.set(id, machineBoard(s, week.week, id)[0]?.team.teamId);
+    const h = seasonHigh(s, id);
+    highs.set(id, h && { teamId: h.teamId, score: h.score });
+  }
+  return { challenges, week: week.week, tops, highs };
 }
 
-function momentsBetween(s: SampleState, before: ReturnType<typeof snapshot>): Moment[] {
+/** A team took over 1st on a machine tonight, or set a new season high (only once there was one to beat). */
+function firstsBetween(s: SampleState, before: ReturnType<typeof snapshot>): Moment[] {
   const out: Moment[] = [];
+  const week = currentWeek(s);
+  if (week.week !== before.week || week.state !== 'open') return out;
+  const teamOf = (id?: string) => s.teams.find((t) => t.teamId === id);
+  for (const id of countedMachines(s, week)) {
+    const name = s.machines.find((m) => m.machineId === id)?.name ?? id;
+    const high = seasonHigh(s, id), wasHigh = before.highs.get(id);
+    const rows = machineBoard(s, week.week, id), wasTop = before.tops.get(id);
+    if (high && wasHigh && high.score > wasHigh.score && teamOf(high.teamId)) {
+      out.push({ kind: 'record', id: `record-${id}-${high.score}`, team: teamOf(high.teamId)!, was: high.teamId === wasHigh.teamId ? undefined : teamOf(wasHigh.teamId), machine: name, score: high.score });
+    } else if (rows[0] && wasTop && rows[0].team.teamId !== wasTop) {
+      out.push({ kind: 'first', id: `first-${week.week}-${id}-${rows[0].best.score}`, team: rows[0].team, was: teamOf(wasTop), machine: name, score: rows[0].best.score });
+    }
+  }
+  return out;
+}
+
+function momentsBetween(s: SampleState, snap: ReturnType<typeof snapshot>): Moment[] {
+  const out: Moment[] = [];
+  const before = snap.challenges;
   for (const c of s.challenges) {
     const was = before.get(c.id);
     const v = challengeView(s, c);
@@ -48,6 +84,22 @@ function momentsBetween(s: SampleState, before: ReturnType<typeof snapshot>): Mo
       const winner = c.winnerTeamId ? (c.winnerTeamId === v.from.teamId ? v.from : v.to) : undefined;
       out.push({ kind: 'victory', id: `${c.id}-won`, winner, a: v.from, b: v.to, ...base });
     }
+  }
+  return [...out, ...firstsBetween(s, snap)];
+}
+
+/** A demo of both 1st moments on tonight's (or the last) board. */
+function demoFirsts(s: SampleState): Moment[] {
+  const week = currentWeek(s);
+  const out: Moment[] = [];
+  for (const id of countedMachines(s, week)) {
+    const rows = machineBoard(s, week.week, id);
+    const name = s.machines.find((m) => m.machineId === id)?.name ?? id;
+    if (rows.length >= 2 && !out.some((m) => m.kind === 'first')) out.push({ kind: 'first', id: 'demo-first', team: rows[0]!.team, was: rows[1]!.team, machine: name, score: rows[0]!.best.score });
+    const high = seasonHigh(s, id);
+    const runnerUp = s.scores.filter((x) => x.machineId === id && x.status === 'active' && x.teamId !== high?.teamId).sort((a, b) => b.score - a.score)[0];
+    const team = s.teams.find((t) => t.teamId === high?.teamId);
+    if (high && team && !out.some((m) => m.kind === 'record')) out.push({ kind: 'record', id: 'demo-record', team, was: s.teams.find((t) => t.teamId === runnerUp?.teamId), machine: name, score: high.score });
   }
   return out;
 }
@@ -72,8 +124,10 @@ function demoMoments(s: SampleState): Moment[] {
 export default function TvMoments({ league }: { league: SampleState }) {
   const calm = useCalm();
   const last = useRef<ReturnType<typeof snapshot> | null>(null);
-  const [queue, setQueue] = useState<Moment[]>(() =>
-    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('moments') ? demoMoments(league) : []);
+  const [queue, setQueue] = useState<Moment[]>(() => {
+    const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : undefined;
+    return q?.has('moments') ? [...demoMoments(league), ...demoFirsts(league)] : q?.has('first') ? demoFirsts(league) : [];
+  });
   useEffect(() => {
     const now = snapshot(league);
     // The first look only remembers: nothing that happened before the TV was turned on plays.
@@ -96,6 +150,7 @@ export default function TvMoments({ league }: { league: SampleState }) {
       {current.kind === 'thrown' && <Thrown m={current} calm={calm} />}
       {current.kind === 'clash' && <Clash m={current} calm={calm} />}
       {current.kind === 'victory' && <Victory m={current} calm={calm} />}
+      {(current.kind === 'first' || current.kind === 'record') && <TakesFirst m={current} calm={calm} />}
     </Box>
   );
 }
@@ -212,6 +267,49 @@ function Victory({ m, calm }: { m: Extract<Moment, { kind: 'victory' }>; calm: b
           <Small>{m.a.teamName} and {m.b.teamName} tied on {m.machine}. No points move.</Small>
         </>
       )}
+    </Box>
+  );
+}
+
+const crown = keyframes({ '0%, 30%': { transform: 'translateY(-30vh) rotate(-20deg)', opacity: 0 }, '45%': { transform: 'translateY(0) rotate(6deg)', opacity: 1 }, '55%, 100%': { transform: 'translateY(0) rotate(0)', opacity: 1 } });
+const dropAway = keyframes({ '0%, 35%': { transform: 'translate(0,0) rotate(0)', opacity: 0.9 }, '70%, 100%': { transform: 'translate(8vw, 40vh) rotate(30deg)', opacity: 0 } });
+
+function Crown({ color }: { color: string }) {
+  return (
+    <Box component="svg" viewBox="0 0 100 60" aria-hidden sx={{ width: u(16), height: 'auto', display: 'block', mx: 'auto', mb: u(-2), filter: `drop-shadow(0 0 ${u(1.5)} ${color})` }}>
+      <path d="M6 54 L10 14 L30 34 L50 6 L70 34 L90 14 L94 54 Z" fill={color} stroke="#000" strokeWidth="3" strokeLinejoin="round" />
+      {[10, 50, 90].map((x, i) => <circle key={x} cx={x} cy={[14, 6, 14][i]} r="5" fill={colors.paleYellow} />)}
+    </Box>
+  );
+}
+
+/** A team takes 1st on a machine tonight, or (bigger) sets a new season high. */
+function TakesFirst({ m, calm }: { m: Extract<Moment, { kind: 'first' | 'record' }>; calm: boolean }) {
+  const record = m.kind === 'record';
+  const color = record ? colors.coral : colors.lime;
+  return (
+    <Box sx={{ width: '100%', position: 'relative' }}>
+      {record && <Burst calm={calm} />}
+      <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: u(6), minHeight: u(record ? 44 : 36), zIndex: 1 }}>
+        <Box sx={{ animation: anim(calm, pop, 900) }}>
+          <Box sx={{ animation: anim(calm, crown, 1600) }}><Crown color={color} /></Box>
+          <Avatar team={m.team} size={record ? 32 : 26} />
+        </Box>
+        {m.was && (
+          <Box sx={{ animation: calm ? undefined : `${dropAway} 2600ms ease-in both`, opacity: calm ? 0.35 : undefined }}>
+            <Avatar team={m.was} size={14} />
+          </Box>
+        )}
+      </Box>
+      <Box sx={{ animation: anim(calm, pop, 700, '900ms'), position: 'relative', zIndex: 1 }}>
+        {record && <Big color={colors.coral} size={8}>New season high</Big>}
+        <Box sx={{ mt: u(1) }}><Big color={colors.lime} size={record ? 6 : 7}>{m.team.teamName}</Big></Box>
+        <Big size={4.5}>{record ? `on ${m.machine}` : `takes 1st on ${m.machine}`}</Big>
+        <Small>
+          {formatScore(m.score)}
+          {m.was ? (record ? `. The best all season, over ${m.was.teamName}.` : `. ${m.was.teamName} drops to 2nd.`) : record ? '. The best all season.' : '.'}
+        </Small>
+      </Box>
     </Box>
   );
 }

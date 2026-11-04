@@ -388,3 +388,9 @@ test('the bar TV plays the challenge moments', async ({ page }) => {
   await open(page, '/tv?moments');
   await expect(page.getByTestId('tv-moment')).toContainText('challenges');
 });
+
+test('the bar TV celebrates a new 1st on a machine, and a new season high bigger', async ({ page }) => {
+  await open(page, '/tv?first');
+  await expect(page.getByTestId('tv-moment')).toContainText('takes 1st on');
+  await expect(page.getByTestId('tv-moment')).toContainText('New season high', { timeout: 10_000 });
+});

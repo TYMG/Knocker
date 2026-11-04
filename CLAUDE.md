@@ -712,6 +712,11 @@ Keep this current: tick off what's done, add what comes up.
         I Get Around (seats on 2+ teams, counted by partner, so a renamed team is one team)
   - [ ] Alert when someone takes your 1st on a machine (in the app), and a bar TV celebration
         for a new 1st, like the challenge moments
+        - [x] TV (built Nov 4, ui/TvMoments.tsx): "first" when a team takes over 1st on a
+              machine tonight (crown, old leader drops away, "X drops to 2nd"); "record", bigger,
+              for a new season high (replaces "first" for the same score). Only when there was a
+              leader / a high to beat. Demo: /tv?first (and /tv?moments plays all five)
+        - [ ] The in-app alert for the team that lost 1st
   - [ ] Share cards for badges and recaps
   - [ ] All-time machine records (across seasons)
   - [ ] Check in by QR code

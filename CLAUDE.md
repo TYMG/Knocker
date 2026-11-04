@@ -674,7 +674,18 @@ Keep this current: tick off what's done, add what comes up.
   Ring (won a past season); Doctor's Orders (beat your best on the machine the Love Dr. named).
   Dropped by Matt: Every machine, Always ready.
 - [ ] Round 2 picks (Matt, Nov 4). Scope each with Matt, one question at a time, then build:
-  - [ ] FIRST: player accounts. Log in as a player with a real password (normal password rules).
+  - [x] FIRST: player accounts (built Nov 4). Code: api/src/players.ts (accounts, careers),
+        playerTeams.ts (start a team, invites), shared/password.ts, shared/league/players.ts
+        (careers), web pages/Account.tsx (/account, /account/new, /account/team, /account/reset),
+        pages/PlayerCareer.tsx (/players/:id), ui/PlayerNames.tsx. Stored in the PLAYERS
+        partition: PLAYER#<id> (phone sealed, scrypt password, version for log-outs),
+        PLAYERPHONE#<hmac> (one account per phone), INVITE#<id> (7 days). Player token header
+        x-player-token, 30 days. Teams carry playerIds; the league keeps public profiles in
+        players. Sample: Riley's career has 2 seasons (champion last season with Jonah).
+        Not yet: solo waitlist and sub list aren't linked to accounts (subs show on careers only
+        once they are); no text or push for an invite; an admin can't reset a player's password,
+        and the texted reset needs texting approval first.
+        Log in as a player with a real password (normal password rules).
         Optional: a player can stay team-only, but the app must say plainly that then only the
         team is tracked, not them across seasons. Matt's answers (Nov 4):
         - Log in with phone number + password; a forgotten password resets by texted code

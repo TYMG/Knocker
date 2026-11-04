@@ -323,7 +323,11 @@ test('the champions of a past season can be shared as a Stories-sized picture', 
   await page.locator('main a[href^="/seasons/"]').first().click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: /Share the champions/ }).click();
-  expect((await download).suggestedFilename()).toMatch(/^champions-.*\.png$/);
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^champions-.*\.png$/);
+  // Wait for the download to finish: one left half-done can keep the browser from closing at the
+  // end of the run, so the test run never ends.
+  expect((await (await import('node:fs/promises')).stat((await file.path())!)).size).toBeGreaterThan(10_000);
 });
 
 test('an admin sets the account and hashtag the share cards carry, cleaned up', async ({ page }) => {

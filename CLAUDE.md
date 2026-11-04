@@ -736,6 +736,7 @@ Keep this current: tick off what's done, add what comes up.
         on "I'm here"; the admin still confirms, because /tv can be seen from anywhere. The bar TV
         code opens /check-in while check-in is open; Admin > Check in has the code to print.
         Machine stickers are real codes too now.
+        Matt scanned it on a real phone Nov 4: works.
   - [ ] Photo wall: Matt wants more detail before deciding
   - [ ] Last: post to @POCPBC automatically (Matt checks the Instagram account type)
 - [ ] Matt: run the rehearsal kit once ahead of Dec 14 (league.sh demo, loadtest.sh, clear)

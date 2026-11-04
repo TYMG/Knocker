@@ -9,6 +9,7 @@ import { seasonOver } from '../sample/league';
 import { useLeague } from '../hooks';
 import EmptyNote from './EmptyNote';
 import Tag from './Tag';
+import ShareButton from './ShareButton';
 
 const ORDER: Badge['kind'][] = ['bonus', 'machine', 'night', 'challenge', 'timing', 'long-haul'];
 
@@ -22,7 +23,7 @@ export function groupBadges(badges: Badge[]) {
   return [...groups.values()].sort((a, b) => ORDER.indexOf(a.badge.kind) - ORDER.indexOf(b.badge.kind));
 }
 
-export default function BadgeList({ badges, compact = false, final, limit }: { badges: Badge[]; compact?: boolean; /** A finished season: points are won, not "if it holds". */ final?: boolean; /** Show this many, with a button for the rest. */ limit?: number }) {
+export default function BadgeList({ badges, compact = false, final, limit, share }: { badges: Badge[]; compact?: boolean; /** A finished season: points are won, not "if it holds". */ final?: boolean; /** Show this many, with a button for the rest. */ limit?: number; /** Your own badges: a Share card for each (Nov 4). */ share?: { who: string; photo?: string } }) {
   const league = useLeague();
   const over = final ?? seasonOver(league);
   const [all, setAll] = useState(false);
@@ -40,6 +41,11 @@ export default function BadgeList({ badges, compact = false, final, limit }: { b
           </Box>
           {!compact && <Typography variant="body2" color="textSecondary" sx={{ mt: 0.25 }}>{details.length > 1 ? details.slice(0, 3).join(' · ') + (details.length > 3 ? ' …' : '') : details[0]}</Typography>}
           {badge.points && <Box sx={{ mt: 0.5 }}><Tag tone={over ? 'live' : 'good'}>{over ? `+${badge.points} points` : `+${badge.points} if it holds`}</Tag></Box>}
+          {share && (!badge.points || over) && (
+            <Box sx={{ mt: 0.75 }}>
+              <ShareButton kicker="Badge earned" title={badge.name} lines={[share.who, details.length > 1 ? `${details.length} times` : details[0]!]} photo={share.photo} name={`badge-${badge.id}`} />
+            </Box>
+          )}
         </Box>
       ))}
     </Box>

@@ -79,3 +79,18 @@ describe('player careers', () => {
     expect(now.teams.find((t) => t.teamId === 'bumper-crop')!.playerIds).toEqual(['pl-hana', null]);
   });
 });
+
+describe('all-time machine records', () => {
+  it('ranks the best game of each team and season on a machine, across seasons', async () => {
+    const { allTimeRecords } = await import('../../shared/league/stats.js');
+    const { samplePast } = await import('../../web/src/sample/pastSeason.js');
+    const now = buildSeed();
+    const past = samplePast();
+    const name = now.machines[0]!.name;
+    const rows = allTimeRecords([{ title: 'This season', current: true, league: now }, { title: past.season.title, current: false, league: past.league }], name, 50);
+    expect(rows.length).toBeGreaterThan(0);
+    for (let i = 1; i < rows.length; i++) expect(rows[i - 1]!.score).toBeGreaterThanOrEqual(rows[i]!.score);
+    expect(new Set(rows.map((r) => `${r.season}|${r.teamName}`)).size).toBe(rows.length);
+    expect(allTimeRecords([{ title: 'This season', current: true, league: now }], 'No Such Machine')).toEqual([]);
+  });
+});

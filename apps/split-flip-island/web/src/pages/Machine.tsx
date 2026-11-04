@@ -22,6 +22,7 @@ import { Row, RowCard } from '../ui/Rows';
 import ScoreDisplay from '../ui/ScoreDisplay';
 import ShareButton from '../ui/ShareButton';
 import MachineStats from '../ui/MachineStats';
+import AllTimeRecords from '../ui/AllTimeRecords';
 import MachineGuide from '../ui/MachineGuide';
 import { MachineReportNote, ReportMachineButton } from '../ui/MachineReports';
 import ScorePhoto from '../ui/ScorePhoto';
@@ -311,6 +312,8 @@ export default function Machine() {
             <EmptyNote>Nobody has played it yet.</EmptyNote>
           )}
         </Section>
+
+        <AllTimeRecords machineName={machine.name} />
 
         {stats.season && (
           <Section title="Machine stats">

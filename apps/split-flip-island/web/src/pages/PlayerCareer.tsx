@@ -82,7 +82,7 @@ export default function PlayerCareer() {
               <Stack spacing={2}>
                 <Box data-testid="career-badges">
                   <Typography variant="overline" color="textSecondary">Career</Typography>
-                  <BadgeList badges={careerBadges} final />
+                  <BadgeList badges={careerBadges} final share={mine ? { who: player.name, photo: seasons[0]?.teamPhoto } : undefined} />
                 </Box>
                 {/* A team's badges belong to the team: each set says which team, which season. */}
                 {withBadges.map((x) => (

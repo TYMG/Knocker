@@ -29,7 +29,7 @@ import { keyframes } from '@mui/material/styles';
 import { useLeague, useLiveOn, useOutsider } from '../hooks';
 import { setLive } from '../live/sync';
 import { SAMPLE_BAR_HEIGHT } from '../layout/SampleBar';
-import { countedMachines, lineCount, linesView, location, machine as machineOf, machineBoard, nightStatus, tonightRows, weekLabel, type LineView, type TonightRow } from '../sample/league';
+import { checkInWindow, countedMachines, lineCount, linesView, location, machine as machineOf, machineBoard, nightStatus, tonightRows, weekLabel, type LineView, type TonightRow } from '../sample/league';
 import { longDate } from '../sample/time';
 import { colors } from '../theme';
 import CodeBox from '../ui/CodeBox';
@@ -58,6 +58,7 @@ export default function Tv() {
     if (!liveOn && new URLSearchParams(window.location.search).has('live')) void setLive(true);
   }, [liveOn]);
   const night = nightStatus(league);
+  const checkInOpen = checkInWindow(league).open;
   const week = night.week;
   const label = weekLabel(week.week);
   const rows = tonightRows(league);
@@ -186,9 +187,9 @@ export default function Tv() {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: u(2), p: u(1.6), border: line, borderRadius: u(1.2), bgcolor: colors.card, flexShrink: 0 }}>
             {/* CodeBox only takes a size in pixels, so its box is resized here to follow the screen. */}
             <Box sx={{ flexShrink: 0, '& > [role="img"]': { width: u(13), height: u(13), p: u(0.9) } }}>
-              <CodeBox to={night.open ? '/' : '/standings'} />
+              <CodeBox to={checkInOpen ? '/check-in' : '/standings'} />
             </Box>
-            <Box sx={{ fontSize: u(3), fontWeight: 700, lineHeight: 1.15 }}>{night.open ? 'Scan to get in line or post a score' : 'Scan to see the full standings'}</Box>
+            <Box sx={{ fontSize: u(3), fontWeight: 700, lineHeight: 1.15 }}>{night.open ? 'Scan to check in, get in line or post a score' : checkInOpen ? 'Scan to check in' : 'Scan to see the full standings'}</Box>
           </Box>
         </Box>
       </Box>

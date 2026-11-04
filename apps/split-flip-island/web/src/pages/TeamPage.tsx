@@ -155,7 +155,7 @@ export default function TeamPage() {
         <HeadToHeadSection teamId={team.teamId} />
 
         <Section title="Badges">
-          <TeamBadges teamId={team.teamId} />
+          <TeamBadges teamId={team.teamId} mine={isMine} />
         </Section>
 
         <Section title="Best score on each machine">
@@ -279,8 +279,9 @@ function HeadToHeadSection({ teamId }: { teamId: string }) {
 }
 
 /** Earned and in progress, in two tabs. */
-function TeamBadges({ teamId }: { teamId: string }) {
+function TeamBadges({ teamId, mine }: { teamId: string; mine: boolean }) {
   const league = useLeague();
   const earned = teamBadges(league, teamId);
-  return <BadgeTabs earned={<BadgeList badges={earned} />} earnedCount={groupBadges(earned).length} progress={teamBadgeProgress(league, teamId)} />;
+  const team = league.teams.find((t) => t.teamId === teamId);
+  return <BadgeTabs earned={<BadgeList badges={earned} share={mine && team ? { who: team.teamName, photo: team.photo } : undefined} />} earnedCount={groupBadges(earned).length} progress={teamBadgeProgress(league, teamId)} />;
 }

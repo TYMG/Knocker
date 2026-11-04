@@ -130,3 +130,40 @@ export function rivalries(s: SampleState): { a: string; b: string; played: numbe
   }
   return [...pairs.values()].filter((p) => p.played >= RIVAL_CHALLENGES);
 }
+
+// ---- All-time machine records (Matt, Nov 4) ----
+// The best scores ever on a machine, across every season. Machines are matched by name, since a
+// season's machine ids are its own.
+
+export interface AllTimeRecord {
+  score: number;
+  teamName: string;
+  teamPhoto: string;
+  /** The team's players, for the record books. */
+  players: string[];
+  season: string;
+  current: boolean;
+  week: number;
+}
+
+export function allTimeRecords(sources: { title: string; current: boolean; league: SampleState }[], machineName: string, top = 5): AllTimeRecord[] {
+  const name = machineName.trim().toLowerCase();
+  const out: AllTimeRecord[] = [];
+  for (const src of sources) {
+    const s = src.league;
+    const ids = new Set(s.machines.filter((m) => m.name.trim().toLowerCase() === name).map((m) => m.machineId));
+    for (const x of s.scores) {
+      if (!ids.has(x.machineId) || x.status !== 'active') continue;
+      const t = s.teams.find((y) => y.teamId === x.teamId);
+      if (!t) continue;
+      out.push({ score: x.score, teamName: t.teamName, teamPhoto: t.photo, players: t.players.filter(Boolean), season: src.title, current: src.current, week: x.week });
+    }
+  }
+  // One line per team and season: its best game.
+  const best = new Map<string, AllTimeRecord>();
+  for (const r of out.sort((a, b) => b.score - a.score)) {
+    const k = `${r.season}|${r.teamName}`;
+    if (!best.has(k)) best.set(k, r);
+  }
+  return [...best.values()].slice(0, top);
+}

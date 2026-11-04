@@ -5,6 +5,7 @@
 import Button from '@mui/material/Button';
 import { playersLine } from '../../ui/players';
 import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import { useAppDispatch, useLeague } from '../../hooks';
 import { nightStatus, teamsIn } from '../../sample/league';
 import { sample } from '../../sample/slice';
@@ -16,6 +17,7 @@ import Page from '../../ui/Page';
 import { Row, RowCard, RowText } from '../../ui/Rows';
 import Section from '../../ui/Section';
 import TeamAvatar from '../../ui/TeamAvatar';
+import CodeBox from '../../ui/CodeBox';
 import { ADMIN_HOME, NightClosed } from './nightShared';
 import { checkInWindow } from '../../sample/league';
 
@@ -49,6 +51,16 @@ export default function CheckIn() {
   return (
     <Page title="Check in teams" subtitle={summary} back={ADMIN_HOME}>
       <Stack spacing={3}>
+        <Section small title="Check in by QR code">
+          {/* The same code is on the bar TV. Scanning opens "I'm here"; you still confirm below. */}
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+            <CodeBox to="/check-in" size={132} />
+            <Stack spacing={1} sx={{ minWidth: 0 }}>
+              <Typography variant="body2">Teams scan this (or the code on the bar TV) to tap "I'm here". They show up under "Says they're here" for you to confirm.</Typography>
+              <Button size="small" variant="outlined" onClick={() => window.print()} sx={{ alignSelf: 'flex-start' }}>Print it</Button>
+            </Stack>
+          </Stack>
+        </Section>
         {waiting.length > 0 && (
           <Section small title="Says they're here" aside={waiting.length}>
             <RowCard>

@@ -710,16 +710,26 @@ Keep this current: tick off what's done, add what comes up.
         New player badges (Matt): Career Marathon ★/★★/★★★ (100/250/500 games, every season),
         Stand-In (subbed 3 times), Original Islander (played the oldest season there is),
         I Get Around (seats on 2+ teams, counted by partner, so a renamed team is one team)
-  - [ ] Alert when someone takes your 1st on a machine (in the app), and a bar TV celebration
+  - [x] Alert when someone takes your 1st on a machine (in the app), and a bar TV celebration
         for a new 1st, like the challenge moments
         - [x] TV (built Nov 4, ui/TvMoments.tsx): "first" when a team takes over 1st on a
               machine tonight (crown, old leader drops away, "X drops to 2nd"); "record", bigger,
               for a new season high (replaces "first" for the same score). Only when there was a
               leader / a high to beat. Demo: /tv?first (and /tv?moments plays all five)
-        - [ ] The in-app alert for the team that lost 1st
-  - [ ] Share cards for badges and recaps
-  - [ ] All-time machine records (across seasons)
-  - [ ] Check in by QR code
+        - [x] In the app (ui/FirstWatcher.tsx, live only like badge toasts): "X just took your
+              1st on Godzilla. Get back in line!" No text or push for it.
+  - [x] Share cards for badges and recaps (Nov 4): a Share button on each of your own badges
+        (team page, your career) and on each week's recap (season recap: the night's winner;
+        your team recap: your night)
+  - [x] All-time machine records (Nov 4): shared/league/stats.ts allTimeRecords (machines
+        matched by name; best game per team per season, top 5), ui/AllTimeRecords.tsx on each
+        machine page. Live: reads archived seasons once (GET /api/seasons, /seasons/{id}).
+        The sample's past season reuses this season's scores, so its records repeat.
+  - [x] Check in by QR code (Nov 4): ui/CodeBox.tsx is now a real QR code (qrcode-generator,
+        new dependency: run npm install in web/). /check-in (pages/CheckInScan.tsx) lands a team
+        on "I'm here"; the admin still confirms, because /tv can be seen from anywhere. The bar TV
+        code opens /check-in while check-in is open; Admin > Check in has the code to print.
+        Machine stickers are real codes too now.
   - [ ] Photo wall: Matt wants more detail before deciding
   - [ ] Last: post to @POCPBC automatically (Matt checks the Instagram account type)
 - [ ] Matt: run the rehearsal kit once ahead of Dec 14 (league.sh demo, loadtest.sh, clear)

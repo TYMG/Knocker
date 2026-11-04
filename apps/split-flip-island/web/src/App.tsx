@@ -26,6 +26,7 @@ import Machine from './pages/Machine';
 import SignUp from './pages/SignUp';
 import Submit from './pages/Submit';
 import TeamHome from './pages/TeamHome';
+import CheckInScan from './pages/CheckInScan';
 import { AccountHome, CreateAccount, ResetPassword, StartTeam } from './pages/Account';
 import AdminPlayers from './pages/admin/Players';
 import PlayerCareer from './pages/PlayerCareer';
@@ -177,6 +178,7 @@ export default function App() {
               <Route path="/lines/join/:machineId" element={<LineJoin />} />
               <Route path="/submit" element={<Submit />} />
             </Route>
+            <Route path="/check-in" element={<CheckInScan />} />
             <Route path="/team/setup" element={<TeamSetup />} />
             <Route path="/challenges" element={<Challenges />} />
             <Route path="/love-dr" element={<LoveDrAnalysis />} />

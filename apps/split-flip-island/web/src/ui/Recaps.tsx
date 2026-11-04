@@ -5,6 +5,7 @@ import { Link as RouterLink } from 'react-router';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
+import ShareButton from './ShareButton';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -37,6 +38,13 @@ export function SeasonRecapCard({ r }: { r: SeasonRecap }) {
     <Card sx={{ p: 2 }} id={`week-${r.week}`} data-testid="season-recap">
       <Typography variant="h4" component="h3">Week {r.week}</Typography>
       <Typography color="textSecondary">{longDate(r.date)} · {r.teams} teams · {r.games} games</Typography>
+      {r.podium[0] && (
+        <Box sx={{ mt: 1 }}>
+          <ShareButton kicker={`Week ${r.week} recap`} title={r.podium[0].team.teamName}
+            lines={[`Top of the night, ${pts(r.podium[0].points)}`, r.highs.length ? `${r.highs.length} new season ${r.highs.length === 1 ? 'high' : 'highs'}` : `${r.games} games played`]}
+            photo={r.podium[0].team.photo} name={`recap-week-${r.week}`} />
+        </Box>
+      )}
       {r.podium.length > 0 && (
         <Part title="Top of the night">
           {r.podium.map((p) => <Typography key={p.team.teamId}><b>{ordinal(p.rank)}</b> {p.team.teamName}, {pts(p.points)}</Typography>)}
@@ -81,7 +89,7 @@ export function SeasonRecapCard({ r }: { r: SeasonRecap }) {
 }
 
 /** One week's private recap for a team, ending with the Love Dr.'s note. */
-export function TeamRecapCard({ r, teamName }: { r: TeamRecap; teamName?: string }) {
+export function TeamRecapCard({ r, teamName, share }: { r: TeamRecap; teamName?: string; /** Your team: a Share card for the week. */ share?: { teamName: string; photo?: string } }) {
   const move = r.season?.change === undefined || r.season.change === 0 ? '' : r.season.change > 0 ? `, up ${r.season.change}` : `, down ${-r.season.change}`;
   return (
     <Box data-testid="team-recap">
@@ -90,6 +98,13 @@ export function TeamRecapCard({ r, teamName }: { r: TeamRecap; teamName?: string
         {r.night ? `${ordinal(r.night.rank)} of ${r.night.of} with ${pts(r.night.points)}, ${r.night.games} games.` : "You didn't play this night."}
         {r.season ? ` ${ordinal(r.season.rank)} in the season${move}.` : ''}
       </Typography>
+      {share && r.night && (
+        <Box sx={{ mt: 1 }}>
+          <ShareButton kicker={`Week ${r.week}`} title={share.teamName}
+            lines={[`${ordinal(r.night.rank)} of ${r.night.of} tonight, ${pts(r.night.points)}`, r.season ? `${ordinal(r.season.rank)} in the season` : `${r.night.games} games`]}
+            photo={share.photo} name={`week-${r.week}-${share.teamName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`} />
+        </Box>
+      )}
       {r.machines.length > 0 && (
         <Part title="Your machines">
           {r.machines.map((m) => <Typography key={m.machine.machineId}>{m.machine.name}: {ordinal(m.rank)}, best {shortScore(m.best.score)} ({m.games} {m.games === 1 ? 'game' : 'games'})</Typography>)}
@@ -129,6 +144,7 @@ export function TeamRecapList({ teamId }: { teamId: string }) {
   const league = useLeague();
   const recaps = useMemo(() => recapWeeks(league).map((w) => teamRecap(league, teamId, w)).filter((r): r is TeamRecap => !!r), [league, teamId]);
   const [open, setOpen] = useState<number | null>(recaps[0]?.week ?? null);
+  const team = league.teams.find((t) => t.teamId === teamId);
   if (recaps.length === 0) return null;
   return (
     <Box component="section" aria-labelledby="team-recaps">
@@ -142,7 +158,7 @@ export function TeamRecapList({ teamId }: { teamId: string }) {
               <span><b>Week {r.week}</b> · {r.night ? `${ordinal(r.night.rank)} that night` : 'Did not play'}</span>
               <span aria-hidden>{open === r.week ? '−' : '+'}</span>
             </Button>
-            {open === r.week && <Box sx={{ px: 2, pb: 2 }}><TeamRecapCard r={r} /></Box>}
+            {open === r.week && <Box sx={{ px: 2, pb: 2 }}><TeamRecapCard r={r} share={team && { teamName: team.teamName, photo: team.photo }} /></Box>}
           </Card>
         ))}
       </Stack>

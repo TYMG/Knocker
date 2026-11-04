@@ -394,3 +394,22 @@ test('the bar TV celebrates a new 1st on a machine, and a new season high bigger
   await expect(page.getByTestId('tv-moment')).toContainText('takes 1st on');
   await expect(page.getByTestId('tv-moment')).toContainText('New season high', { timeout: 10_000 });
 });
+
+// Nov 4: all-time records, check-in by QR code, share cards for badges and recaps.
+test('a machine page shows its all-time records across seasons', async ({ page }) => {
+  await open(page, '/machines/godzilla');
+  await expect(page.getByRole('heading', { name: 'All-time records' })).toBeVisible();
+  await expect(page.getByText('Record', { exact: true })).toBeVisible();
+});
+
+test('the check-in code opens check-in for a team', async ({ page }) => {
+  await open(page, '/check-in', 'Team');
+  await expect(page.getByRole('heading', { name: /check/i }).first()).toBeVisible();
+});
+
+test('your own badges and recaps have Share cards', async ({ page }) => {
+  await open(page, '/teams/left-and-right', 'Team');
+  await expect(page.getByRole('button', { name: /Badge earned/ }).first()).toBeVisible();
+  await go(page, '/standings/recaps');
+  await expect(page.getByRole('button', { name: /recap/ }).first()).toBeVisible();
+});

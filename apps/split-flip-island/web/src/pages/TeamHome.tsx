@@ -158,7 +158,7 @@ function SeasonTab({ team }: { team: STeam }) {
  * Checking in: the team taps "I'm here" when it arrives, and the request waits on the admin's
  * Check In page until an admin confirms. The admin can still check a team in by hand.
  */
-function CheckInCard({ teamId }: { teamId: string }) {
+export function CheckInCard({ teamId }: { teamId: string }) {
   const league = useLeague();
   const dispatch = useAppDispatch();
   const asked = league.checkInRequests?.[teamId];

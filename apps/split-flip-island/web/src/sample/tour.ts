@@ -116,6 +116,12 @@ export const TOUR: TourPage[] = [
     tryIt: 'Scroll slowly: the flippers and pinballs move at a different speed from the text. Turn Effects off in Settings (the gear) and they stop.'
   },
   {
+    path: '/check-in', example: '/check-in', title: 'Check in by QR code', group: 'On league night', role: 'team',
+    who: 'A logged-in team who scanned the code on the bar TV or the check-in poster.',
+    when: 'From 30 minutes before the night until it closes.',
+    does: ['Tap I\'m here (with a sub if someone is out); the league admin confirms.', 'Already checked in: buttons for Lines and Post a score.']
+  },
+  {
     path: '/lines', example: '/lines', title: 'Lines', group: 'On league night', role: 'team',
     who: 'A logged-in team.',
     when: 'Before walking to a machine.',

@@ -49,9 +49,34 @@ export const TOUR: TourPage[] = [
   },
   {
     path: '/login', example: '/login', title: 'Log in', group: 'Getting in', role: 'visitor',
-    who: 'A team that already signed up.',
+    who: 'A player with an account, or a team that already signed up.',
     when: 'On a new phone, or after logging out.',
-    does: ['Type the team name and PIN.', 'Forgot the PIN? An admin resets it at the bar.', 'The league admin log-in is linked at the bottom.']
+    does: ['With your player account: phone number and password. Forgot it? A texted code resets it.', "With your team's PIN: team name and PIN, for team-only players or a shared phone. An admin resets a PIN at the bar.", 'The league admin log-in is linked at the bottom.']
+  },
+  {
+    path: '/account/new', example: '/account/new', title: 'Make your player account', group: 'Getting in', role: 'visitor',
+    who: 'Anyone who wants to play.',
+    when: 'Before starting a team, or any time.',
+    does: ['Your name, pronouns, phone and a password (at least 10 characters, not a common one, not your phone number).', 'Your own stats, badges and seasons follow you, whoever your partner is. Playing team only is still allowed.'],
+    tryIt: 'In the demo nothing is saved.'
+  },
+  {
+    path: '/account', example: '/account', title: 'Your account', group: 'Getting in', role: 'team',
+    who: 'A player logged in to their account.',
+    when: 'Starting a team, answering a partner\'s invite, or changing settings.',
+    does: ['Your team this season, or Start a team.', "A partner's invite to say yes or no to.", 'Your career, keeping it private, your password, and deleting the account.']
+  },
+  {
+    path: '/account/team', example: '/account/team', title: 'Start a team', group: 'Getting in', role: 'visitor',
+    who: 'A player with an account and no team yet.',
+    when: 'Before the season, or between seasons.',
+    does: ['Team name, a photo of the two of you and a team PIN.', 'Your partner has an account? They get an invite and say yes. If not, add them as team only.']
+  },
+  {
+    path: '/account/reset', example: '/account/reset', title: 'Forgot your password?', group: 'Getting in', role: 'visitor',
+    who: 'A player who forgot their password.',
+    when: 'Any time.',
+    does: ['Type your phone number; a 6-digit code is texted to it.', 'Type the code and a new password. Every other phone is logged out.']
   },
   {
     path: '/solo', example: '/solo', title: 'Find a partner', group: 'Getting in', role: 'visitor',

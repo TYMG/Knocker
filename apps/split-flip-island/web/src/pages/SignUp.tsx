@@ -37,6 +37,8 @@ import { refreshLive } from '../live/sync';
 import Page from '../ui/Page';
 import PhotoPicker, { type PickedPhoto } from '../ui/PhotoPicker';
 import TeamAvatar from '../ui/TeamAvatar';
+import Card from '@mui/material/Card';
+import { TEAM_ONLY_NOTE } from './Account';
 import { SoloQuestions, WantsPicker, type Answers } from '../ui/SoloQuestions';
 import type { SoloTraits, Wants } from '../../../shared/league/match';
 
@@ -411,6 +413,16 @@ export default function SignUp() {
     >
       <Stack spacing={2.5}>
         {full && <Alert severity="info">All {league.teamCap} spots are taken. You can still join the waitlist, as a solo player or to hear about next season.</Alert>}
+
+        <Card sx={{ p: 2, border: 2, borderColor: 'primary.main' }}>
+          <Typography variant="h4" component="h2" sx={{ mb: 0.5 }}>Best way in: your own player account</Typography>
+          <Typography sx={{ mb: 1.5 }}>Each of you makes one with your phone and a password. Then one of you starts the team and invites the other. Your own stats, badges and seasons follow you, whoever your partner is.</Typography>
+          <Button component={RouterLink} to="/account/new" variant="contained" color="secondary" size="large" fullWidth>Make my player account</Button>
+        </Card>
+        <Box>
+          <Typography variant="h4" component="h2" sx={{ mb: 0.5 }}>Or sign up as team only</Typography>
+          <Typography color="textSecondary">{TEAM_ONLY_NOTE}</Typography>
+        </Box>
 
         <Box>
           <ToggleButtonGroup exclusive fullWidth color="primary" value={mode} onChange={(_, next: Mode | null) => next && setPicked(next)} aria-label="Who is signing up">

@@ -36,6 +36,7 @@ import TeamAvatar from '../ui/TeamAvatar';
 import { refreshLive } from '../live/sync';
 import { teamPhoto } from '../sample/art';
 import { BUG_REPORT_URL } from '../ui/bugReport';
+import { AccountSettings, useAccount } from './Account';
 
 export default function Settings() {
   const me = useMe();
@@ -67,6 +68,7 @@ export default function Settings() {
           </Section>
         ) : <ChangePinSection />)}
         <AccountSection loggedIn={me.isTeam || me.isAdmin} who={me.isAdmin ? `admin ${league.adminName}` : me.isTeam ? me.team.teamName : ''} />
+        <PlayerAccountPart />
         <Section title="Help">
           <Typography color="textSecondary">Something broken, or an idea for the app?</Typography>
           <Link href={BUG_REPORT_URL} target="_blank" rel="noopener" sx={{ display: 'inline-block', mt: 1, py: 1, fontWeight: 700 }}>
@@ -257,5 +259,19 @@ function TeamPhotoSection() {
         <Button variant="contained" disabled={!photo?.photo || busy} onClick={save} sx={{ mt: 1.5 }}>{busy ? 'Saving…' : 'Save the new photo'}</Button>
       </Card>
     </Section>
+  );
+}
+
+/** A player's own account (Nov 4): private career, password, delete. Only when logged in to one. */
+function PlayerAccountPart() {
+  const { player, reload } = useAccount();
+  if (!player) return null;
+  return (
+    <>
+      <Typography>
+        Logged in to your player account as <b>{player.name}</b>. <Link component={RouterLink} to="/account" sx={{ fontWeight: 700 }}>Your account</Link> · <Link component={RouterLink} to={`/players/${player.playerId}`} sx={{ fontWeight: 700 }}>Your career</Link>
+      </Typography>
+      <AccountSettings player={player} onChange={reload} />
+    </>
   );
 }

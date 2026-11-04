@@ -75,6 +75,15 @@ async function callWith<T>(path: string, adminToken: string, body: unknown): Pro
   return data as T;
 }
 
+export interface PlayerView { playerId: string; name: string; pronouns?: string; private: boolean }
+export interface PlayerAuth { playerToken: string; player: PlayerView; team?: AuthResponse }
+export interface InviteView { inviteId: string; teamName: string; from: string; to: string; createdAt: string }
+/** Keeps a player's log-in, and their team's when they're on one. */
+function keepPlayer(r: PlayerAuth) {
+  tokens.setPlayer(r.playerToken);
+  if (r.team) tokens.setTeam(r.team.token);
+}
+
 /** A past season, as the list shows it (api/src/seasons.ts). */
 export interface SeasonSummary {
   seasonId: string; title: string; startDate: string; endDate: string; teams: number;
@@ -125,6 +134,51 @@ export const live = {
     tokens.setTeam(r.token);
     return r;
   },
+
+  // ---- Player accounts (api/src/players.ts, playerTeams.ts) ----
+
+  async createPlayer(body: { name: string; pronouns?: string; phone: string; password: string }) {
+    const r = await call<PlayerAuth>('players', body);
+    tokens.setPlayer(r.playerToken);
+    return r;
+  },
+  async logInPlayer(phone: string, password: string) {
+    const r = await call<PlayerAuth>('players/login', { phone, password });
+    keepPlayer(r);
+    return r;
+  },
+  resetStart: (phone: string) => call<{ ok: true }>('players/reset/start', { phone }),
+  async resetFinish(phone: string, code: string, password: string) {
+    const r = await call<PlayerAuth>('players/reset', { phone, code, password });
+    keepPlayer(r);
+    return r;
+  },
+  me: () => call<{ player: PlayerView }>('players/me'),
+  updateMe: (body: { private?: boolean; pronouns?: string }) => call<{ player: PlayerView }>('players/me', body),
+  async changePassword(current: string, password: string) {
+    const r = await call<PlayerAuth>('players/me/password', { current, password });
+    tokens.setPlayer(r.playerToken);
+    return r;
+  },
+  async deleteAccount(password: string) {
+    await call<{ ok: true }>('players/me/delete', { password });
+    tokens.setPlayer('');
+  },
+  invites: () => call<{ received: InviteView[]; sent: InviteView[] }>('players/invites'),
+  /** Starts a team: the photo goes up first. Team only: the team is made now; invite: the partner says yes later. */
+  async startTeam(body: { teamName: string; pin: string; texts: boolean; partner: { invite: string } | { teamOnly: { name: string; pronouns?: string; phone: string } } }, photoDataUrl: string) {
+    const up = await call<UploadResponse>('uploads', { purpose: 'team' });
+    await upload(up.photo, await dataUrlToBlob(photoDataUrl));
+    const r = await call<AuthResponse | { invited: InviteView }>('players/team', { ...body, photoKey: up.photo.key });
+    if ('token' in r) tokens.setTeam(r.token);
+    return r;
+  },
+  async answerInvite(inviteId: string, accept: boolean) {
+    const r = await call<AuthResponse | { ok: true }>('players/invites/answer', { inviteId, accept });
+    if ('token' in r) tokens.setTeam(r.token);
+    return r;
+  },
+  cancelInvite: (inviteId: string) => call<{ ok: true }>('players/invites/cancel', { inviteId }),
 
   /** A score: the photo and a small copy go to storage, then the score is posted with them. */
   /** A score's photo goes up first; its keys are kept so a retry never uploads it twice (outbox.ts). */

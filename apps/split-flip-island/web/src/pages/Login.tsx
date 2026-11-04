@@ -1,4 +1,5 @@
-// Log in, at "/login". A team that already signed up types its team name and 4-digit PIN.
+// Log in, at "/login". A player logs in to their own account with phone and password (Nov 4), or
+// a team that already signed up types its team name and 4-digit PIN.
 // Teams still waiting for approval can log in too: they land on a home page that says so.
 //
 // While the app runs on sample data there are no real PINs. Any 4 digits work as long as the
@@ -23,6 +24,7 @@ import { live } from '../live/client';
 import { refreshLive } from '../live/sync';
 import Page from '../ui/Page';
 import TeamAvatar from '../ui/TeamAvatar';
+import { PlayerLogIn, useAccount } from './Account';
 
 const linkSx = { fontWeight: 700, display: 'inline-block', py: 1.25 } as const;
 
@@ -36,6 +38,20 @@ export default function LogIn() {
   const [tried, setTried] = useState(false);
   const liveOn = useAppSelector((x) => x.live.on);
   const [failed, setFailed] = useState('');
+  const account = useAccount();
+
+  // Logged in to a player account with no team yet: their account page is home.
+  if (!me.isTeam && account.player) {
+    return (
+      <Page title="Log in">
+        <Stack spacing={2}>
+          <Typography>You are logged in to your player account as <strong>{account.player.name}</strong>.</Typography>
+          <Button component={RouterLink} to="/account" variant="contained" color="secondary" size="large">Go to your account</Button>
+          <Button variant="outlined" size="large" onClick={() => { live.logOut(); dispatch(sample.logOut()); dispatch(showToast('Logged out')); navigate('/'); }}>Log out</Button>
+        </Stack>
+      </Page>
+    );
+  }
 
   // Already logged in: say who, and offer the way home.
   if (me.isTeam) {
@@ -100,6 +116,10 @@ export default function LogIn() {
 
   return (
     <Page title="Log in">
+      <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>With your player account</Typography>
+      <PlayerLogIn />
+      <Typography variant="h3" component="h2" sx={{ mt: 4, mb: 0.5 }}>With your team's PIN</Typography>
+      <Typography color="textSecondary" sx={{ mb: 1.5 }}>For teams playing team only, or any phone you share.</Typography>
       <Box component="form" noValidate onSubmit={submit}>
         <Stack spacing={2}>
           <TextField

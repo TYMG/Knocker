@@ -10,7 +10,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { playerCareer, type Career } from '../../../shared/league/players';
-import { useLeague, useLiveOn, useMe } from '../hooks';
+import { useLeague, useLiveOn } from '../hooks';
 import { live } from '../live/client';
 import { shortScore } from '../sample/league';
 import { samplePast } from '../sample/pastSeason';
@@ -52,10 +52,9 @@ const Tile = ({ label, value }: { label: string; value: string }) => (
 export default function PlayerCareer() {
   useTopOfPage();
   const { playerId = '' } = useParams();
-  const me = useMe();
   const league = useLeague();
   const { career, error, loading } = useCareer(playerId);
-  const mine = me.isTeam && league.myPlayerId === playerId;
+  const mine = league.myPlayerId === playerId;
 
   if (loading) return <Page title="Player"><Typography color="textSecondary">Loading…</Typography></Page>;
   if (!career) return <Page title="Player"><EmptyNote>{error ?? 'No player found.'}</EmptyNote></Page>;
@@ -74,7 +73,7 @@ export default function PlayerCareer() {
 
         {careerBadges.length > 0 && (
           <Section title="Career badges">
-            <BadgeList badges={careerBadges} />
+            <BadgeList badges={careerBadges} final />
           </Section>
         )}
 
@@ -96,7 +95,7 @@ export default function PlayerCareer() {
                     {x.rank ? `${ordinal(x.rank)} of ${x.of}${x.current ? ' so far' : ''}, ${x.points} points. ` : ''}
                     {x.games} {x.games === 1 ? 'game' : 'games'}.
                   </Typography>
-                  {x.badges.length > 0 && <Box sx={{ mt: 1.5 }}><BadgeList badges={x.badges} compact /></Box>}
+                  {x.badges.length > 0 && <Box sx={{ mt: 1.5 }}><BadgeList badges={x.badges} compact final={!x.current} limit={6} /></Box>}
                 </Card>
               ))}
             </Stack>

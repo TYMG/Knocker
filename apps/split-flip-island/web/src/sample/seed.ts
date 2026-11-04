@@ -268,7 +268,6 @@ export function buildSeed(seed = SEED): SampleState {
     teamCap: 12,
     teams,
     players: teams.flatMap((t) => t.players.flatMap((name, seat) => (t.playerIds?.[seat] ? [{ playerId: t.playerIds[seat]!, name, ...(t.pronouns?.[seat] ? { pronouns: t.pronouns[seat] } : {}) }] : []))),
-    myPlayerId: playerId('Riley'),
     locations: [{ locationId: 'lymans', name: "Lyman's" }],
     machines,
     weeks,

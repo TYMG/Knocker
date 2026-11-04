@@ -126,3 +126,45 @@ test('a past season downloads as spreadsheet files, with no phone numbers', asyn
   expect(text).toContain('Nudge Nudge');
   expect(text).not.toMatch(/\(\d{3}\) \d{3}-\d{4}|202555/);
 });
+
+// Player accounts (Nov 4): make an account, start a team, and a player's career across seasons.
+test('a player makes an account, then starts a team with a team-only partner', async ({ page }) => {
+  await open(page, '/join');
+  await page.getByRole('link', { name: 'Make my player account' }).click();
+  await page.getByLabel('Your first name').fill('Jada');
+  await page.getByLabel('Phone number').fill('2025550177');
+  await page.locator('#acct-password').fill('password');
+  await expect(page.getByText(/most-guessed|at least 10/i).first()).toBeVisible();
+  await page.locator('#acct-password').fill('long flippers at lymans');
+  await page.locator('#acct-again').fill('long flippers at lymans');
+  await page.getByRole('button', { name: 'Make my account' }).click();
+  await expect(page.getByRole('heading', { name: 'Hi, Jada' })).toBeVisible();
+  await page.getByRole('link', { name: 'Start a team' }).click();
+  await page.getByLabel('Team name').fill('Jada Flips');
+  await page.getByLabel('Team PIN').fill('4821');
+  await page.getByRole('button', { name: 'Team only' }).click();
+  await expect(page.getByText(/only your team is tracked/)).toBeVisible();
+  await page.getByLabel("Partner's first name").fill('Kai');
+  await page.getByLabel("Partner's phone number").fill('2025550178');
+  await page.getByRole('button', { name: 'Sign up our team' }).click();
+  await expect(page.getByRole('heading', { name: 'Jada Flips' })).toBeVisible();
+});
+
+test("a player's career follows them across teams and seasons", async ({ page }) => {
+  await open(page, '/teams/left-and-right', 'Team');
+  await page.getByRole('main').getByRole('link', { name: /^Riley/ }).click();
+  await expect(page).toHaveURL(/\/players\/pl-riley$/);
+  await expect(page.getByTestId('career-season')).toHaveCount(2);
+  await expect(page.getByTestId('career-season').nth(1)).toContainText('Tilt Me Tender');
+  await expect(page.getByTestId('career-season').nth(1)).toContainText('Champions');
+  await expect(page.getByText("Champion's Ring")).toBeVisible();
+});
+
+test('the log-in page has the player account first, and the team PIN for team only', async ({ page }) => {
+  await open(page, '/login');
+  await expect(page.getByRole('heading', { name: 'With your player account' })).toBeVisible();
+  await page.getByLabel('Phone number').fill('2025550101');
+  await page.getByLabel('Password', { exact: true }).fill('anything at all here');
+  await page.getByRole('button', { name: 'Log in with my account' }).click();
+  await expect(page.getByRole('heading', { name: 'Left & Right' })).toBeVisible();
+});

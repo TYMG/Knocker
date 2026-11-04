@@ -76,7 +76,7 @@ async function send(run: () => Promise<{ league?: unknown } | unknown>) {
 }
 
 /** Sample actions that, on the live league, mean something else or nothing. */
-const SAMPLE_ONLY = new Set(['setRole', 'setAdminOnTeam', 'logInAs', 'logInAdmin', 'sampleSkipTurnClock', 'sampleSetClock', 'theyAccepted', 'startStory', 'setStoryStep', 'storyHelpersSignUp', 'storyOpenNight', 'storyHelpersArrive', 'storyFastForward', 'resetSample']);
+const SAMPLE_ONLY = new Set(['sampleLogInPlayer', 'sampleCreatePlayer', 'sampleSetPrivate', 'setRole', 'setAdminOnTeam', 'logInAs', 'logInAdmin', 'sampleSkipTurnClock', 'sampleSetClock', 'theyAccepted', 'startStory', 'setStoryStep', 'storyHelpersSignUp', 'storyOpenNight', 'storyHelpersArrive', 'storyFastForward', 'resetSample']);
 
 export const liveMiddleware: Middleware = (api) => {
   dispatchRef = api.dispatch as AnyDispatch;

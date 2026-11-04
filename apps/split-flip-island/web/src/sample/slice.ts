@@ -19,6 +19,11 @@ export { startWeek, TURN_MS };
 const SAVED_KEY = 'sfi-sample-v8'; // v8 (Nov 4): player accounts
 
 /** The sample league as last saved in this tab (or the story's start). */
+/** The player account on the first seat of your team that has one (Riley, on Left & Right). */
+function myTeamsPlayer(s: SampleState): string | undefined {
+  return s.teams.find((t) => t.teamId === (s.myTeamId || MY_TEAM))?.playerIds?.find((id): id is string => !!id) ?? undefined;
+}
+
 export function loadSavedSample(): SampleState {
   return load();
 }
@@ -67,6 +72,8 @@ const slice = createSlice({
     setRole(s: SampleState, a: PayloadAction<Role>) {
       s.role = a.payload;
       s.mySoloId = undefined;
+      // Viewing as the team is viewing as Riley, who has a player account (Nov 4).
+      s.myPlayerId = a.payload === 'team' ? myTeamsPlayer(s) : undefined;
     },
     /** Sample strip: is the admin you are viewing as also on a team (Left & Right)? */
     setAdminOnTeam(s: SampleState, a: PayloadAction<boolean>) {
@@ -75,6 +82,26 @@ const slice = createSlice({
     logInAs(s: SampleState, a: PayloadAction<string>) {
       s.myTeamId = a.payload;
       s.role = 'team';
+      s.myPlayerId = undefined; // logged in with the team's PIN, not a player account
+    },
+    /** Sample only: log in with a player account. Any phone and password is Riley. */
+    sampleLogInPlayer(s: SampleState) {
+      s.myTeamId = MY_TEAM;
+      s.role = 'team';
+      s.myPlayerId = myTeamsPlayer(s);
+    },
+    /** Sample only: make a player account (nothing is saved). The new player has no team yet. */
+    sampleCreatePlayer(s: SampleState, a: PayloadAction<{ name: string; pronouns?: string }>) {
+      const playerId = `pl-${slug(a.payload.name, (s.players ?? []).map((p) => p.playerId.slice(3)))}`;
+      s.players = [...(s.players ?? []), { playerId, name: a.payload.name.slice(0, 20), ...(a.payload.pronouns ? { pronouns: a.payload.pronouns } : {}) }];
+      s.myPlayerId = playerId;
+      s.role = 'visitor';
+      s.myTeamId = '';
+    },
+    /** Sample only: switch the career page to private, or back. */
+    sampleSetPrivate(s: SampleState, a: PayloadAction<boolean>) {
+      const p = (s.players ?? []).find((x) => x.playerId === s.myPlayerId);
+      if (p) { if (a.payload) p.private = true; else delete p.private; }
     },
     logInAdmin(s: SampleState) {
       s.role = 'admin';
@@ -82,6 +109,7 @@ const slice = createSlice({
     logOut(s: SampleState) {
       s.role = 'visitor';
       s.mySoloId = undefined;
+      s.myPlayerId = undefined;
     },
     /** Sample only: wind the turn clock forward so the demo does not have to wait. */
     sampleSkipTurnClock(s: SampleState, a: PayloadAction<{ machineId: string; ms: number }>) {

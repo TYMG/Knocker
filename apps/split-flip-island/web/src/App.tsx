@@ -26,6 +26,7 @@ import Machine from './pages/Machine';
 import SignUp from './pages/SignUp';
 import Submit from './pages/Submit';
 import TeamHome from './pages/TeamHome';
+import { AccountHome, CreateAccount, ResetPassword, StartTeam } from './pages/Account';
 import PlayerCareer from './pages/PlayerCareer';
 import TeamPage from './pages/TeamPage';
 import Tour from './pages/Tour';
@@ -142,6 +143,10 @@ export default function App() {
           <Route path="/" element={<Root />} />
           <Route path="/join" element={<SignUp />} />
           <Route path="/login" element={<LogIn />} />
+          <Route path="/account" element={<AccountHome />} />
+          <Route path="/account/new" element={<CreateAccount />} />
+          <Route path="/account/team" element={<StartTeam />} />
+          <Route path="/account/reset" element={<ResetPassword />} />
           <Route path="/solo" element={<Solo />} />
           <Route path="/tour" element={<Tour />} />
           {/* Past seasons are history, open to anyone (Matt, Nov 2). */}

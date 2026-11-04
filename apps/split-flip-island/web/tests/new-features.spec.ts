@@ -313,6 +313,12 @@ test('a team page shows no-shows, subs and forfeits only when there are some, an
 // Share cards (Nov 3): a picture for the phone's share sheet. Headless browsers have no share
 // sheet, so the picture downloads instead.
 test('the champions of a past season can be shared as a Stories-sized picture', async ({ page }) => {
+  // A browser with a share sheet (Chrome on a Mac) would open it and wait for a person. Take the
+  // share sheet away so the picture downloads instead, which the test can catch.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+  });
   await open(page, '/seasons', 'Team');
   await page.locator('main a[href^="/seasons/"]').first().click();
   const download = page.waitForEvent('download');

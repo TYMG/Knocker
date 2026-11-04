@@ -141,7 +141,7 @@ export async function createUpload(event: APIGatewayProxyEventV2): Promise<Uploa
 // ---------- POST /api/teams (sign up) ----------
 
 /** Two players, each a first name (1 to 20 characters) and optional pronouns (up to 20). */
-function cleanPlayers(raw: unknown): [Player, Player] {
+export function cleanPlayers(raw: unknown): [Player, Player] {
   const list = Array.isArray(raw) ? raw : [];
   const one = (p: unknown, n: number): Player => {
     const o = (p && typeof p === 'object' ? p : {}) as Record<string, unknown>;
@@ -157,22 +157,41 @@ function cleanPlayers(raw: unknown): [Player, Player] {
 export async function register(event: APIGatewayProxyEventV2): Promise<AuthResponse> {
   await limitAddress(event, 'signUp');
   const body = parseBody<RegisterRequest>(event);
+  const badPin = pinProblem(text(body.pin));
+  if (badPin) throw new HttpError(400, badPin);
+  return makeTeam({
+    teamName: text(body.teamName), players: cleanPlayers(body.players), phone1: text(body.phone1), phone2: text(body.phone2),
+    pinHash: hashPin(text(body.pin)), photoKey: text(body.photoKey), texts: [body.texts?.[0] === true, body.texts?.[1] === true]
+  });
+}
+
+export interface NewTeam {
+  teamName: string;
+  players: [Player, Player];
+  phone1: string;
+  phone2: string;
+  /** The PIN, already hashed (an invite keeps it hashed until the partner says yes). */
+  pinHash: string;
+  photoKey: string;
+  texts: [boolean, boolean];
+  /** Player accounts on the team (Nov 4), with their public profiles. */
+  playerIds?: [string | null, string | null];
+  profiles?: { playerId: string; name: string; pronouns?: string; private?: boolean }[];
+}
+
+/** Checks a new team and saves it, waiting for an admin: the team sign-up, and a player starting one. */
+export async function makeTeam(input: NewTeam, check: { nameOnly?: boolean } = {}): Promise<AuthResponse> {
   const l = leagueId();
-  const teamName = text(body.teamName).trim().replace(/\s+/g, ' ');
-  const phone1 = text(body.phone1).replace(/\D/g, '');
-  const phone2 = text(body.phone2).replace(/\D/g, '');
-  const pin = text(body.pin);
-  const photoKey = text(body.photoKey);
-  const players = cleanPlayers(body.players);
-  const texts: [boolean, boolean] = [body.texts?.[0] === true, body.texts?.[1] === true];
+  const teamName = input.teamName.trim().replace(/\s+/g, ' ');
+  const phone1 = input.phone1.replace(/\D/g, '');
+  const phone2 = input.phone2.replace(/\D/g, '');
+  const { players, photoKey, texts } = input;
 
   if (teamName.length < 2 || teamName.length > 30) throw new HttpError(400, 'Team name must be 2 to 30 characters.');
   const unkind = nameProblem(teamName) || players.map((p) => nameProblem(p.name, 'person')).find(Boolean);
   if (unkind) throw new HttpError(400, unkind);
   if (phone1.length < 10 || phone2.length < 10) throw new HttpError(400, 'Enter a 10-digit phone number for both players.');
   if (phone1 === phone2) throw new HttpError(400, 'Each player needs their own phone number.');
-  const badPin = pinProblem(pin);
-  if (badPin) throw new HttpError(400, badPin);
   if (!/^leagues\/[a-z0-9-]+\/pending\/[0-9a-f-]{36}\.jpg$/.test(photoKey) || !photoKey.startsWith(`leagues/${l}/pending/`) || !(await photoExists(photoKey))) {
     throw new HttpError(400, 'Add a team photo before signing up.');
   }
@@ -180,6 +199,7 @@ export async function register(event: APIGatewayProxyEventV2): Promise<AuthRespo
   const s = await league();
   if (s.paused) throw new HttpError(409, 'Sign-ups are closed while the league is paused. Try again later.');
   if (findTeamByName(s, teamName)) throw new HttpError(409, 'That team name is taken. Try another.');
+  if (check.nameOnly) return { token: '', team: undefined as unknown as Team };
   if (pendingTeams(s).length >= maxPendingTeams()) {
     throw new HttpError(409, 'Sign-ups are paused while the league catches up on approvals. Try again later or tell the organizer.');
   }
@@ -189,7 +209,7 @@ export async function register(event: APIGatewayProxyEventV2): Promise<AuthRespo
   try {
     const saved = await applyAction(
       { kind: 'league' },
-      { type: 'signUp', payload: { teamName, players: players.map((p) => ({ name: p.name, pronouns: p.pronouns ?? '' })), phone1: '', phone2: '', texts, photo: photoKey, pendingHours: pendingHours() } },
+      { type: 'signUp', payload: { teamName, players: players.map((p) => ({ name: p.name, pronouns: p.pronouns ?? '' })), phone1: '', phone2: '', texts, photo: photoKey, pendingHours: pendingHours(), ...(input.playerIds ? { playerIds: input.playerIds, profiles: input.profiles ?? [] } : {}) } },
       {
         extraWrites: (next) => {
           // The rule picks the team's id; the private parts are saved with it, in the same write.
@@ -197,7 +217,7 @@ export async function register(event: APIGatewayProxyEventV2): Promise<AuthRespo
           return [
             // Claims the name so no two teams share it. Also used for log-in.
             { Put: { TableName: table(), Item: { PK: keys.league(l), SK: keys.teamName(teamName), type: 'teamName', teamId }, ConditionExpression: 'attribute_not_exists(PK)' } },
-            { Put: { TableName: table(), Item: { ...privateKey(teamId), type: 'private', pinHash: hashPin(pin), phone1, phone2, smsOptIn1: texts[0], smsOptIn2: texts[1], smsChangedAt1: at, smsChangedAt2: at }, ConditionExpression: 'attribute_not_exists(PK)' } }
+            { Put: { TableName: table(), Item: { ...privateKey(teamId), type: 'private', pinHash: input.pinHash, phone1, phone2, smsOptIn1: texts[0], smsOptIn2: texts[1], smsChangedAt1: at, smsChangedAt2: at }, ConditionExpression: 'attribute_not_exists(PK)' } }
           ];
         }
       }

@@ -117,4 +117,34 @@ describe('player accounts', () => {
     expect(after.players ?? []).toEqual([]);
     expect((await make('Riley again', '2025550101')).status).toBe(201); // the phone is free again
   });
+
+  it('starts a team: an invited partner says yes, or a partner joins as team only', async () => {
+    const photo = () => { const k = `leagues/sfi-s1/pending/${crypto.randomUUID()}.jpg`; fake.bucket.objects.set(k, new Uint8Array([0xff, 0xd8, 0xff])); return k; };
+    const riley = (await make('Riley', '2025550101')).body;
+    const morgan = (await make('Morgan', '2025550102')).body;
+    const start = (who: string, partner: unknown, teamName = 'Left & Right') => call('POST', '/api/players/team', { ...asPlayer(who), body: { teamName, photoKey: photo(), pin: '4821', partner } });
+    expect((await start(riley.playerToken, { invite: '2025559999' })).status).toBe(404); // no account there
+    const sent = await start(riley.playerToken, { invite: '202-555-0102' });
+    expect(sent.body.invited).toMatchObject({ teamName: 'Left & Right', from: 'Riley', to: 'Morgan' });
+    expect((await start(riley.playerToken, { invite: '2025550102' })).status).toBe(409); // one invite at a time
+    const invites = await call('GET', '/api/players/invites', asPlayer(morgan.playerToken));
+    expect(invites.body.received).toHaveLength(1);
+    const yes = await call('POST', '/api/players/invites/answer', { ...asPlayer(morgan.playerToken), body: { inviteId: invites.body.received[0].inviteId, accept: true } });
+    expect(yes.status).toBe(200);
+    expect(yes.body.team).toMatchObject({ teamName: 'Left & Right', status: 'pending' });
+    const league = (await (await import('./leagueStore.js')).loadLeagueState())!.league;
+    const team = league.teams.find((t) => t.teamName === 'Left & Right')!;
+    expect(team.playerIds).toEqual([riley.player.playerId, morgan.player.playerId]);
+    expect(league.players!.map((p) => p.name).sort()).toEqual(['Morgan', 'Riley']);
+    const priv = fake.table.get('LEAGUE#sfi-s1', `TEAM#${team.teamId}#PRIVATE`) as Record<string, string>;
+    expect([priv.phone1, priv.phone2]).toEqual(['2025550101', '2025550102']); // the team's phones, for texts
+
+    // Team only: made at once, the partner without an account.
+    const dee = (await make('Dee', '2025550103')).body;
+    const made = await start(dee.playerToken, { teamOnly: { name: 'Marcus', phone: '2025550104' } }, 'Outlane Lovers');
+    expect(made.status).toBe(201);
+    const ol = (await (await import('./leagueStore.js')).loadLeagueState())!.league.teams.find((t) => t.teamName === 'Outlane Lovers')!;
+    expect(ol.playerIds).toEqual([dee.player.playerId, null]);
+    expect((await start(dee.playerToken, { teamOnly: { name: 'Sam', phone: '2025550105' } }, 'Another')).status).toBe(409); // already on a team
+  });
 });

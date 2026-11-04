@@ -1,3 +1,4 @@
+import { answerInvite, cancelInvite, myInvites, startTeam } from './playerTeams.js';
 import { changePassword, createPlayer, deleteMe, getCareer, getMe, loginPlayer, resetFinish, resetStart, updateMe } from './players.js';
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import { archiveNow, emptyTrash, getPastSeason, listSeasons, seasonAdmin } from './seasons.js';
@@ -69,7 +70,11 @@ const routes: Record<string, { run: Route; status?: 201 }> = {
   'GET /api/players/me': { run: getMe },
   'POST /api/players/me': { run: updateMe },
   'POST /api/players/me/password': { run: changePassword },
-  'POST /api/players/me/delete': { run: deleteMe }
+  'POST /api/players/me/delete': { run: deleteMe },
+  'POST /api/players/team': { run: startTeam, status: 201 },
+  'GET /api/players/invites': { run: myInvites },
+  'POST /api/players/invites/answer': { run: answerInvite },
+  'POST /api/players/invites/cancel': { run: cancelInvite }
 };
 
 

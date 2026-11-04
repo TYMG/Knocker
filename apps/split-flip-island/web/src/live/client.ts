@@ -8,6 +8,7 @@ import { resizeImage } from '../lib/photos';
 const TEAM_KEY = 'sfi-live-team';
 const ADMIN_KEY = 'sfi-live-admin';
 const SOLO_KEY = 'sfi-live-solo';
+const PLAYER_KEY = 'sfi-live-player';
 
 const read = (store: Storage, key: string) => { try { return store.getItem(key) ?? ''; } catch { return ''; } };
 const write = (store: Storage, key: string, value: string) => { try { if (value) store.setItem(key, value); else store.removeItem(key); } catch { /* private window */ } };
@@ -20,7 +21,10 @@ export const tokens = {
   /** A solo player on the waitlist (kept a week, like a team's). */
   solo: () => read(localStorage, SOLO_KEY),
   setSolo: (t: string) => write(localStorage, SOLO_KEY, t),
-  clear: () => { write(localStorage, TEAM_KEY, ''); write(sessionStorage, ADMIN_KEY, ''); write(localStorage, SOLO_KEY, ''); }
+  /** A player's own account (30 days, the server's limit). Sent with every call, beside the team's. */
+  player: () => read(localStorage, PLAYER_KEY),
+  setPlayer: (t: string) => write(localStorage, PLAYER_KEY, t),
+  clear: () => { write(localStorage, TEAM_KEY, ''); write(sessionStorage, ADMIN_KEY, ''); write(localStorage, SOLO_KEY, ''); write(localStorage, PLAYER_KEY, ''); }
 };
 
 export class LiveError extends Error {
@@ -44,6 +48,7 @@ async function call<T>(path: string, body?: unknown, code?: string): Promise<T> 
   // Phone notifications are the exception: an admin on a team wants both the team's alerts and
   // the admins' (machine problems), so the phone signs up as both.
   if (path.startsWith('push/') && tokens.admin() && tokens.team()) headers['x-team-token'] = tokens.team();
+  if (tokens.player()) headers['x-player-token'] = tokens.player();
   if (code) headers['x-admin-code'] = code;
   const res = await fetch(`/api/${path}`, { method: body === undefined ? 'GET' : 'POST', headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
@@ -56,7 +61,7 @@ async function call<T>(path: string, body?: unknown, code?: string): Promise<T> 
       return call<T>(path, body, typed);
     }
     // A token the server no longer accepts: forget it, so the next call goes as a visitor.
-    if (res.status === 401 && (tokens.admin() || tokens.team() || tokens.solo()) && !path.includes('login')) tokens.clear();
+    if (res.status === 401 && (tokens.admin() || tokens.team() || tokens.solo() || tokens.player()) && !path.includes('login') && !path.startsWith('players/me/') && !path.startsWith('players/reset')) tokens.clear();
     throw new LiveError(message, res.status);
   }
   return data as T;

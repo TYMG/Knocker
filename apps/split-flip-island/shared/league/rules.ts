@@ -11,7 +11,7 @@
 import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf, cleanHandle, cleanHashtag, socialOf, cleanGuideUrl, cleanInstagramUrl } from './league.js';
 import { teamPhoto } from './art.js';
 import { addMinutes as plusMinutes, at, clockLabel, easternDate, longDate, ordinal } from './time.js';
-import type { SampleState, SFinal, SScore, SWaitlistEntry, MachineProblem } from './types.js';
+import type { SampleState, SFinal, SScore, SWaitlistEntry, MachineProblem, SPlayer } from './types.js';
 import { MACHINE_PROBLEMS } from './types.js';
 import { fits, readTraits, readWants } from './match.js';
 
@@ -21,6 +21,14 @@ export interface PayloadAction<P = void> { type?: string; payload: P }
 export type Current = <T>(value: T) => T;
 
 export const nextId = (s: SampleState, prefix: string) => `${prefix}${++s.seq}`;
+
+/** Adds or updates a player's public profile: never more than a name, pronouns and the private switch. */
+export function upsertPlayer(s: SampleState, p: SPlayer) {
+  const clean: SPlayer = { playerId: String(p.playerId), name: String(p.name ?? '').slice(0, 40), ...(p.pronouns ? { pronouns: String(p.pronouns).slice(0, 30) } : {}), ...(p.private ? { private: true } : {}) };
+  const list = s.players ?? [];
+  const i = list.findIndex((x) => x.playerId === clean.playerId);
+  s.players = i < 0 ? [...list, clean] : list.map((x, k) => (k === i ? clean : x));
+}
 
 export function addLog(s: SampleState, kind: 'score' | 'admin' | 'league', action: string, reason?: string) {
   s.log.unshift({ id: nextId(s, 'l'), at: s.now, kind, action, reason: reason?.trim() || undefined });
@@ -163,17 +171,30 @@ export function soloTeam(s: SampleState, [one, two]: [SWaitlistEntry, SWaitlistE
 export function makeLeagueRules(current: Current, fallbackTeamId = '') {
   return {
       /** A new team waits for an admin, and is deleted if nobody approves it in 24 hours. */
-      signUp(s: SampleState, a: PayloadAction<{ teamName: string; players: [{ name: string; pronouns: string }, { name: string; pronouns: string }]; phone1: string; phone2: string; texts: [boolean, boolean]; photo?: string; pendingHours?: number }>) {
+      signUp(s: SampleState, a: PayloadAction<{ teamName: string; players: [{ name: string; pronouns: string }, { name: string; pronouns: string }]; phone1: string; phone2: string; texts: [boolean, boolean]; photo?: string; pendingHours?: number; playerIds?: [string | null, string | null]; profiles?: SPlayer[] }>) {
         if (s.paused) return;
         const teamName = a.payload.teamName.trim().replace(/\s+/g, ' ');
         const teamId = slug(teamName, s.teams.map((t) => t.teamId));
         s.teams.push({
           teamId, teamName, players: [a.payload.players[0].name, a.payload.players[1].name], pronouns: [a.payload.players[0].pronouns, a.payload.players[1].pronouns], phone1: a.payload.phone1, phone2: a.payload.phone2, photo: a.payload.photo ?? teamPhoto(teamName), texts: a.payload.texts,
-          status: 'pending', createdAt: s.now, expiresAt: plusMinutes(s.now, (a.payload.pendingHours ?? 24) * 60), firstWeek: startWeek(s)
+          status: 'pending', createdAt: s.now, expiresAt: plusMinutes(s.now, (a.payload.pendingHours ?? 24) * 60), firstWeek: startWeek(s),
+          ...(a.payload.playerIds?.some(Boolean) ? { playerIds: a.payload.playerIds } : {})
         });
+        // Player accounts on the team: their public profiles (name, pronouns, private) join the league's.
+        for (const p of a.payload.profiles ?? []) upsertPlayer(s, p);
         s.myTeamId = teamId;
         s.role = 'team';
         addLog(s, 'league', 'A new team signed up and is waiting for approval');
+      },
+      /** Server only: a player's public profile changed (name, pronouns, private). */
+      playerProfile(s: SampleState, a: PayloadAction<SPlayer>) {
+        if (!(s.players ?? []).some((p) => p.playerId === a.payload.playerId)) return;
+        upsertPlayer(s, a.payload);
+      },
+      /** Server only: a player deleted their account. Their seats become "team only". */
+      forgetPlayer(s: SampleState, a: PayloadAction<string>) {
+        s.players = (s.players ?? []).filter((p) => p.playerId !== a.payload);
+        for (const t of s.teams) if (t.playerIds?.includes(a.payload)) t.playerIds = t.playerIds.map((id) => (id === a.payload ? null : id)) as [string | null, string | null];
       },
       /** A solo player waits to be paired. Their phone stays private (on the server, in its own record). */
       joinWaitlist(s: SampleState, a: PayloadAction<string | { name: string; pronouns?: string; traits?: unknown; wants?: unknown }>) {

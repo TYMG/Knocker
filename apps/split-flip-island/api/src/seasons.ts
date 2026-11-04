@@ -61,7 +61,7 @@ function defaultTitle(l: League) {
 export function forTheRecord(l: League): League {
   return {
     ...l,
-    role: 'visitor', myTeamId: '', mySoloId: undefined, adminOnTeam: false, adminName: '', adminIsOwner: false, outsider: undefined,
+    role: 'visitor', myTeamId: '', mySoloId: undefined, myPlayerId: undefined, adminOnTeam: false, adminName: '', adminIsOwner: false, outsider: undefined,
     teams: l.teams.filter((t) => t.status !== 'pending').map((t) => ({ ...t, phone1: '', phone2: '', texts: undefined, needsSetup: undefined, signedOutAt: undefined, expiresAt: undefined })),
     scores: l.scores.map(({ reportedBy: _r, ...x }) => (x.photoHidden ? { ...x, photo: undefined, thumb: undefined, photoSource: 'none' as const } : x)),
     waitlist: [], subAsks: [], pendingSubs: {}, checkInRequests: {}, checkIns: {}, lines: [], lineEvents: [], feed: [], message: null, paused: false
@@ -118,6 +118,12 @@ export async function getPastSeason(event: APIGatewayProxyEventV2, seasonId: str
   if (!item || (item.deletedAt && !admin)) throw new HttpError(404, 'That season was not found.');
   const league = JSON.parse(gunzipSync(Buffer.from(item.data)).toString('utf8')) as League;
   return { season: summaryOf(item, admin), league: mapPhotos(league) };
+}
+
+/** Every kept season (not in the trash), as stored: for player careers. */
+export async function pastLeagues(): Promise<{ season: SeasonSummary; league: League }[]> {
+  const all = await queryAll<SeasonItem>({ KeyConditionExpression: 'PK = :pk', ExpressionAttributeValues: { ':pk': pk() } });
+  return all.filter((x) => !x.deletedAt).map((item) => ({ season: summaryOf(item, false), league: mapPhotos(JSON.parse(gunzipSync(Buffer.from(item.data)).toString('utf8')) as League) }));
 }
 
 // ---------- Admin ----------

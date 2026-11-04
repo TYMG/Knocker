@@ -89,6 +89,36 @@ export function readSoloToken(event: APIGatewayProxyEventV2): SoloTokenPayload |
   return payload;
 }
 
+// ---------- Player tokens ----------
+// A player logged in to their own account (Matt, Nov 4) with phone and password. Lasts 30 days;
+// changing or resetting the password ends every other session (the version goes up).
+
+const PLAYER_TOKEN_DAYS = 30;
+
+export interface PlayerTokenPayload { kind: 'player'; playerId: string; version: number; exp: number }
+
+const signPlayer = (body: string) => sign(`player:${body}`);
+
+export function issuePlayerToken(playerId: string, version: number): string {
+  const payload: PlayerTokenPayload = { kind: 'player', playerId, version, exp: Date.now() + PLAYER_TOKEN_DAYS * 86_400_000 };
+  const body = b64url(JSON.stringify(payload));
+  return `${body}.${signPlayer(body)}`;
+}
+
+/** Checks the signature and expiry only. The caller must still confirm the account and version. */
+export function readPlayerToken(event: APIGatewayProxyEventV2): PlayerTokenPayload | null {
+  const header = event.headers?.['x-player-token'];
+  if (!header) return null;
+  const [body, sig] = header.split('.');
+  if (!body || !sig || !BASE64URL.test(body)) return null;
+  const expected = Buffer.from(signPlayer(body));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  const payload = parsePayload<PlayerTokenPayload>(body);
+  if (!payload || payload.kind !== 'player' || typeof payload.playerId !== 'string' || typeof payload.version !== 'number' || !(payload.exp > Date.now())) return null;
+  return payload;
+}
+
 /** A phone number as a lookup key: scrambled with the server's secret, so the key never shows it. */
 export const phoneLookup = (phone: string) => createHmac('sha256', env('TOKEN_SECRET')).update(`phone:${phone}`).digest('base64url');
 

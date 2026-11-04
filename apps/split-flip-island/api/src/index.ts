@@ -1,3 +1,4 @@
+import { changePassword, createPlayer, deleteMe, getCareer, getMe, loginPlayer, resetFinish, resetStart, updateMe } from './players.js';
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import { archiveNow, emptyTrash, getPastSeason, listSeasons, seasonAdmin } from './seasons.js';
 import { adminLogin, approveTeam, confirmTwoStep, startTwoStep, purgeExpired, removeTeam, renameTeam } from './admin.js';
@@ -60,7 +61,15 @@ const routes: Record<string, { run: Route; status?: 201 }> = {
   'POST /api/solo/leave': { run: soloLeave },
   'POST /api/admin/league/start-over': { run: startOver },
   'GET /api/seasons': { run: listSeasons },
-  'POST /api/admin/seasons/archive': { run: archiveNow }
+  'POST /api/admin/seasons/archive': { run: archiveNow },
+  'POST /api/players': { run: createPlayer, status: 201 },
+  'POST /api/players/login': { run: loginPlayer },
+  'POST /api/players/reset/start': { run: resetStart },
+  'POST /api/players/reset': { run: resetFinish },
+  'GET /api/players/me': { run: getMe },
+  'POST /api/players/me': { run: updateMe },
+  'POST /api/players/me/password': { run: changePassword },
+  'POST /api/players/me/delete': { run: deleteMe }
 };
 
 
@@ -69,6 +78,7 @@ const routes: Record<string, { run: Route; status?: 201 }> = {
 const TEAM_ACTION = /^POST \/api\/admin\/teams\/([a-z0-9-]{1,40})\/(approve|remove|reset-pin|rename)$/;
 // Past seasons, known by the date of their first night: GET /api/seasons/{id}, and
 // POST /api/admin/seasons/{id}/photo|delete|restore.
+const PLAYER_GET = /^GET \/api\/players\/(pl-[a-z0-9-]{1,60})$/;
 const SEASON_GET = /^GET \/api\/seasons\/(\d{4}-\d{2}-\d{2})$/;
 const SEASON_ACTION = /^POST \/api\/admin\/seasons\/(\d{4}-\d{2}-\d{2})\/(photo|delete|restore)$/;
 
@@ -118,6 +128,8 @@ export async function handler(event: APIGatewayProxyEventV2 | ScheduledTask): Pr
   try {
     const route = routes[key];
     if (route) return json(route.status ?? 200, await route.run(event));
+    const career = PLAYER_GET.exec(key);
+    if (career) return json(200, await getCareer(event, career[1]!));
     const past = SEASON_GET.exec(key);
     if (past) return json(200, await getPastSeason(event, past[1]!));
     const seasonAct = SEASON_ACTION.exec(key);

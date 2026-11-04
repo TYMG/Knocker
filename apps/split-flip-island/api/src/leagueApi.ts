@@ -6,6 +6,7 @@
 // settings, removing a sign-up, pairing solo players) are not allowed here: they have their own
 // endpoints, which save the private part and then apply the same rule.
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
+import { readPlayerToken } from './auth.js';
 import { SIGNED_OUT, stillSignedIn } from './session.js';
 import { limit, limitAddress } from './limits.js';
 import type { LeagueActionName } from '../../shared/league/rules.js';
@@ -232,7 +233,15 @@ export async function getLeague(event: APIGatewayProxyEventV2): Promise<{ versio
       who = null;
     }
   }
-  return { version: state.version, league: viewFor(state.league, who, who?.kind === 'admin' ? await adminPhones() : undefined), ...handoff };
+  // A player logged in to their account but not (yet) as a team: once their team exists (they
+  // started one, or their partner's invite was answered), the phone joins it, like a solo's.
+  const player = readPlayerToken(event);
+  if (player && !who) {
+    const team = state.league.teams.find((t) => t.status !== 'withdrawn' && t.playerIds?.includes(player.playerId));
+    if (team) { handoff = { teamToken: issueToken(team.teamId, leagueId()) }; who = { kind: 'team', teamId: team.teamId }; }
+  }
+  const view = viewFor(state.league, who, who?.kind === 'admin' ? await adminPhones() : undefined);
+  return { version: state.version, league: player && view.players?.some((x) => x.playerId === player.playerId) ? { ...view, myPlayerId: player.playerId } : view, ...handoff };
 }
 
 /** Makes a team's action act for that team only, whatever the request says. */

@@ -40,7 +40,7 @@ type Key = { PK: string; SK: string };
 const getItem = async <T>(key: Key) => (await ddb.send(new GetCommand({ TableName: table(), Key: key }))).Item as T | undefined;
 
 /** Makes a code, saves its hash in `field`, and texts it. */
-async function sendCode(event: APIGatewayProxyEventV2, key: Key, field: string, phone: string) {
+export async function sendCode(event: APIGatewayProxyEventV2, key: Key, field: string, phone: string) {
   if (!textingOn()) throw new HttpError(409, "The league isn't sending texts yet. Nothing to confirm for now.");
   await limitAddress(event, 'phoneCodes');
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
@@ -55,7 +55,7 @@ async function sendCode(event: APIGatewayProxyEventV2, key: Key, field: string, 
 }
 
 /** Checks a typed code; on a match sets `verifiedField` and clears the code. Wrong tries are counted. */
-async function checkCode(key: Key, codeField: string, verifiedField: string, saved: PhoneCode | undefined, typed: string) {
+export async function checkCode(key: Key, codeField: string, verifiedField: string, saved: PhoneCode | undefined, typed: string) {
   const code = typed.replace(/\D/g, '');
   if (!saved || saved.exp < Date.now() || saved.tries >= MAX_TRIES) throw new HttpError(409, 'That code has run out. Send a new one.');
   if (code.length !== 6 || !sameHash(saved.hash, hashCode(`${key.SK}:${codeField}`, code))) {

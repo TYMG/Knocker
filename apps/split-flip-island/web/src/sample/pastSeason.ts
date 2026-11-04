@@ -2,9 +2,15 @@
 // partners then (Matt, Nov 4: players change teams between seasons, and their own career follows
 // them): Riley played with Jonah as Tilt Me Tender and won it all; Ava played with Morgan as
 // Left & Right. Their career pages show both seasons.
-import type { SeasonSummary } from '../live/client';
 import { buildSeed, playerId } from './seed';
 import type { SampleState, STeam } from './types';
+
+/** The same shape as a past season from the server (live/client SeasonSummary); kept here so this file needs no browser code. */
+export interface SeasonSummary {
+  seasonId: string; title: string; startDate: string; endDate: string; teams: number;
+  champion?: { teamId: string; teamName: string }; secondChance?: { teamId: string; teamName: string };
+  championPhoto?: string; championThumb?: string; archivedAt: string; deletedAt?: string;
+}
 
 let cached: { season: SeasonSummary; league: SampleState } | undefined;
 

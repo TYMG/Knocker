@@ -59,16 +59,18 @@ export interface PlayerItem {
   lastFailureAt?: number;
   resetCode?: PhoneCode;
   resetVerified?: boolean;
+  /** An admin set a temporary password: the player picks their own at the next log-in. */
+  mustChange?: boolean;
 }
 
-export interface PlayerView { playerId: string; name: string; pronouns?: string; private: boolean }
+export interface PlayerView { playerId: string; name: string; pronouns?: string; private: boolean; mustChange?: boolean }
 export interface PlayerAuthResponse { playerToken: string; player: PlayerView; team?: { token: string; team: Team } }
 
 const tenDigits = (raw: unknown) => {
   const d = text(raw).replace(/\D/g, '');
   return d.length === 11 && d.startsWith('1') ? d.slice(1) : d;
 };
-const viewOf = (p: PlayerItem): PlayerView => ({ playerId: p.playerId, name: p.name, ...(p.pronouns ? { pronouns: p.pronouns } : {}), private: p.private === true });
+const viewOf = (p: PlayerItem): PlayerView => ({ playerId: p.playerId, name: p.name, ...(p.pronouns ? { pronouns: p.pronouns } : {}), private: p.private === true, ...(p.mustChange ? { mustChange: true } : {}) });
 export const publicProfile = (p: PlayerItem): SPlayer => ({ playerId: p.playerId, name: p.name, ...(p.pronouns ? { pronouns: p.pronouns } : {}), ...(p.private ? { private: true } : {}) });
 
 export const getPlayer = async (playerId: string) => (await ddb.send(new GetCommand({ TableName: table(), Key: playerKey(playerId) }))).Item as PlayerItem | undefined;
@@ -173,7 +175,7 @@ export async function resetFinish(event: APIGatewayProxyEventV2): Promise<Player
   const version = p.version + 1;
   await ddb.send(new UpdateCommand({
     TableName: table(), Key: playerKey(p.playerId),
-    UpdateExpression: 'SET passwordHash = :h, version = :v REMOVE resetVerified, failures, lastFailureAt',
+    UpdateExpression: 'SET passwordHash = :h, version = :v REMOVE resetVerified, failures, lastFailureAt, mustChange',
     ExpressionAttributeValues: { ':h': hashPassword(password), ':v': version }
   }));
   const team = teamLogIn((await loadLeagueState())?.league, p.playerId);
@@ -214,8 +216,8 @@ export async function changePassword(event: APIGatewayProxyEventV2): Promise<Pla
   const weak = passwordProblem(password, playerPhone(p));
   if (weak) throw new HttpError(400, weak);
   const version = p.version + 1;
-  await ddb.send(new UpdateCommand({ TableName: table(), Key: playerKey(p.playerId), UpdateExpression: 'SET passwordHash = :h, version = :v REMOVE failures, lastFailureAt', ExpressionAttributeValues: { ':h': hashPassword(password), ':v': version } }));
-  return { playerToken: issuePlayerToken(p.playerId, version), player: viewOf(p) };
+  await ddb.send(new UpdateCommand({ TableName: table(), Key: playerKey(p.playerId), UpdateExpression: 'SET passwordHash = :h, version = :v REMOVE failures, lastFailureAt, mustChange', ExpressionAttributeValues: { ':h': hashPassword(password), ':v': version } }));
+  return { playerToken: issuePlayerToken(p.playerId, version), player: viewOf({ ...p, mustChange: false }) };
 }
 
 export async function deleteMe(event: APIGatewayProxyEventV2): Promise<{ ok: true }> {

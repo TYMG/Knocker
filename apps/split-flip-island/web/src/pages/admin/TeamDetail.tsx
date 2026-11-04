@@ -3,6 +3,8 @@
 // one tap to mark a whole week as checked. A team still waiting for approval shows the
 // approve / remove card instead, because it has no scores yet.
 
+import PlayerNames from '../../ui/PlayerNames';
+import { LinkSeats } from './Players';
 import { useState } from 'react';
 import { live } from '../../live/client';
 import { refreshLive } from '../../live/sync';
@@ -139,7 +141,8 @@ export default function TeamDetail() {
     <Page title={title} subtitle={seasonLine(league, team.teamId)} back={BACK}>
       <Stack spacing={3}>
         <Box>
-          {players.length > 0 && <Typography sx={{ mb: 1.5 }}>{playersLine(team)}</Typography>}
+          {players.length > 0 && <Typography sx={{ mb: 1.5 }}><PlayerNames team={team} joiner=" and " /></Typography>}
+          <LinkSeats team={team} />
           <Stack direction="row" spacing={1.5}>
             {/* Hidden until asked for, so the numbers are not on screen at the bar by accident. */}
             <Button variant="outlined" onClick={() => setPhonesShown((shown) => !shown)} aria-expanded={phonesShown} sx={{ minHeight: 44, flex: '1 1 auto', whiteSpace: 'nowrap' }}>

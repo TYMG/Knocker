@@ -196,6 +196,36 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         s.players = (s.players ?? []).filter((p) => p.playerId !== a.payload);
         for (const t of s.teams) if (t.playerIds?.includes(a.payload)) t.playerIds = t.playerIds.map((id) => (id === a.payload ? null : id)) as [string | null, string | null];
       },
+      /** Server only: an admin reset a player's password at the bar (the log says so, never the password). */
+      playerPasswordReset(s: SampleState, a: PayloadAction<{ name: string }>) {
+        addLog(s, 'admin', `Admin reset ${String(a.payload?.name ?? 'a player').slice(0, 40)}'s password`);
+      },
+      /** Server only: an admin removed a player's account. Their seats become "team only". */
+      playerRemoved(s: SampleState, a: PayloadAction<{ playerId: string; name: string; reason?: string }>) {
+        s.players = (s.players ?? []).filter((p) => p.playerId !== a.payload.playerId);
+        for (const t of s.teams) if (t.playerIds?.includes(a.payload.playerId)) t.playerIds = t.playerIds.map((id) => (id === a.payload.playerId ? null : id)) as [string | null, string | null];
+        addLog(s, 'admin', `Admin removed ${String(a.payload.name).slice(0, 40)}'s player account`, a.payload.reason);
+      },
+      /**
+       * Admin: a team-only seat becomes a player's account (they made one later), so this season
+       * counts on their career. The seat takes the account's name and pronouns.
+       */
+      linkSeat(s: SampleState, a: PayloadAction<{ teamId: string; seat: 0 | 1; profile: SPlayer }>) {
+        const t = s.teams.find((x) => x.teamId === a.payload?.teamId);
+        const seat = a.payload?.seat;
+        if (!t || (seat !== 0 && seat !== 1) || !a.payload.profile?.playerId) return;
+        if (t.playerIds?.[seat]) return; // already an account there
+        if (s.teams.some((x) => x.status !== 'withdrawn' && x.playerIds?.includes(a.payload.profile.playerId))) throw new RangeError('That player is already on a team this season.');
+        const ids: [string | null, string | null] = t.playerIds ? [...t.playerIds] : [null, null];
+        ids[seat] = a.payload.profile.playerId;
+        t.playerIds = ids;
+        const was = t.players[seat];
+        t.players[seat] = a.payload.profile.name.slice(0, 20);
+        t.pronouns = (t.pronouns ? [...t.pronouns] : ['', '']) as [string, string];
+        t.pronouns[seat] = a.payload.profile.pronouns ?? '';
+        upsertPlayer(s, a.payload.profile);
+        addLog(s, 'admin', `Admin linked ${t.teamName}'s ${was || `player ${seat + 1}`} to ${a.payload.profile.name}'s player account`);
+      },
       /** A solo player waits to be paired. Their phone stays private (on the server, in its own record). */
       joinWaitlist(s: SampleState, a: PayloadAction<string | { name: string; pronouns?: string; traits?: unknown; wants?: unknown }>) {
         if (s.paused) return;

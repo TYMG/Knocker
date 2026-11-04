@@ -75,7 +75,8 @@ async function callWith<T>(path: string, adminToken: string, body: unknown): Pro
   return data as T;
 }
 
-export interface PlayerView { playerId: string; name: string; pronouns?: string; private: boolean }
+export interface PlayerView { playerId: string; name: string; pronouns?: string; private: boolean; mustChange?: boolean }
+export interface AdminPlayerRow { playerId: string; name: string; pronouns?: string; private: boolean; createdAt: string; team?: { teamId: string; teamName: string; status: string; seat: 0 | 1 }; mustChange?: boolean }
 export interface PlayerAuth { playerToken: string; player: PlayerView; team?: AuthResponse }
 export interface InviteView { inviteId: string; teamName: string; from: string; to: string; createdAt: string }
 /** Keeps a player's log-in, and their team's when they're on one. */
@@ -282,6 +283,11 @@ export const live = {
   approve: (teamId: string) => call<{ ok: true }>(`admin/teams/${teamId}/approve`, {}),
   remove: (teamId: string, reason: string) => call<{ ok: true }>(`admin/teams/${teamId}/remove`, { reason }),
   resetPin: (teamId: string) => call<{ pin: string }>(`admin/teams/${teamId}/reset-pin`, {}),
+  /** Player accounts, for admins (api/src/playerAdmin.ts). */
+  adminPlayers: () => call<{ players: AdminPlayerRow[] }>('admin/players'),
+  resetPlayerPassword: (playerId: string) => call<{ password: string }>(`admin/players/${playerId}/reset-password`, {}),
+  removePlayer: (playerId: string, reason: string) => call<{ ok: true }>(`admin/players/${playerId}/remove`, { reason }),
+  linkSeat: (teamId: string, seat: 0 | 1, playerId: string) => call<{ ok: true }>(`admin/teams/${teamId}/link-seat`, { seat, playerId }),
   renameTeam: (teamId: string, teamName: string, reason: string) => call<{ ok: true; teamName: string }>(`admin/teams/${teamId}/rename`, { teamName, reason }),
   setupLeague: (body: { firstNight: string; opensAt: string; closesAt: string; machines: string[]; teamCap: number }) => call<{ ok: true }>('admin/league/setup', body),
   startOver: (confirm: string, password: string) => call<{ deleted: number }>('admin/league/start-over', { confirm, password })

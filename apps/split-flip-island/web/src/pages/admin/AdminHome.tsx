@@ -15,6 +15,7 @@ import CampaignIcon from '@mui/icons-material/Campaign';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import FormatListNumberedIcon from '@mui/icons-material/FormatListNumbered';
 import GroupsIcon from '@mui/icons-material/Groups';
+import PersonIcon from '@mui/icons-material/Person';
 import HowToRegIcon from '@mui/icons-material/HowToReg';
 import KeyboardIcon from '@mui/icons-material/Keyboard';
 import PlaceIcon from '@mui/icons-material/Place';
@@ -139,6 +140,7 @@ export default function AdminHome() {
         <Section title="The season">
           <Buttons>
             <ActionCard to="/admin/teams" title="Teams" note={<Note alert={sum.pending > 0}>{teamsNote}</Note>} alert={sum.pending > 0} icon={<GroupsIcon />} />
+            <ActionCard to="/admin/players" title="Players" note={<Note>Accounts, password resets</Note>} icon={<PersonIcon />} />
             <ActionCard to="/admin/weeks" title="Weeks" note={<Note>{`Week ${week.week} of ${leagueWeeks}, then finals`}</Note>} icon={<CalendarMonthIcon />} />
             <ActionCard to="/admin/finals" title="Run the finals" note={<Note>{league.finals.championship.winnerId ? 'Champion decided' : league.finals.championship.locked ? 'Championship under way' : 'Lock in the top 4, then 3 games'}</Note>} icon={<EmojiEventsIcon />} />
             <ActionCard to="/admin/machines" title="Locations and machines" note={<Note>{placesNote}</Note>} icon={<PlaceIcon />} />

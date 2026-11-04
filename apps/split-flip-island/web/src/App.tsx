@@ -27,6 +27,7 @@ import SignUp from './pages/SignUp';
 import Submit from './pages/Submit';
 import TeamHome from './pages/TeamHome';
 import { AccountHome, CreateAccount, ResetPassword, StartTeam } from './pages/Account';
+import AdminPlayers from './pages/admin/Players';
 import PlayerCareer from './pages/PlayerCareer';
 import TeamPage from './pages/TeamPage';
 import Tour from './pages/Tour';
@@ -202,6 +203,7 @@ export default function App() {
             <Route path="/admin/weeks" element={<Weeks />} />
             <Route path="/admin/weeks/:week" element={<WeekDetail />} />
             <Route path="/admin/machines" element={<Machines />} />
+            <Route path="/admin/players" element={<AdminPlayers />} />
             <Route path="/admin/finals" element={<RunFinals />} />
             <Route path="/admin/texts" element={<Texts />} />
             <Route path="/admin/league" element={<LeagueSetup />} />

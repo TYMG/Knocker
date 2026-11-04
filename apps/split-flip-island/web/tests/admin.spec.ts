@@ -215,3 +215,19 @@ test('every finals score goes in with a photo, and the Finals page shows them', 
   // One game in is not the end: no champion yet.
   await expect(page.getByText('The next game has not started yet.')).toBeVisible();
 });
+
+// Player accounts, for admins (Nov 4).
+test('an admin resets a player password, links a team-only seat, and removes an account', async ({ page }) => {
+  await open(page, '/admin/players', 'Admin');
+  await expect(page.getByRole('link', { name: 'Riley' })).toBeVisible();
+  await page.getByRole('button', { name: "Reset Riley's password" }).click();
+  await expect(page.getByTestId('temp-password')).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: "Remove Jonah's account" }).click();
+  await page.getByLabel('Why (for the league log)').fill('Duplicate account');
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByRole('link', { name: 'Jonah' })).toHaveCount(0);
+  // Theo plays team only on Bumper Crop; Jonah's seat is team only now too.
+  await go(page, '/admin/teams/tilt-me-tender');
+  await expect(page.getByText('Jonah plays team only.')).toBeVisible();
+});

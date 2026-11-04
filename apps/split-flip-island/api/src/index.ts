@@ -1,3 +1,4 @@
+import { linkSeat, listPlayers, removePlayer, resetPlayerPassword } from './playerAdmin.js';
 import { answerInvite, cancelInvite, myInvites, startTeam } from './playerTeams.js';
 import { changePassword, createPlayer, deleteMe, getCareer, getMe, loginPlayer, resetFinish, resetStart, updateMe } from './players.js';
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
@@ -74,13 +75,15 @@ const routes: Record<string, { run: Route; status?: 201 }> = {
   'POST /api/players/team': { run: startTeam, status: 201 },
   'GET /api/players/invites': { run: myInvites },
   'POST /api/players/invites/answer': { run: answerInvite },
-  'POST /api/players/invites/cancel': { run: cancelInvite }
+  'POST /api/players/invites/cancel': { run: cancelInvite },
+  'GET /api/admin/players': { run: listPlayers }
 };
 
 
 // POST /api/admin/teams/{teamId}/approve, /remove and /reset-pin. Team IDs are short slugs
 // made from the team name ("left-and-right").
-const TEAM_ACTION = /^POST \/api\/admin\/teams\/([a-z0-9-]{1,40})\/(approve|remove|reset-pin|rename)$/;
+const TEAM_ACTION = /^POST \/api\/admin\/teams\/([a-z0-9-]{1,40})\/(approve|remove|reset-pin|rename|link-seat)$/;
+const PLAYER_ADMIN = /^POST \/api\/admin\/players\/(pl-[a-z0-9-]{1,60})\/(reset-password|remove)$/;
 // Past seasons, known by the date of their first night: GET /api/seasons/{id}, and
 // POST /api/admin/seasons/{id}/photo|delete|restore.
 const PLAYER_GET = /^GET \/api\/players\/(pl-[a-z0-9-]{1,60})$/;
@@ -133,6 +136,8 @@ export async function handler(event: APIGatewayProxyEventV2 | ScheduledTask): Pr
   try {
     const route = routes[key];
     if (route) return json(route.status ?? 200, await route.run(event));
+    const playerAct = PLAYER_ADMIN.exec(key);
+    if (playerAct) return json(200, playerAct[2] === 'remove' ? await removePlayer(event, playerAct[1]!) : await resetPlayerPassword(event, playerAct[1]!));
     const career = PLAYER_GET.exec(key);
     if (career) return json(200, await getCareer(event, career[1]!));
     const past = SEASON_GET.exec(key);
@@ -144,6 +149,7 @@ export async function handler(event: APIGatewayProxyEventV2 | ScheduledTask): Pr
       const [, teamId, verb] = action;
       if (verb === 'reset-pin') return json(200, await resetPin(event, teamId));
       if (verb === 'rename') return json(200, await renameTeam(event, teamId));
+      if (verb === 'link-seat') return json(200, await linkSeat(event, teamId));
       return json(200, verb === 'approve' ? await approveTeam(event, teamId) : await removeTeam(event, teamId));
     }
     return json(404, { error: 'Not found.' });

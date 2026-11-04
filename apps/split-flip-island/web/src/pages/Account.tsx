@@ -165,7 +165,7 @@ export function PlayerLogIn() {
     }
     setBusy(true); setFailed('');
     live.logInPlayer(digits(phone), password)
-      .then(async (r) => { await refreshLive(); dispatch(showToast(`Logged in as ${r.player.name}`)); navigate(r.team ? '/' : '/account'); })
+      .then(async (r) => { await refreshLive(); dispatch(showToast(`Logged in as ${r.player.name}`)); navigate(r.player.mustChange || !r.team ? '/account' : '/'); })
       .catch((err: Error) => setFailed(err.message))
       .finally(() => setBusy(false));
   };
@@ -275,6 +275,11 @@ export function AccountHome() {
     <Page title={`Hi, ${player.name}`} subtitle="Your player account. Your career follows you from team to team and season to season.">
       <Stack spacing={4}>
         <Failed text={failed} />
+        {player.mustChange && (
+          <Alert severity="warning">
+            You logged in with a temporary password from the league admin. Pick your own under <b>Change your password</b> below.
+          </Alert>
+        )}
         {invites?.received.map((i) => (
           <Card key={i.inviteId} sx={{ p: 2, borderColor: 'secondary.main', borderLeftWidth: 5 }}>
             <Typography sx={{ fontWeight: 700 }}>{i.from} invited you to be a team: {i.teamName}</Typography>

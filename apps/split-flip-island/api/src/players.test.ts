@@ -23,7 +23,8 @@ vi.mock('./textsender.js', async (importOriginal) => {
 });
 
 const { handler } = await import('./index.js');
-const { issueToken } = await import('./auth.js');
+const { issueToken, issueAdminToken, hashPassword } = await import('./auth.js');
+const { testTotp, testCode } = await import('./testing/twoStep.js');
 const { createLeagueState, applyAction } = await import('./leagueStore.js');
 const { newLeague } = await import('../../shared/league/new.js');
 
@@ -46,7 +47,13 @@ beforeEach(async () => {
   sms.texts.length = 0;
   const league = newLeague({ firstNight: '2026-11-05', opensAt: '19:00', closesAt: '21:00', machines: [{ machineId: 'godzilla', name: 'Godzilla' }] }, '2026-11-01T12:00:00.000Z');
   await createLeagueState(league, 'test');
+  fake.table.put({ PK: 'ADMIN#sfi-s1', SK: 'ADMIN#matt', type: 'admin', name: 'Matt', passHash: hashPassword('correct horse battery'), tokenVersion: 1, createdAt: '2026-10-06T00:00:00.000Z', totp: testTotp() });
 });
+function asAdmin() {
+  const headers: Record<string, string> = { 'x-admin-token': issueAdminToken('Matt', 'sfi-s1', 1) };
+  Object.defineProperty(headers, 'x-admin-code', { enumerable: true, get: () => { const item = fake.table.get('ADMIN#sfi-s1', 'ADMIN#matt'); if (item) delete item.totpStep; return testCode(); } });
+  return { headers };
+}
 afterEach(() => { vi.useRealTimers(); delete process.env.SMS_ORIGINATION; });
 
 describe('player accounts', () => {
@@ -146,5 +153,40 @@ describe('player accounts', () => {
     const ol = (await (await import('./leagueStore.js')).loadLeagueState())!.league.teams.find((t) => t.teamName === 'Outlane Lovers')!;
     expect(ol.playerIds).toEqual([dee.player.playerId, null]);
     expect((await start(dee.playerToken, { teamOnly: { name: 'Sam', phone: '2025550105' } }, 'Another')).status).toBe(409); // already on a team
+  });
+
+  it('admins list players, reset a password once, remove an account and link a team-only seat', async () => {
+    const riley = (await make('Riley', '2025550101')).body;
+    const jada = (await make('Jada', '2025550109')).body;
+    await applyAction({ kind: 'league' }, { type: 'signUp', payload: { teamName: 'Left & Right', players: [{ name: 'Riley', pronouns: '' }, { name: 'Morgan', pronouns: '' }], phone1: '', phone2: '', texts: [false, false], playerIds: [riley.player.playerId, null], profiles: [{ playerId: riley.player.playerId, name: 'Riley' }] } });
+    expect((await call('GET', '/api/admin/players', asPlayer(riley.playerToken))).status).toBe(401);
+    const list = await call('GET', '/api/admin/players', asAdmin());
+    expect(list.body.players.map((p: { name: string; team?: { teamName: string } }) => [p.name, p.team?.teamName ?? ''])).toEqual([['Jada', ''], ['Riley', 'Left & Right']]);
+    expect(JSON.stringify(list.body)).not.toContain('555');
+
+    // A temporary password, shown once; the old log-in stops; the player must pick their own.
+    expect((await call('POST', `/api/admin/players/${riley.player.playerId}/reset-password`, { headers: { 'x-admin-token': issueAdminToken('Matt', 'sfi-s1', 1) } })).status).toBe(428); // needs a fresh code
+    const reset = await call('POST', `/api/admin/players/${riley.player.playerId}/reset-password`, asAdmin());
+    expect(reset.body.password).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+    expect((await call('GET', '/api/players/me', asPlayer(riley.playerToken))).status).toBe(401);
+    const back = await call('POST', '/api/players/login', { body: { phone: '2025550101', password: reset.body.password } });
+    expect(back.body.player.mustChange).toBe(true);
+    const own = await call('POST', '/api/players/me/password', { ...asPlayer(back.body.playerToken), body: { current: reset.body.password, password: 'my own new password' } });
+    expect(own.body.player.mustChange).toBeUndefined();
+
+    // Link Morgan's team-only seat to Jada's account (she is the same person, say).
+    const teamId = (await (await import('./leagueStore.js')).loadLeagueState())!.league.teams[0]!.teamId;
+    expect((await call('POST', `/api/admin/teams/${teamId}/link-seat`, { ...asAdmin(), body: { seat: 0, playerId: jada.player.playerId } })).status).toBe(409); // Riley's seat
+    expect((await call('POST', `/api/admin/teams/${teamId}/link-seat`, { ...asAdmin(), body: { seat: 1, playerId: jada.player.playerId } })).status).toBe(200);
+    let team = (await (await import('./leagueStore.js')).loadLeagueState())!.league.teams[0]!;
+    expect(team.playerIds).toEqual([riley.player.playerId, jada.player.playerId]);
+    expect(team.players).toEqual(['Riley', 'Jada']);
+
+    // Remove an account: needs a reason; the seat goes back to team only.
+    expect((await call('POST', `/api/admin/players/${jada.player.playerId}/remove`, { ...asAdmin(), body: {} })).status).toBe(400);
+    expect((await call('POST', `/api/admin/players/${jada.player.playerId}/remove`, { ...asAdmin(), body: { reason: 'Duplicate account' } })).status).toBe(200);
+    team = (await (await import('./leagueStore.js')).loadLeagueState())!.league.teams[0]!;
+    expect(team.playerIds).toEqual([riley.player.playerId, null]);
+    expect((await call('POST', '/api/players/login', { body: { phone: '2025550109', password: 'flippers on the left side' } })).status).toBe(401);
   });
 });

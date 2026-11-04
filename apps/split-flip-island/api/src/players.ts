@@ -5,7 +5,8 @@
 //
 //   POST /api/players                    {name, pronouns?, phone, password}: make an account
 //   POST /api/players/login              {phone, password}: also logs in as the player's team, if any
-//   POST /api/players/reset/start        {phone}: texts a code if there's an account (always answers ok)
+//   POST /api/players/reset/start        {phone}: texts a code if there's an account (always answers ok;
+//                                        {textsOff} while the league can't text yet)
 //   POST /api/players/reset              {phone, code, password}: new password, every old session ends
 //   GET  /api/players/me                 the account (and its team invites, see playerTeams.ts)
 //   POST /api/players/me                 {private?, pronouns?}
@@ -25,6 +26,7 @@ import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { DeleteCommand, GetCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { nameProblem } from '../../shared/moderation.js';
 import { passwordProblem } from '../../shared/password.js';
+import { resetCodeText } from '../../shared/sms.js';
 import { playerCareer, teamOfPlayer, type Career } from '../../shared/league/players.js';
 import type { SPlayer } from '../../shared/league/types.js';
 import { PLAYER_NAME_MAX, PRONOUNS_MAX, type Team } from '../../shared/types.js';
@@ -36,6 +38,7 @@ import { applyAction, loadLeagueState, type League } from './leagueStore.js';
 import { limitAddress } from './limits.js';
 import { checkCode, sendCode, type PhoneCode } from './phoneCheck.js';
 import { pastLeagues } from './seasons.js';
+import { textingOn } from './textsender.js';
 import { seal, unseal } from './totp.js';
 import { HttpError, nowIso, parseBody, text } from './util.js';
 
@@ -152,13 +155,16 @@ export async function loginPlayer(event: APIGatewayProxyEventV2): Promise<Player
 
 // ---------- A forgotten password ----------
 
-export async function resetStart(event: APIGatewayProxyEventV2): Promise<{ ok: true }> {
+export async function resetStart(event: APIGatewayProxyEventV2): Promise<{ ok: true; textsOff?: true }> {
   const phone = tenDigits(parseBody<{ phone?: unknown }>(event).phone);
   if (phone.length !== 10) throw new HttpError(400, 'Enter a 10-digit phone number.');
+  // Before the league's number is approved nothing can be texted. Every number gets the same
+  // answer, so it still doesn't show which numbers have accounts; an admin can reset it instead.
+  if (!textingOn()) return { ok: true, textsOff: true };
   await limitAddress(event, 'phoneCodes');
   const p = await playerByPhone(phone);
   // The same answer either way, so nobody can find out which numbers have accounts.
-  if (p) await sendCode(event, playerKey(p.playerId), 'resetCode', phone);
+  if (p) await sendCode(event, playerKey(p.playerId), 'resetCode', phone, resetCodeText);
   return { ok: true };
 }
 

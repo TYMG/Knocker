@@ -39,15 +39,15 @@ const sameHash = (a: string, b: string) => {
 type Key = { PK: string; SK: string };
 const getItem = async <T>(key: Key) => (await ddb.send(new GetCommand({ TableName: table(), Key: key }))).Item as T | undefined;
 
-/** Makes a code, saves its hash in `field`, and texts it. */
-export async function sendCode(event: APIGatewayProxyEventV2, key: Key, field: string, phone: string) {
+/** Makes a code, saves its hash in `field`, and texts it (worded by `wording`). */
+export async function sendCode(event: APIGatewayProxyEventV2, key: Key, field: string, phone: string, wording: (code: string) => string = phoneCodeText) {
   if (!textingOn()) throw new HttpError(409, "The league isn't sending texts yet. Nothing to confirm for now.");
   await limitAddress(event, 'phoneCodes');
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   const saved: PhoneCode = { hash: hashCode(`${key.SK}:${field}`, code), exp: Date.now() + CODE_MINUTES * 60_000, tries: 0 };
   await ddb.send(new UpdateCommand({ TableName: table(), Key: key, UpdateExpression: `SET ${field} = :c`, ConditionExpression: 'attribute_exists(PK)', ExpressionAttributeValues: { ':c': saved } }));
   try {
-    await sendText(e164(phone), phoneCodeText(code));
+    await sendText(e164(phone), wording(code));
   } catch (err) {
     if (err instanceof TextLimitReached) throw new HttpError(429, 'That phone has had all its texts for today. Try again tomorrow.');
     throw err;

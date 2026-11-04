@@ -682,9 +682,13 @@ Keep this current: tick off what's done, add what comes up.
         PLAYERPHONE#<hmac> (one account per phone), INVITE#<id> (7 days). Player token header
         x-player-token, 30 days. Teams carry playerIds; the league keeps public profiles in
         players. Sample: Riley's career has 2 seasons (champion last season with Jonah).
-        Not yet: solo waitlist and sub list aren't linked to accounts (subs show on careers only
-        once they are); no text or push for an invite; an admin can't reset a player's password,
-        and the texted reset needs texting approval first.
+        Since built (Nov 4): admin Players page (reset a password with a temporary one, remove
+        an account, link a team-only seat); solo waitlist and subs use the account when there
+        is one. Forgot password (Matt: by text, as easy as possible): its own text wording
+        (resetCodeText), the phone carries over from the log-in page, Send a new code / Use a
+        different number. Until texting is approved, /players/reset/start answers {textsOff}
+        for every number and the page says to ask an admin for a temporary password.
+        Not yet: no text or push for an invite.
         Log in as a player with a real password (normal password rules).
         Optional: a player can stay team-only, but the app must say plainly that then only the
         team is tracked, not them across seasons. Matt's answers (Nov 4):

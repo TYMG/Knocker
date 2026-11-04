@@ -148,7 +148,7 @@ export const live = {
     keepPlayer(r);
     return r;
   },
-  resetStart: (phone: string) => call<{ ok: true }>('players/reset/start', { phone }),
+  resetStart: (phone: string) => call<{ ok: true; textsOff?: boolean }>('players/reset/start', { phone }),
   async resetFinish(phone: string, code: string, password: string) {
     const r = await call<PlayerAuth>('players/reset', { phone, code, password });
     keepPlayer(r);

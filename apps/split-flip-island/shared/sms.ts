@@ -83,5 +83,7 @@ export interface PhoneTextsResponse { texts: boolean | [boolean, boolean]; confi
 
 /** The text that carries a phone confirmation code. Not a league message, so not in SMS_TEMPLATES. */
 export const phoneCodeText = (code: string) => `Split Flipper Island: your code is ${code}. It confirms this phone for league texts and works for 10 minutes. Didn't ask? Ignore this.${SIGN_OFF}`;
+/** The text that carries a password reset code (Nov 4). Sent only because the player asked for it. */
+export const resetCodeText = (code: string) => `Split Flipper Island: your password reset code is ${code}. It works for 10 minutes. Didn't ask? Ignore this, and your password stays the same.${SIGN_OFF}`;
 export interface TeamTextsRequest { player: 0 | 1; optIn: boolean }
 export interface SmsTestResponse { sent: number; body: string }

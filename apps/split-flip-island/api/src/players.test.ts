@@ -85,12 +85,16 @@ describe('player accounts', () => {
   });
 
   it('resets a forgotten password with a texted code, and old log-ins stop working', async () => {
-    process.env.SMS_ORIGINATION = '+18555550100';
     const made = await make('Riley', '2025550101');
+    delete process.env.SMS_ORIGINATION; // the league can't text yet: the same answer for every number
+    expect((await call('POST', '/api/players/reset/start', { body: { phone: '2025550101' } })).body).toEqual({ ok: true, textsOff: true });
+    expect((await call('POST', '/api/players/reset/start', { body: { phone: '2025559999' } })).body).toEqual({ ok: true, textsOff: true });
+    process.env.SMS_ORIGINATION = '+18555550100';
     const old = made.body.playerToken;
     expect((await call('POST', '/api/players/reset/start', { body: { phone: '2025559999' } })).body).toEqual({ ok: true }); // no account: same answer, no text
     expect(sms.texts).toHaveLength(0);
     await call('POST', '/api/players/reset/start', { body: { phone: '2025550101' } });
+    expect(sms.texts[0]!.body).toContain('password reset code');
     const code = sms.texts[0]!.body.match(/\d{6}/)![0];
     expect((await call('POST', '/api/players/reset', { body: { phone: '2025550101', code: '000000', password: 'a brand new password' } })).status).toBe(401);
     const reset = await call('POST', '/api/players/reset', { body: { phone: '2025550101', code, password: 'a brand new password' } });

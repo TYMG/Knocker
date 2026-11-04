@@ -10,7 +10,7 @@
 // In the sample nothing is sent anywhere: a new account is made in this tab only, and any phone
 // and password logs you in as Riley.
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -177,7 +177,7 @@ export function PlayerLogIn() {
         <Failed text={failed} />
         <Button type="submit" variant="contained" color="secondary" size="large" disabled={busy}>Log in with my account</Button>
         <Typography variant="body2">
-          <Link component={RouterLink} to="/account/reset" sx={{ fontWeight: 700 }}>Forgot your password?</Link>
+          <Link component={RouterLink} to="/account/reset" state={{ phone }} sx={{ fontWeight: 700 }}>Forgot your password?</Link>
           {' · '}
           <Link component={RouterLink} to="/account/new" sx={{ fontWeight: 700 }}>Make an account</Link>
         </Typography>
@@ -193,21 +193,28 @@ export function ResetPassword() {
   const liveOn = useLiveOn();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const [phone, setPhone] = useState('');
-  const [sent, setSent] = useState(false);
+  // The phone typed on the log-in page comes along, so it needn't be typed twice.
+  const handed = (useLocation().state as { phone?: string } | null)?.phone ?? '';
+  const [phone, setPhone] = useState(handed);
+  const [step, setStep] = useState<'phone' | 'code' | 'textsOff'>('phone');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [failed, setFailed] = useState('');
+  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
-  const send = (e: FormEvent) => {
-    e.preventDefault();
+  const textMe = (again: boolean) => {
     if (digits(phone).length !== 10) { setFailed('Enter all 10 digits.'); return; }
-    if (!liveOn) { setSent(true); setFailed(''); return; }
-    setBusy(true); setFailed('');
-    live.resetStart(digits(phone)).then(() => setSent(true), (err: Error) => setFailed(err.message)).finally(() => setBusy(false));
+    setFailed(''); setNote('');
+    if (!liveOn) { setStep('code'); if (again) setNote('Demo: a new code would be on its way.'); return; }
+    setBusy(true);
+    live.resetStart(digits(phone))
+      .then((r) => { setStep(r.textsOff ? 'textsOff' : 'code'); if (again && !r.textsOff) setNote('A new code is on its way. The old one stops working.'); }, (err: Error) => setFailed(err.message))
+      .finally(() => setBusy(false));
   };
+  const send = (e: FormEvent) => { e.preventDefault(); textMe(false); };
   const finish = (e: FormEvent) => {
     e.preventDefault();
+    if (code.length !== 6) { setFailed('Type the 6-digit code from the text.'); return; }
     const weak = passwordProblem(password, phone);
     if (weak) { setFailed(weak); return; }
     if (!liveOn) { dispatch(showToast('Demo: the password would change now.')); navigate('/login'); return; }
@@ -217,9 +224,10 @@ export function ResetPassword() {
       .catch((err: Error) => setFailed(err.message))
       .finally(() => setBusy(false));
   };
+  const otherNumber = () => { setStep('phone'); setCode(''); setFailed(''); setNote(''); };
   return (
-    <Page title="Forgot your password?" subtitle="We text a 6-digit code to the phone on your account.">
-      {!sent ? (
+    <Page title="Forgot your password?" subtitle="We text a 6-digit code to the phone on your account. Type it in, pick a new password, and you're logged in.">
+      {step === 'phone' && (
         <Box component="form" noValidate onSubmit={send}>
           <Stack spacing={2}>
             <TextField id="reset-phone" label="Phone number" value={phone} onChange={(e) => setPhone(formatPhoneInput(e.target.value))} slotProps={phoneInput} />
@@ -227,18 +235,30 @@ export function ResetPassword() {
             <Button type="submit" variant="contained" color="secondary" size="large" disabled={busy}>Text me a code</Button>
           </Stack>
         </Box>
-      ) : (
+      )}
+      {step === 'code' && (
         <Box component="form" noValidate onSubmit={finish}>
           <Stack spacing={2}>
-            <Typography>If there's an account with that number, a code is on its way. It works for 10 minutes.</Typography>
+            <Typography>If there's an account with <strong>{phone}</strong>, a code is on its way. It works for 10 minutes.</Typography>
             <TextField id="reset-code" label="Code from the text" value={code} onChange={(e) => setCode(digits(e.target.value).slice(0, 6))} slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'one-time-code' } }} />
             <PasswordField id="reset-password" label="New password" value={password} onChange={setPassword} phone={phone} />
+            {note && <Alert severity="info">{note}</Alert>}
             <Failed text={failed} />
             <Button type="submit" variant="contained" color="secondary" size="large" disabled={busy}>Change my password</Button>
+            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+              <Button onClick={() => textMe(true)} disabled={busy}>Send a new code</Button>
+              <Button onClick={otherNumber} disabled={busy}>Use a different number</Button>
+            </Stack>
           </Stack>
         </Box>
       )}
-      <Typography variant="body2" color="textSecondary" sx={{ mt: 3 }}>No text? A league admin can help at the bar.</Typography>
+      {step === 'textsOff' && (
+        <Stack spacing={2}>
+          <Alert severity="info">The league can't send texts yet, so there's no code to send. Ask a league admin at the bar: they'll give you a temporary password, and you pick your own as soon as you log in.</Alert>
+          <Button component={RouterLink} to="/login" variant="contained" color="secondary" size="large">Back to log in</Button>
+        </Stack>
+      )}
+      {step !== 'textsOff' && <Typography variant="body2" color="textSecondary" sx={{ mt: 3 }}>No text? A league admin can help at the bar.</Typography>}
     </Page>
   );
 }

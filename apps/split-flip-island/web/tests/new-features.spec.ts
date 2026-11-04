@@ -370,6 +370,10 @@ test('team pages show head-to-head, games on each machine and badges', async ({ 
   await expect(page.getByRole('heading', { name: 'Head to head' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Games on each machine' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Badges' })).toBeVisible();
+  // Nov 4: badges in two tabs, earned and in progress.
+  await page.getByRole('tab', { name: /In progress/ }).click();
+  await expect(page.getByRole('list', { name: 'Badges in progress' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Badges in progress' }).getByRole('progressbar').first()).toBeVisible();
 });
 
 test('the Season standings show the four bonus stars, and Recaps has each finished week', async ({ page }) => {

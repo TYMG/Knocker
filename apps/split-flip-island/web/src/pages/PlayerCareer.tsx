@@ -15,7 +15,8 @@ import { live } from '../live/client';
 import { shortScore } from '../sample/league';
 import { samplePast } from '../sample/pastSeason';
 import { ordinal } from '../sample/time';
-import BadgeList from '../ui/BadgeList';
+import BadgeList, { groupBadges } from '../ui/BadgeList';
+import BadgeTabs from '../ui/BadgeTabs';
 import EmptyNote from '../ui/EmptyNote';
 import Page from '../ui/Page';
 import { Row, RowCard, RowText } from '../ui/Rows';
@@ -58,7 +59,9 @@ export default function PlayerCareer() {
 
   if (loading) return <Page title="Player"><Typography color="textSecondary">Loading…</Typography></Page>;
   if (!career) return <Page title="Player"><EmptyNote>{error ?? 'No player found.'}</EmptyNote></Page>;
-  const { player, seasons, totals, machines, subs, careerBadges } = career;
+  const { player, seasons, totals, machines, subs, careerBadges, progress } = career;
+  const withBadges = seasons.filter((x) => x.badges.length > 0);
+  const earnedCount = groupBadges(careerBadges).length + withBadges.reduce((n, x) => n + groupBadges(x.badges).length, 0);
   const pronouns = player.pronouns ? ` (${player.pronouns})` : '';
 
   return (
@@ -71,11 +74,27 @@ export default function PlayerCareer() {
           <Tile label="Titles" value={String(totals.titles)} />
         </Box>
 
-        {careerBadges.length > 0 && (
-          <Section title="Career badges">
-            <BadgeList badges={careerBadges} final />
-          </Section>
-        )}
+        <Section title="Badges">
+          <BadgeTabs
+            earnedCount={earnedCount}
+            progress={progress}
+            earned={(
+              <Stack spacing={2}>
+                <Box data-testid="career-badges">
+                  <Typography variant="overline" color="textSecondary">Career</Typography>
+                  <BadgeList badges={careerBadges} final />
+                </Box>
+                {/* A team's badges belong to the team: each set says which team, which season. */}
+                {withBadges.map((x) => (
+                  <Box key={`${x.seasonId}-${x.teamId}`} data-testid="team-badges">
+                    <Typography variant="overline" color="textSecondary">With {x.teamName} · {x.title}</Typography>
+                    <BadgeList badges={x.badges} compact final={!x.current} limit={6} />
+                  </Box>
+                ))}
+              </Stack>
+            )}
+          />
+        </Section>
 
         <Section title="Seasons">
           {seasons.length === 0 ? <EmptyNote>No seasons yet.</EmptyNote> : (
@@ -95,7 +114,6 @@ export default function PlayerCareer() {
                     {x.rank ? `${ordinal(x.rank)} of ${x.of}${x.current ? ' so far' : ''}, ${x.points} points. ` : ''}
                     {x.games} {x.games === 1 ? 'game' : 'games'}.
                   </Typography>
-                  {x.badges.length > 0 && <Box sx={{ mt: 1.5 }}><BadgeList badges={x.badges} compact final={!x.current} limit={6} /></Box>}
                 </Card>
               ))}
             </Stack>

@@ -703,8 +703,13 @@ Keep this current: tick off what's done, add what comes up.
         - Phones: an account keeps its phone (encrypted) while the account exists; deleting the
           account is in Settings. Team-only phones still go 30 days after finals
         - Subs: listed on the sub's career ("Subbed for X, week 3"), not counted in their stats
-  - [ ] Badge progress ("3 games to Grinder ★★"). Badges in a tab on team (and player) pages:
-        earned, and in progress, so the page isn't cluttered
+  - [x] Badge progress (built Nov 4). shared/league/badges.ts teamBadgeProgress (only badges
+        started and not earned: Marathon, Grinder (3 closest), Owned It, Hat Trick, Hot Streak,
+        Unbeaten, Rivals); ui/BadgeTabs.tsx (Earned / In progress) on team pages and careers.
+        Careers show career badges, then each team's badges headed "With <team> · <season>".
+        New player badges (Matt): Career Marathon ★/★★/★★★ (100/250/500 games, every season),
+        Stand-In (subbed 3 times), Original Islander (played the oldest season there is),
+        I Get Around (seats on 2+ teams, counted by partner, so a renamed team is one team)
   - [ ] Alert when someone takes your 1st on a machine (in the app), and a bar TV celebration
         for a new 1st, like the challenge moments
   - [ ] Share cards for badges and recaps

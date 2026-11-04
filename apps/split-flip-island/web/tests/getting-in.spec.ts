@@ -158,6 +158,12 @@ test("a player's career follows them across teams and seasons", async ({ page })
   await expect(page.getByTestId('career-season').nth(1)).toContainText('Tilt Me Tender');
   await expect(page.getByTestId('career-season').nth(1)).toContainText('Champions');
   await expect(page.getByText("Champion's Ring")).toBeVisible();
+  // Nov 4: new player badges, and each team badge says which team it was with.
+  await expect(page.getByTestId('career-badges')).toContainText('I Get Around');
+  await expect(page.getByTestId('career-badges')).toContainText('Original Islander');
+  await expect(page.getByTestId('team-badges').filter({ hasText: 'With Tilt Me Tender' })).toBeVisible();
+  await page.getByRole('tab', { name: /In progress/ }).click();
+  await expect(page.getByText('Career Marathon ★')).toBeVisible();
 });
 
 test('the log-in page has the player account first, and the team PIN for team only', async ({ page }) => {

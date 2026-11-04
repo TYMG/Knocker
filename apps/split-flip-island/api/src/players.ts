@@ -261,5 +261,5 @@ export async function getCareer(event: APIGatewayProxyEventV2, playerId: string)
   // The profile is the account's, wherever the seasons have an older copy.
   for (const src of sources) src.league = { ...src.league, players: [...(src.league.players ?? []).filter((x) => x.playerId !== playerId), publicProfile(p)] };
   const career = playerCareer(sources, playerId);
-  return career ?? { player: publicProfile(p), seasons: [], subs: [], totals: { seasons: 0, games: 0, titles: 0 }, machines: [], careerBadges: [] };
+  return career ?? { player: publicProfile(p), seasons: [], subs: [], totals: { seasons: 0, games: 0, titles: 0 }, machines: [], careerBadges: [], progress: [] };
 }

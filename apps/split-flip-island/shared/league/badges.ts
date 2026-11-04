@@ -2,8 +2,8 @@
 // social). Every badge has an exact rule worked out from the league record, so nothing needs an
 // admin's judgment. A few carry points at season end (the bonus stars); the rest are bragging rights.
 //
-// Badges for a night only count once that night is final, except where noted. Veteran and
-// Champion's Ring need a player's history across seasons, which waits on player accounts.
+// Badges for a night only count once that night is final, except where noted. Badges that follow
+// a person across seasons (Veteran, Champion's Ring, Career Marathon...) are in players.ts.
 // Doctor's Orders follows the Love Dr.'s check-up (loveDr.ts checkUp: "Next week, start on X").
 import {
   CHALLENGE_CHAMPION_BONUS, GRINDERS_BONUS, HIGH_SCORE_CHAMPION_BONUS, SOCIAL_MEDIA_MASTER_BONUS,
@@ -198,3 +198,68 @@ export function teamBadges(s: SampleState, teamId: string): Badge[] {
 /** Badges that could still change hands before the season ends (the bonus stars are "as it stands"). */
 export const isProvisional = (b: Badge) => b.kind === 'bonus';
 
+
+// ---- Badge progress (Matt, Nov 4: "3 games to Grinder ★★") ----
+// Only badges with a count to climb, and only once a team has started on them, so the list stays
+// short. Bonus stars aren't here: they're races, shown on Standings.
+
+export interface BadgeProgress {
+  id: string;
+  name: string;
+  /** What's left, e.g. "3 more games on Godzilla". */
+  detail: string;
+  kind: BadgeKind;
+  have: number;
+  need: number;
+}
+
+const more = (n: number, one: string, many: string) => `${n} more ${n === 1 ? one : many}`;
+
+export function teamBadgeProgress(s: SampleState, teamId: string): BadgeProgress[] {
+  const out: BadgeProgress[] = [];
+  const mine = active(s).filter((x) => x.teamId === teamId);
+  const finals = finalWeeks(s);
+
+  // Marathon: the next tier of games this season.
+  const next = MARATHON_TIERS.find((n) => mine.length < n);
+  if (next && mine.length > 0) out.push({ id: `marathon-${MARATHON_TIERS.indexOf(next) + 1}`, name: `Marathon ${next}`, detail: more(next - mine.length, 'game', 'games') + ' this season', kind: 'long-haul', have: mine.length, need: next });
+
+  // Grinder: the next star on each machine played, closest first (three at most).
+  const grind: BadgeProgress[] = [];
+  const owned: BadgeProgress[] = [];
+  for (const m of s.machines) {
+    const n = mine.filter((x) => x.machineId === m.machineId).length;
+    const t = GRINDER_TIERS.find((x) => n < x);
+    if (t && n > 0) {
+      const tier = GRINDER_TIERS.indexOf(t) + 1;
+      grind.push({ id: `grinder-${m.machineId}-${tier}`, name: `Grinder ${stars(tier)} ${m.name}`, detail: more(t - n, 'game', 'games') + ` on ${m.name}`, kind: 'machine', have: n, need: t });
+    }
+    const top = finals.filter((w) => machineBoard(s, w.week, m.machineId)[0]?.team.teamId === teamId).length;
+    if (top > 0 && top < 3) owned.push({ id: `owned-it-${m.machineId}`, name: `Owned It: ${m.name}`, detail: `Best on ${m.name} on ${more(3 - top, 'night', 'nights')}`, kind: 'machine', have: top, need: 3 });
+  }
+  const closest = (a: BadgeProgress, b: BadgeProgress) => (a.need - a.have) - (b.need - b.have) || b.have - a.have;
+  out.push(...grind.sort(closest).slice(0, 3), ...owned.sort(closest).slice(0, 1));
+
+  // Nights: Hat Trick, and Hot Streak from the streak going now.
+  const nights = finals.map((w) => tonightRows(s, w.week));
+  const wins = nights.filter((rows) => rows[0]?.team.teamId === teamId && rows[0].points > 0).length;
+  const tops = nights.map((rows) => rows.find((x) => x.team.teamId === teamId));
+  if (wins > 0 && wins < 3) out.push({ id: 'hat-trick', name: 'Hat Trick', detail: `Win ${more(3 - wins, 'night', 'nights')}`, kind: 'night', have: wins, need: 3 });
+  let streak = 0;
+  for (const r of tops) streak = r && r.points > 0 && r.rank <= 3 ? streak + 1 : 0;
+  const everStreak = teamBadges(s, teamId).some((b) => b.id === 'hot-streak');
+  if (!everStreak && streak > 0) out.push({ id: 'hot-streak', name: 'Hot Streak', detail: `Top 3 ${more(3 - streak, 'night', 'nights')} in a row`, kind: 'night', have: streak, need: 3 });
+
+  // Challenges: Unbeaten, and a rivalry one challenge away.
+  const settled = s.challenges.filter((c) => c.status === 'settled' && c.winnerTeamId);
+  const won = settled.filter((c) => c.winnerTeamId === teamId).length;
+  const lost = settled.filter((c) => (c.fromTeamId === teamId || c.toTeamId === teamId) && c.winnerTeamId !== teamId).length;
+  if (won > 0 && won < 3 && lost === 0) out.push({ id: 'unbeaten', name: 'Unbeaten', detail: `Win ${more(3 - won, 'challenge', 'challenges')} without a loss`, kind: 'challenge', have: won, need: 3 });
+  const h2h = headToHead(s, teamId);
+  const almost = h2h.find((r) => !r.rival && r.played === 1);
+  if (almost && !h2h.some((r) => r.rival)) {
+    const name = s.teams.find((t) => t.teamId === almost.opponentId)?.teamName ?? 'that team';
+    out.push({ id: 'rivals', name: 'Rivals', detail: `One more challenge with ${name}`, kind: 'challenge', have: 1, need: 2 });
+  }
+  return out;
+}

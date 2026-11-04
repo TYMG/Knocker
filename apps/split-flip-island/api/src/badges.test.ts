@@ -1,6 +1,6 @@
 // Badges (Nov 3), run on the sample league so every rule meets real-looking data.
 import { describe, expect, it } from 'vitest';
-import { teamBadges } from '../../shared/league/badges.js';
+import { teamBadgeProgress, teamBadges } from '../../shared/league/badges.js';
 import { buildSeed } from '../../web/src/sample/seed.js';
 
 describe('badges', () => {
@@ -17,6 +17,22 @@ describe('badges', () => {
       expect(holders).toBeLessThanOrEqual(1);
     }
     expect(Object.values(all).some((b) => b.some((x) => x.id === 'grinders' && x.points === 5))).toBe(true);
+  });
+
+  it('shows progress only toward badges not earned yet, short of the goal', () => {
+    let any = 0;
+    for (const [teamId, earned] of Object.entries(all)) {
+      const progress = teamBadgeProgress(s, teamId);
+      any += progress.length;
+      expect(new Set(progress.map((b) => b.id)).size).toBe(progress.length);
+      for (const b of progress) {
+        expect(earned.map((x) => x.id)).not.toContain(b.id);
+        expect(b.have).toBeGreaterThan(0);
+        expect(b.have).toBeLessThan(b.need);
+      }
+    }
+    expect(any).toBeGreaterThan(0);
+    expect(teamBadgeProgress(s, 'left-and-right').some((b) => b.name.startsWith('Grinder'))).toBe(true);
   });
 
 });
@@ -49,7 +65,14 @@ describe('player careers', () => {
     const sources = [{ seasonId: 'now', title: 'This season', current: true, league: now }, { seasonId: past.season.seasonId, title: past.season.title, current: false, league: past.league }];
     const riley = playerCareer(sources, 'pl-riley')!;
     expect(riley.seasons.map((x) => [x.teamName, x.partner, x.finish ?? ''])).toEqual([['Left & Right', 'Morgan', ''], ['Tilt Me Tender', 'Jonah', 'Champions']]);
-    expect(riley.careerBadges.map((b) => b.name)).toEqual(['Veteran', "Champion's Ring"]);
+    // She played the first season, and on two teams (Jonah, then Morgan).
+    expect(riley.careerBadges.map((b) => b.name)).toEqual(['Veteran', "Champion's Ring", 'Original Islander', 'I Get Around']);
+    expect(riley.progress.find((b) => b.id === 'career-marathon-1')!.need).toBe(100);
+    expect(riley.progress.some((b) => b.teamName === 'Left & Right')).toBe(true);
+    // Only this season: the first season is this one, so everyone on a team is an Original Islander.
+    const one = playerCareer([sources[0]!], 'pl-riley')!;
+    expect(one.careerBadges.map((b) => b.name)).toEqual(['Original Islander']);
+    expect(one.progress.find((b) => b.id === 'veteran')).toBeTruthy();
     expect(riley.totals.seasons).toBe(2);
     // A team-only player has no career.
     expect(playerCareer(sources, 'pl-theo')).toBeUndefined();

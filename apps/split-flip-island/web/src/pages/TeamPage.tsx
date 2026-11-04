@@ -24,7 +24,9 @@ import TeamAvatar from '../ui/TeamAvatar';
 import TeamRecord from '../ui/TeamRecord';
 import BadgeList from '../ui/BadgeList';
 import PlayerNames from '../ui/PlayerNames';
-import { teamBadges } from '../../../shared/league/badges';
+import { teamBadgeProgress, teamBadges } from '../../../shared/league/badges';
+import BadgeTabs from '../ui/BadgeTabs';
+import { groupBadges } from '../ui/BadgeList';
 import { DrCouple } from './DrParts';
 import { smallLabel } from './lineWords';
 import { useTopOfPage } from './useTopOfPage';
@@ -153,7 +155,7 @@ export default function TeamPage() {
         <HeadToHeadSection teamId={team.teamId} />
 
         <Section title="Badges">
-          <BadgeList badges={teamBadges(league, team.teamId)} />
+          <TeamBadges teamId={team.teamId} />
         </Section>
 
         <Section title="Best score on each machine">
@@ -274,4 +276,11 @@ function HeadToHeadSection({ teamId }: { teamId: string }) {
       )}
     </Section>
   );
+}
+
+/** Earned and in progress, in two tabs. */
+function TeamBadges({ teamId }: { teamId: string }) {
+  const league = useLeague();
+  const earned = teamBadges(league, teamId);
+  return <BadgeTabs earned={<BadgeList badges={earned} />} earnedCount={groupBadges(earned).length} progress={teamBadgeProgress(league, teamId)} />;
 }

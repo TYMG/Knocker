@@ -241,6 +241,13 @@ export default function Machine() {
           )
         )}
 
+        {/* Matt, Nov 5: the numbers first, so a glance shows what it takes to beat tonight's best. */}
+        {stats.week && (
+          <Section title={night.open ? 'Tonight in numbers' : `${weekLabel(week.week)} in numbers`}>
+            <MachineStats season={stats.week} weekLabel="" time={{ season: playTime(league, undefined, week.week).byMachine.get(machine.machineId) }} only />
+          </Section>
+        )}
+
         <Section title={night.open ? 'Tonight on this machine' : `${weekLabel(week.week)} on this machine`}>
           {out && board.length > 0 && (
             <Typography sx={{ color: 'text.secondary', mb: 1.5 }}>
@@ -284,11 +291,6 @@ export default function Machine() {
           )}
         </Section>
 
-        {stats.week && (
-          <Section title={night.open ? 'Tonight in numbers' : `${weekLabel(week.week)} in numbers`}>
-            <MachineStats season={stats.week} weekLabel="" time={{ season: playTime(league, undefined, week.week).byMachine.get(machine.machineId) }} only />
-          </Section>
-        )}
         </>)}
 
         {tab === 'season' && (<>

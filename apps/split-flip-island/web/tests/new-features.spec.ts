@@ -242,7 +242,7 @@ test('the season page has the Nivo charts: running points, rank by week and capt
   await open(page, '/standings/season', 'Team');
   await expect(page.getByRole('img', { name: /Running season points by week/ })).toBeVisible();
   await expect(page.getByRole('img', { name: /place in the standings, week by week/ })).toBeVisible();
-  await page.getByRole('tab', { name: 'Capture the flag' }).click(); // Nov 5: a tab beside Weekly recaps
+  await page.getByRole('button', { name: /Capture the flag/ }).click(); // Nov 5: its own folded section
   await expect(page.getByRole('heading', { name: 'Capture the flag' })).toBeVisible();
   // Tapping a team in the key keeps it lit.
   const mine = page.getByRole('button', { name: /Left & Right.*your team/ });
@@ -385,7 +385,9 @@ test('the Season standings show the four bonus stars, and Recaps has each finish
   await expect(page.getByRole('heading', { name: 'Bonus stars' })).toBeVisible();
   await expect(page.getByText('Social Media Master')).toBeVisible();
   await go(page, '/standings/season#recaps');
-  await expect(page.getByTestId('season-recap').first()).toContainText('Week 4');
+  await expect(page.getByTestId('season-recap').first()).toContainText('Week 4'); // the newest week's tab
+  await page.getByRole('tab', { name: 'Week 2' }).click();
+  await expect(page.getByTestId('season-recap')).toContainText('Week 2');
 });
 
 test('the bar TV plays the challenge moments', async ({ page }) => {

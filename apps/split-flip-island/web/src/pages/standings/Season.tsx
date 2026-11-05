@@ -12,8 +12,10 @@ import Typography from '@mui/material/Typography';
 import { useLeague, useMe } from '../../hooks';
 import { nightStatus, scoringOf, season, type SeasonOption } from '../../sample/league';
 import Section from '../../ui/Section';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useLocation } from 'react-router';
 import Recaps from './Recaps';
 import StandingsTable from '../../ui/StandingsTable';
@@ -42,7 +44,6 @@ export default function Season() {
   const official = scoringOf(league);
   const [option, setOption] = useState<SeasonOption>(official);
   const { hash } = useLocation();
-  const [bottom, setBottom] = useState<'recaps' | 'flags'>(hash === '#flags' ? 'flags' : 'recaps');
   const data = season(league);
   const rows = data[option];
   const chosen = OPTIONS.find((o) => o.value === option)!;
@@ -59,7 +60,7 @@ export default function Season() {
   return (
     <Stack spacing={3}>
       {/* Matt, Nov 5: the Love Dr.'s orders on top, then the race as a picture, the scoring
-          switch right under it, the table, and recaps and Capture the flag in tabs at the bottom. */}
+          switch right under it, the table, the weekly recaps (a tab per week) and Capture the flag (folded). */}
       <DrStandingsNote view="season" />
 
       <Section title="The race, week by week">
@@ -95,25 +96,26 @@ export default function Season() {
         ))}
       </Section>
 
-      <Box id="recaps">
-        <Tabs value={bottom} onChange={(_, v: 'recaps' | 'flags') => setBottom(v)} variant="fullWidth" aria-label="More about the season" sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
-          <Tab value="recaps" label="Weekly recaps" />
-          <Tab value="flags" label="Capture the flag" />
-        </Tabs>
-        {bottom === 'recaps' ? <Recaps /> : (
-          <Box>
-            <Typography variant="h4" component="h2">Capture the flag</Typography>
-            <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Nights finished 1st</Typography>
-            {data.nightsPlayed === 0 ? <Typography color="textSecondary">No nights finished yet.</Typography> : (
-              <Card sx={{ p: 2 }}>
-                <Suspense fallback={<Box sx={{ height: 400 }} />}>
-                  <FlagMap rows={rows} />
-                </Suspense>
-              </Card>
-            )}
-          </Box>
-        )}
-      </Box>
+      <Section title="Weekly recaps">
+        <Box id="recaps"><Recaps /></Box>
+      </Section>
+
+      {/* Its own section, folded so the page stays short (Matt, Nov 5). */}
+      {data.nightsPlayed > 0 && (
+        <Accordion id="flags" defaultExpanded={hash === '#flags'} disableGutters slotProps={{ transition: { unmountOnExit: true } }}>
+          <AccordionSummary expandIcon={<ExpandMoreIcon />} aria-controls="flags-content">
+            <Box>
+              <Typography variant="h4" component="h2">Capture the flag</Typography>
+              <Typography variant="body2" color="textSecondary">Nights finished 1st</Typography>
+            </Box>
+          </AccordionSummary>
+          <AccordionDetails id="flags-content">
+            <Suspense fallback={<Box sx={{ height: 400 }} />}>
+              <FlagMap rows={rows} />
+            </Suspense>
+          </AccordionDetails>
+        </Accordion>
+      )}
 
       <Link component={RouterLink} to="/seasons" underline="hover" sx={{ fontWeight: 700, alignSelf: 'flex-start', py: 1 }}>Past seasons</Link>
     </Stack>

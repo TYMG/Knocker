@@ -211,3 +211,20 @@ export function RecapPopup() {
     </Dialog>
   );
 }
+
+/** The latest week's recap, for the team's Tonight tab (Matt, Nov 5); older ones are on Recaps. */
+export function LatestRecap({ teamId }: { teamId: string }) {
+  const league = useLeague();
+  const week = recapWeeks(league)[0];
+  const r = useMemo(() => (week === undefined ? undefined : teamRecap(league, teamId, week)), [league, teamId, week]);
+  const team = league.teams.find((t) => t.teamId === teamId);
+  if (!r) return null;
+  return (
+    <Box component="section" aria-labelledby="latest-recap">
+      <Typography variant="h3" component="h2" id="latest-recap" sx={{ mb: 1 }}>Week {r.week} recap</Typography>
+      <Card sx={{ p: 2 }}>
+        <TeamRecapCard r={r} share={team && { teamName: team.teamName, photo: team.photo }} />
+      </Card>
+    </Box>
+  );
+}

@@ -8,9 +8,9 @@
 //   - league night open: everything;
 //   - league night closed: how the week ended, with the line and submit parts hidden.
 
-import { TeamRecapList } from '../ui/Recaps';
-import BadgeList from '../ui/BadgeList';
-import { teamBadges } from '../../../shared/league/badges';
+import { LatestRecap, TeamRecapList } from '../ui/Recaps';
+import PlayerNames from '../ui/PlayerNames';
+import { TeamProfile } from './TeamPage';
 import { AskFromSubList } from '../ui/SubList';
 import TeamRecord from '../ui/TeamRecord';
 import { ConfirmPhonesNudge } from '../ui/ConfirmPhone';
@@ -79,8 +79,8 @@ function Header({ team, children }: { team: STeam; children?: ReactNode }) {
   );
 }
 
-type HomeTab = 'tonight' | 'doc' | 'season';
-const HOME_TABS: HomeTab[] = ['tonight', 'doc', 'season'];
+type HomeTab = 'tonight' | 'season' | 'recaps' | 'doc';
+const HOME_TABS: HomeTab[] = ['tonight', 'season', 'recaps', 'doc'];
 
 /**
  * Team home is split into three tabs so nothing is buried at the bottom of a long page:
@@ -108,48 +108,31 @@ function useHomeTab(nightOpen: boolean): [HomeTab, (t: HomeTab) => void] {
 function HomeTabs({ tab, onChange, tonightLabel }: { tab: HomeTab; onChange: (t: HomeTab) => void; tonightLabel: string }) {
   return (
     <Tabs value={tab} onChange={(_, v: HomeTab) => onChange(v)} variant="fullWidth" aria-label="Team home sections" sx={{ borderBottom: 1, borderColor: 'divider', mt: '8px !important' }}>
-      <Tab value="tonight" label={tonightLabel} sx={{ minHeight: 48 }} />
-      <Tab value="doc" label="Doc" sx={{ minHeight: 48 }} />
-      <Tab value="season" label="Season" sx={{ minHeight: 48 }} />
+      <Tab value="tonight" label={tonightLabel} sx={{ minHeight: 48, minWidth: 0, px: 1 }} />
+      <Tab value="season" label="Season" sx={{ minHeight: 48, minWidth: 0, px: 1 }} />
+      <Tab value="recaps" label="Recaps" sx={{ minHeight: 48, minWidth: 0, px: 1 }} />
+      <Tab value="doc" label="Doc" sx={{ minHeight: 48, minWidth: 0, px: 1 }} />
     </Tabs>
   );
 }
 
-/** One of the three numbers on the Season tab. */
-function SeasonTile({ label, value, under }: { label: string; value: string; under?: string }) {
-  return (
-    <Card sx={{ px: 1, py: 1.5, textAlign: 'center', minWidth: 0 }}>
-      <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 700 }}>{label}</Typography>
-      <Typography sx={{ fontFamily: "'Bungee', sans-serif", fontSize: '1.6rem', lineHeight: 1.2, color: 'primary.main' }}>{value}</Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', minHeight: '1.43em' }}>{under}</Typography>
-    </Card>
-  );
-}
-
-/** The Season tab: Wrapped up top, then the season in numbers, badges and the challenge race. */
+/**
+ * The Season tab (Matt, Nov 5): your season at the top, then the full team page (the same one
+ * anyone sees, with Team settings for you), the Love Dr.'s Wrapped and the challenge race.
+ * The weekly recaps have their own tab; the latest is on Tonight.
+ */
 function SeasonTab({ team }: { team: STeam }) {
   const league = useLeague();
-  const stats = teamSeason(league, team.teamId);
-  const badges = teamBadges(league, team.teamId);
   return (
     <Stack spacing={3}>
+      <Box>
+        <Typography sx={{ fontWeight: 700 }}>{seasonLine(league, team.teamId)}</Typography>
+        <Typography color="textSecondary" sx={{ mt: 0.5 }}>Your own stats, every season: <PlayerNames team={team} /></Typography>
+      </Box>
+      <TeamProfile team={team} isMine />
       <DrWrapped teamId={team.teamId} />
-      <TeamRecapList teamId={team.teamId} />
-      <Section title="Your season">
-        <Typography sx={{ fontWeight: 700, mb: 1.5 }}>{seasonLine(league, team.teamId)}</Typography>
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1 }}>
-          <SeasonTile label="Games" value={String(stats.games)} />
-          <SeasonTile label="Best night" value={stats.bestNight ? ordinal(stats.bestNight.rank) : 'None'} under={stats.bestNight ? `week ${stats.bestNight.week}` : 'yet'} />
-          <SeasonTile label="Machine wins" value={String(stats.machineWins)} />
-        </Box>
-        {badges.length > 0 && <Box sx={{ mt: 1.5 }}><BadgeList badges={badges} compact /></Box>}
-        <Button component={RouterLink} to={`/teams/${team.teamId}`} sx={{ mt: 1, minHeight: 44 }}>
-          Your full team page
-        </Button>
-      </Section>
-      <TeamRecord teamId={team.teamId} mine />
       <Section title="Challenge Champion race">
-        <ChallengeChampionRace myTeamId={team.teamId} limit={5} />
+        <ChallengeChampionRace myTeamId={team.teamId} limit={5} bare />
       </Section>
     </Stack>
   );
@@ -461,7 +444,11 @@ export default function TeamHome() {
               <LoveDr teamId={team.teamId} />
             </>
           )}
-          {tab === 'season' && <SeasonTab team={team} />}
+          {tab === 'tonight' && <LatestRecap teamId={team.teamId} />}
+          {tab === 'tonight' && <LatestRecap teamId={team.teamId} />}
+        {tab === 'season' && <SeasonTab team={team} />}
+        {tab === 'recaps' && <TeamRecapList teamId={team.teamId} />}
+          {tab === 'recaps' && <TeamRecapList teamId={team.teamId} />}
         </Stack>
       </Page>
     );

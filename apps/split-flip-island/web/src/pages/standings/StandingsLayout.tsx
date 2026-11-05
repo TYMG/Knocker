@@ -43,9 +43,10 @@ export default function StandingsLayout() {
   return (
     <Page width="wide" title="Standings" subtitle={status}>
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-        <Tabs value={current} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label="Standings pages">
+        {/* Five tabs fit a phone (Nov 5), so nothing scrolls out of sight. */}
+        <Tabs value={current} variant="fullWidth" aria-label="Standings pages">
           {TABS.map((t) => (
-            <Tab key={t.to} label={t.label} component={RouterLink} to={t.to} sx={{ minHeight: 48, fontSize: '1rem', minWidth: { xs: 72, sm: 90 } }} />
+            <Tab key={t.to} label={t.label} component={RouterLink} to={t.to} sx={{ minHeight: 48, fontSize: { xs: '0.9rem', sm: '1rem' }, minWidth: 0, px: { xs: 0.5, sm: 2 } }} />
           ))}
         </Tabs>
       </Box>

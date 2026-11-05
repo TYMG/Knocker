@@ -739,38 +739,46 @@ Keep this current: tick off what's done, add what comes up.
         Matt scanned it on a real phone Nov 4: works.
   - [ ] Photo wall: Matt wants more detail before deciding
   - [ ] Last: post to @POCPBC automatically (Matt checks the Instagram account type)
-- [ ] Matt's walk-through notes (Nov 5). Build in this order; navigation and the line rule first:
-  - [ ] Bottom bar: Home, Lines, Machines, Challenges, Standings. Submit goes away
-  - [ ] Standings tabs: Tonight, Season, Bonus, Finals, Log. Season is too long: tighten it.
+- [x] Matt's walk-through notes (Nov 5), all built Nov 5. Notes on how, under each:
+  - [x] Bottom bar: Home, Lines, Machines, Challenges, Standings. Submit goes away
+  - [x] Standings tabs: Tonight, Season, Bonus, Finals, Log. Season is too long: tighten it.
         Bonus: the four bonus-star races, each an expander (Challenge Champion race moves here).
         Public weekly recaps (Matt, Nov 5): a collapsed "Weekly recaps" section at the bottom of
         Season, newest first
-  - [ ] Rule: a score only through a line. Every team and sub: sign up for the machine's line
+  - [x] Rule: a score only through a line. Every team and sub: sign up for the machine's line
         (even if empty), play, then submit. No score entry on the machine page. Admins can still
         enter one
-  - [ ] Game time: starts at "We started", stops at submit; kept on each score. Team play time per
+  - [x] Game time: starts at "We started", stops at submit; kept on each score. Team play time per
         machine and overall, each machine's average game length, time badges (e.g. Longest game).
         Flag (Matt): no time is "too long" by itself. Map time vs score per machine; flag a score
         far below what that playing time usually gets (a long game with a high score is fine).
         Shown to admins on score review
-  - [ ] Phone alerts: push for "your turn" exists; ask to turn it on when joining a line, vibrate.
+  - [x] Phone alerts: push for "your turn" exists; ask to turn it on when joining a line, vibrate.
         New: 15 minutes before close, teams with no game yet
-  - [ ] Machine downtime: reporting a problem / taking it out starts a clock. One outage that
+  - [x] Machine downtime: reporting a problem / taking it out starts a clock. One outage that
         reaches 50% of the night: pulled from tonight's points automatically (e.g. a 2-hour
         night, out at 0:30, still out at 1:30). On and off late in the night: the admin sees total
         downtime and decides
-  - [ ] Machine page: name, then the guide right under it, then Report a problem near the top.
+  - [x] Machine page: name, then the guide right under it, then Report a problem near the top.
         Tabs: Tonight, Season, All time (each with its stats). Drop "See every line". Legend on
         "Every game as a dot" (your team vs the rest). New Machines tab lists every machine
-  - [ ] Fix: all-time records double in the sample (its past season copies this season's
+  - [x] Fix: all-time records double in the sample (its past season copies this season's
         scores): give the sample past season its own scores
-  - [ ] Team home tabs: Tonight, Season, Recaps, Doc. Tonight has the latest weekly recap;
+  - [x] Team home tabs: Tonight, Season, Recaps, Doc. Tonight has the latest weekly recap;
         Recaps has the rest; Season is the full team page with your season at the top
-  - [ ] Team page: Team settings for that team's two players only: photo, name, PIN. Renaming any
+  - [x] Team page: Team settings for that team's two players only: photo, name, PIN. Renaming any
         time; each rename goes in the league log. Both names link to the player's career, and
         your own stats are easy to find
-  - [ ] Settings: two tabs with a player account, App (look, motion, alerts) and Account
+  - [x] Settings: two tabs with a player account, App (look, motion, alerts) and Account
         (password, phone, private, delete, log out). No account: one page
+  Built (Nov 5): server rule handlers.ts submitScore 409 unless scoreTurn (rules.ts) on that
+  machine; SLine.startedAt, SScore.playMs; stats.ts slowGame/playTime/playLabel; badges Longest
+  game (per machine) and Time on the Glass; push.ts sendLastCall (league clock, LASTCALL#<date>);
+  sw.js vibrate; SWeek.down + isDown/playableNow/downtime/dueToPull/autoPullMinutes (league.ts),
+  rules setMachineInPlay (down) + pullMachine (admin or clock); POST /api/me/name (pin.ts
+  renameMyTeam, renameTeam by:'team'); pages Machines.tsx, standings/Bonus.tsx; TeamPage
+  TeamProfile + TeamSettings; TeamHome tabs; Settings App/Account. Browser tests use
+  helpers myTurnOn(page, machine) to start a turn before posting.
 - [ ] Matt: run the rehearsal kit once ahead of Dec 14 (league.sh demo, loadtest.sh, clear)
 - [ ] Matt: texting approval, then the live reminder test and the $30 spend limit
 - [ ] Matt: Account Lockdown Checklist; confirm the alarm and budget emails

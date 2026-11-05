@@ -272,6 +272,8 @@ export const live = {
   pushUnsubscribe: (endpoint: string) => call<{ ok: true }>('push/unsubscribe', { endpoint }),
 
   changePin: (currentPin: string, newPin: string) => call<{ ok: true }>('me/pin', { currentPin, newPin }),
+  /** A team renames itself (Nov 5). */
+  renameMyTeam: (teamName: string) => call<{ ok: true; teamName: string }>('me/name', { teamName }),
   setTexts: (player: 0 | 1, optIn: boolean) => call<{ texts: [boolean, boolean] }>('me/texts', { player, optIn }),
   // Confirming a phone with a texted code, before the league texts it (phoneCheck.ts).
   teamTexts: () => call<{ texts: [boolean, boolean]; confirmed: [boolean, boolean] }>('me/texts'),

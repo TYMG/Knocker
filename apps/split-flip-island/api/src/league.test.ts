@@ -890,6 +890,17 @@ describe('security, phase 1', () => {
     expect((await call('GET', '/api/league', asTeam('bbbb2222'))).status).toBe(200); // other teams untouched
   });
 
+  it('a team renames itself any time; the rename goes in the league log and the name stays unique', async () => {
+    const before = (await loadLeagueState())!.league;
+    const other = before.teams.find((t) => t.teamId === 'bbbb2222')!.teamName;
+    const rename = (teamName: string) => call('POST', '/api/me/name', { ...asTeam('aaaa1111'), body: { teamName } });
+    expect((await rename(other)).status).toBe(409);
+    expect((await rename('Tilt Kings')).status).toBe(200);
+    const after = (await loadLeagueState())!.league;
+    expect(after.teams.find((t) => t.teamId === 'aaaa1111')!.teamName).toBe('Tilt Kings');
+    expect(after.log[0]!.action).toMatch(/renamed their team to Tilt Kings/);
+  });
+
   it('takes a score only from a team whose turn it is on that machine (sign up, start, play, post)', async () => {
     const admin = await asAdmin();
     await act('openNight', { by: 'admin' }, admin);

@@ -1,13 +1,13 @@
 // What a team does on league night. You are Left & Right: 7th tonight with 12 points,
 // South Park still to play, 3rd in line for Godzilla.
-import { become, expect, go, open, showAllTeams, standingOf, test } from './helpers';
+import { become, expect, go, myTurnOn, open, showAllTeams, standingOf, test } from './helpers';
 
 test('posting a score moves the team up the standings', async ({ page }) => {
   await open(page, '/standings', 'Team');
   await showAllTeams(page);
   expect(await standingOf(page, 'left-and-right')).toMatchObject({ rank: 7, points: 12 });
 
-  await go(page, '/submit');
+  await myTurnOn(page, 'south-park');
   await page.getByRole('group', { name: 'Machine' }).getByText('South Park').click();
   await page.getByRole('button', { name: 'Use a sample photo' }).click();
   await page.getByRole('textbox', { name: 'Score' }).fill('24680130');
@@ -30,7 +30,8 @@ test('posting a score moves the team up the standings', async ({ page }) => {
 });
 
 test('"Fix it" on the review step goes back with nothing lost', async ({ page }) => {
-  await open(page, '/submit?machine=south-park', 'Team');
+  await open(page, '/', 'Team');
+  await myTurnOn(page, 'south-park');
   await page.getByRole('button', { name: 'Use a sample photo' }).click();
   await page.getByRole('textbox', { name: 'Score' }).fill('1234567');
   await page.getByRole('button', { name: 'Review score' }).click();
@@ -40,7 +41,8 @@ test('"Fix it" on the review step goes back with nothing lost', async ({ page })
 });
 
 test('a score cannot be reviewed until it has a machine, a photo and a number', async ({ page }) => {
-  await open(page, '/submit', 'Team');
+  await open(page, '/', 'Team');
+  await myTurnOn(page, 'south-park');
   const review = page.getByRole('button', { name: 'Review score' });
   await expect(review).toBeDisabled();
   await page.getByRole('group', { name: 'Machine' }).getByText('South Park').click();
@@ -67,13 +69,24 @@ test('a team can leave its line and sign up for another one', async ({ page }) =
 });
 
 test('posting a score on a machine takes the team out of that machine\'s line', async ({ page }) => {
-  await open(page, '/submit?machine=godzilla', 'Team');
+  await open(page, '/', 'Team');
+  await myTurnOn(page, 'godzilla');
   await page.getByRole('button', { name: 'Use a sample photo' }).click();
   await page.getByRole('textbox', { name: 'Score' }).fill('60000000');
   await page.getByRole('button', { name: 'Review score' }).click();
   await page.getByRole('button', { name: 'Submit score' }).click();
   await go(page, '/lines');
   await expect(page.getByText('You are not in a line')).toBeVisible();
+});
+
+test('a score only comes through a line: no started turn, no score form', async ({ page }) => {
+  await open(page, '/submit', 'Team');
+  await expect(page.getByText('Get in line first.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Review score' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Go to Lines' })).toBeVisible();
+  // Nor from the machine page.
+  await go(page, '/machines/south-park');
+  await expect(page.getByRole('link', { name: /Submit a score/ })).toHaveCount(0);
 });
 
 test('accepting a challenge makes it live', async ({ page }) => {

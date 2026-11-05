@@ -159,3 +159,35 @@ export async function finishSetup(event: APIGatewayProxyEventV2): Promise<{ ok: 
   if (photoKey) await deletePhoto(photoKey);
   return { ok: true, teamName };
 }
+
+/**
+ * POST /api/me/name {teamName}: a team renames itself, any time (Matt, Nov 5). The new name gets
+ * the same checks as at sign-up, and the rename goes in the league log.
+ */
+export async function renameMyTeam(event: APIGatewayProxyEventV2): Promise<{ ok: true; teamName: string }> {
+  const { teamId } = await requireTeamSession(event);
+  await limit('actions', `team:${teamId}`);
+  const teamName = text(parseBody<{ teamName?: string }>(event).teamName).trim().replace(/\s+/g, ' ');
+  if (teamName.length < 2 || teamName.length > 30) throw new HttpError(400, 'Team name must be 2 to 30 characters.');
+  const unkind = nameProblem(teamName);
+  if (unkind) throw new HttpError(400, unkind);
+  const state = await loadLeagueState();
+  const team = state?.league.teams.find((t) => t.teamId === teamId);
+  if (!team) throw new HttpError(401, 'Your team was not found. Log in again.');
+  if (team.status !== 'approved') throw new HttpError(403, 'Your team can change its name once it is approved.');
+  const l = keys.league(leagueId());
+  try {
+    await applyAction({ kind: 'league' }, { type: 'renameTeam', payload: { teamId, teamName, by: 'team' } }, {
+      refusal: 'Another team already has that name, or nothing changed.',
+      extraWrites: () => team.teamName.toLowerCase() === teamName.toLowerCase() ? [] : [
+        { Put: { TableName: table(), Item: { PK: l, SK: keys.teamName(teamName), type: 'teamName', teamId }, ConditionExpression: 'attribute_not_exists(PK)' } },
+        { Delete: { TableName: table(), Key: { PK: l, SK: keys.teamName(team.teamName) } } }
+      ]
+    });
+  } catch (err) {
+    if (err instanceof RuleRefused) throw new HttpError(409, err.message);
+    if ((err as Error).name === 'TransactionCanceledException') throw new HttpError(409, 'Another team already has that name.');
+    throw err;
+  }
+  return { ok: true, teamName };
+}

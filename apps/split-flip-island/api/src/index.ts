@@ -10,7 +10,7 @@ import { getLeague, postAction } from './leagueApi.js';
 import { setupLeague, startOver } from './leagueAdmin.js';
 import { soloConfirm, soloConfirmStart, soloTexts, teamConfirm, teamConfirmStart } from './phoneCheck.js';
 import { adminRemoveSolo, joinWaitlist, pairWaitlist, soloAnswer, soloAsk, soloCancelAsk, soloLeave, soloLogin, soloSwipe, soloSubAnswer, soloSubList } from './waitlist.js';
-import { changePin, finishSetup, resetPin, changeTeamPhoto } from './pin.js';
+import { changePin, finishSetup, resetPin, changeTeamPhoto, renameMyTeam } from './pin.js';
 import { sendCheckInReminders } from './reminders.js';
 import { forgetAfterSeason } from './retention.js';
 import { runLeagueClock } from './leagueClock.js';
@@ -35,6 +35,7 @@ const routes: Record<string, { run: Route; status?: 201 }> = {
   'GET /api/me/texts': { run: teamTexts },
   'POST /api/me/texts': { run: setTeamTexts },
   'POST /api/me/photo': { run: changeTeamPhoto },
+  'POST /api/me/name': { run: renameMyTeam },
   'POST /api/me/texts/confirm-start': { run: teamConfirmStart },
   'POST /api/me/texts/confirm': { run: teamConfirm },
   'GET /api/solo/texts': { run: soloTexts },

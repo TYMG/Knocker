@@ -85,3 +85,24 @@ export async function showAllTeams(page: Page) {
   const more = page.getByRole('button', { name: /Show all \d+ teams/ });
   if (await more.count()) await more.click();
 }
+
+/**
+ * Scores only through a line (Nov 5): puts your team at the front of a machine's line with its
+ * turn started, as if you signed up, waited and tapped We started. Then opens `path`.
+ */
+export async function myTurnOn(page: Page, machineId: string, path = '/submit') {
+  await page.evaluate((m) => {
+    const key = 'sfi-sample-v8';
+    const s = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+    if (!s) throw new Error('No sample saved yet: open as Team first');
+    const me = s.myTeamId || 'left-and-right';
+    for (const l of s.lines) l.teamIds = l.teamIds.filter((t: string) => t !== me);
+    let line = s.lines.find((l: { machineId: string }) => l.machineId === m);
+    if (!line) { line = { machineId: m, teamIds: [], joinedAt: {}, notify: [] }; s.lines.push(line); }
+    line.teamIds = [me, ...line.teamIds];
+    line.joinedAt[me] = s.now;
+    line.upTeamId = me; line.started = true; line.startedAt = Date.now() - 8 * 60_000;
+    sessionStorage.setItem(key, JSON.stringify(s));
+  }, machineId);
+  await go(page, path);
+}

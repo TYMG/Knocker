@@ -8,6 +8,8 @@ import Card from '@mui/material/Card';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
+import Tabs from '@mui/material/Tabs';
+import Tab from '@mui/material/Tab';
 import Switch from '@mui/material/Switch';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -41,49 +43,63 @@ import { AccountSettings, useAccount } from './Account';
 export default function Settings() {
   const me = useMe();
   const league = useLeague();
+  const { player } = useAccount();
   // A player account with no team yet hears about a partner's invite (Nov 4).
   const playerOnly = !me.isTeam && !league.mySoloId && (!!league.myPlayerId || !!tokens.player());
+  // Two tabs when logged in to a player account (Matt, Nov 5): the app, and the account.
+  const [tab, setTab] = useState<'app' | 'account'>('app');
+  const app = (
+    <Stack spacing={4}>
+      <LookSection />
+      <MotionSection />
+      {(me.isTeam || me.isAdmin || !!league.mySoloId || playerOnly) && (
+        <Section title="Alerts">
+          <Stack spacing={1.5}>
+            {me.isTeam && <PushToggle what={`Your turn on a machine, a challenge, being checked in, the night opening and messages from the league${me.isAdmin ? ', and machine problems players report' : ''}.`} />}
+            {me.isAdmin && !me.isTeam && <PushToggle what="Machine problems players report." />}
+            {playerOnly && <PushToggle what="A team invite from your partner, and when they say yes." />}
+            {!!league.mySoloId && !me.isTeam && <PushToggle what="A match, a request to pair up, and when you're a team." />}
+            {me.isTeam && <TextsSetting team={me.team} />}
+            {me.isTeam && <DrPopupsSetting />}
+            {me.isAdmin && <BlipsSetting />}
+          </Stack>
+        </Section>
+      )}
+      {me.isTeam && (
+        <Section title="Your team">
+          <Typography color="textSecondary">The team's name, photo and PIN are in <b>Team settings</b> on your team page.</Typography>
+          <Button component={RouterLink} to={`/teams/${me.team.teamId}#team-settings`} sx={{ mt: 1, minHeight: 44 }}>Team settings</Button>
+        </Section>
+      )}
+      {!player && <AccountSection loggedIn={me.isTeam || me.isAdmin} who={me.isAdmin ? `admin ${league.adminName}` : me.isTeam ? me.team.teamName : ''} />}
+      <Section title="Help">
+        <Typography color="textSecondary">Something broken, or an idea for the app?</Typography>
+        <Link href={BUG_REPORT_URL} target="_blank" rel="noopener" sx={{ display: 'inline-block', mt: 1, py: 1, fontWeight: 700 }}>
+          Report a bug or send feedback
+        </Link>
+      </Section>
+    </Stack>
+  );
   return (
     <Page title="Settings">
-      <Stack spacing={4}>
-        <LookSection />
-        <MotionSection />
-        {(me.isTeam || me.isAdmin || !!league.mySoloId || playerOnly) && (
-          <Section title="Alerts">
-            <Stack spacing={1.5}>
-              {me.isTeam && <PushToggle what={`Your turn on a machine, a challenge, being checked in, the night opening and messages from the league${me.isAdmin ? ', and machine problems players report' : ''}.`} />}
-              {me.isAdmin && !me.isTeam && <PushToggle what="Machine problems players report." />}
-              {playerOnly && <PushToggle what="A team invite from your partner, and when they say yes." />}
-              {!!league.mySoloId && !me.isTeam && <PushToggle what="A match, a request to pair up, and when you're a team." />}
-              {me.isTeam && <TextsSetting team={me.team} />}
-              {me.isTeam && <DrPopupsSetting />}
-              {me.isAdmin && <BlipsSetting />}
+      {player ? (
+        <>
+          <Tabs value={tab} onChange={(_, v: 'app' | 'account') => setTab(v)} variant="fullWidth" aria-label="Settings" sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+            <Tab value="app" label="App" />
+            <Tab value="account" label="Account" />
+          </Tabs>
+          {tab === 'app' ? app : (
+            <Stack spacing={4}>
+              <PlayerAccountPart />
+              <AccountSection loggedIn={me.isTeam || me.isAdmin} who={me.isAdmin ? `admin ${league.adminName}` : me.isTeam ? me.team.teamName : ''} />
             </Stack>
-          </Section>
-        )}
-        {me.isTeam && me.team.status === 'approved' && !me.team.needsSetup && <TeamPhotoSection />}
-        {me.isTeam && (me.team.needsSetup ? (
-          <Section title="Team PIN">
-            <Card variant="outlined" sx={{ p: 2 }}>
-              <Typography sx={{ mb: 1.5 }}>Your team picks its PIN when you finish setting up, along with its name and photo.</Typography>
-              <Button component={RouterLink} to="/team/setup" variant="contained">Finish setting up</Button>
-            </Card>
-          </Section>
-        ) : <ChangePinSection />)}
-        <AccountSection loggedIn={me.isTeam || me.isAdmin} who={me.isAdmin ? `admin ${league.adminName}` : me.isTeam ? me.team.teamName : ''} />
-        <PlayerAccountPart />
-        <Section title="Help">
-          <Typography color="textSecondary">Something broken, or an idea for the app?</Typography>
-          <Link href={BUG_REPORT_URL} target="_blank" rel="noopener" sx={{ display: 'inline-block', mt: 1, py: 1, fontWeight: 700 }}>
-            Report a bug or send feedback
-          </Link>
-        </Section>
-      </Stack>
+          )}
+        </>
+      ) : app}
     </Page>
   );
 }
 
-/** One setting: a title and a line under it, with its control. */
 function Row({ title, note, control, children }: { title: string; note: ReactNode; control?: ReactNode; children?: ReactNode }) {
   return (
     <Card variant="outlined" sx={{ p: 2 }}>
@@ -184,7 +200,7 @@ const pinInput = { htmlInput: { inputMode: 'numeric', pattern: '[0-9]*', maxLeng
 const digits = (v: string) => v.replace(/\D/g, '').slice(0, 4);
 
 /** Team: change the shared PIN. Needs the current one; the admin's temporary PIN counts. */
-function ChangePinSection() {
+export function ChangePinSection() {
   const dispatch = useAppDispatch();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -229,7 +245,7 @@ function ChangePinSection() {
 
 
 /** A team's photo, changed any time after it's approved. It shows at once; an admin can still take it down. */
-function TeamPhotoSection() {
+export function TeamPhotoSection() {
   const { team } = useMe();
   const liveOn = useAppSelector((s) => s.live.on);
   const dispatch = useAppDispatch();

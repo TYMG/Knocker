@@ -58,8 +58,6 @@ export default function Season() {
 
   return (
     <Stack spacing={3}>
-      <DrStandingsNote view="season" />
-
       <Section title="Season points">
         <StandingsTable rows={rows} myTeamId={myTeamId} cuts={CUTS} />
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
@@ -75,6 +73,8 @@ export default function Season() {
           </Typography>
         ))}
       </Section>
+
+      <DrStandingsNote view="season" />
 
       <div>
         <Switcher value={option} onChange={setOption} options={OPTIONS} label="How the season is scored" />

@@ -635,17 +635,22 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         t.photo = teamPhoto(t.teamName);
         addLog(s, 'admin', `Admin took down ${t.teamName}'s photo`, reason);
       },
-      /** Admin: rename a team (the server moves its name claim in the same write). */
-      renameTeam(s: SampleState, a: PayloadAction<{ teamId: string; teamName: string; reason: string }>) {
-        const t = s.teams.find((x) => x.teamId === a.payload.teamId);
+      /**
+       * Rename a team (the server moves its name claim in the same write). An admin gives a reason;
+       * a team renames itself any time (Matt, Nov 5), and every rename is in the league log.
+       */
+      renameTeam(s: SampleState, a: PayloadAction<{ teamId?: string; teamName: string; reason?: string; by?: 'team' }>) {
+        const byTeam = a.payload.by === 'team';
+        const t = s.teams.find((x) => x.teamId === (a.payload.teamId ?? s.myTeamId));
         const name = String(a.payload.teamName ?? '').trim().replace(/\s+/g, ' ');
-        const reason = String(a.payload.reason ?? '').trim();
+        const reason = byTeam ? 'Renamed by the team' : String(a.payload.reason ?? '').trim();
         if (!t || !reason || reason.length > REASON_MAX || name.length < 2 || name.length > 30 || name === t.teamName) return;
         if (s.teams.some((x) => x !== t && x.teamName.toLowerCase() === name.toLowerCase())) return;
         const old = t.teamName;
         if (t.photo === teamPhoto(old)) t.photo = teamPhoto(name);
         t.teamName = name;
-        addLog(s, 'admin', `Admin renamed ${old} to ${name}`, reason);
+        if (byTeam) addLog(s, 'league', `${old} renamed their team to ${name}`);
+        else addLog(s, 'admin', `Admin renamed ${old} to ${name}`, reason);
       },
       /** A voided score stays on record and stops counting. Nothing is ever deleted. */
       voidScore(s: SampleState, a: PayloadAction<{ scoreId: string; reason: string }>) {

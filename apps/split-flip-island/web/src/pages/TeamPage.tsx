@@ -2,15 +2,28 @@
 // and how each week went. Reached by tapping a team name anywhere in the app.
 // A logged-in team can call the other team out from here.
 
-import { Link as RouterLink, useParams } from 'react-router';
+import { Link as RouterLink, useLocation, useParams } from 'react-router';
+import { useState } from 'react';
 import { playersLine } from '../ui/players';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
+import Alert from '@mui/material/Alert';
+import TextField from '@mui/material/TextField';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { ChangePinSection, TeamPhotoSection } from './Settings';
+import { live } from '../live/client';
+import { refreshLive } from '../live/sync';
+import { sample } from '../sample/slice';
+import { showToast } from '../store';
+import type { STeam } from '../sample/types';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useLeague, useMe } from '../hooks';
+import { useAppDispatch, useLeague, useLiveOn, useMe } from '../hooks';
 import { areRivals, currentWeek, playLabel, playTime, findTeam, headToHead, nightStatus, seasonLine, shortScore, team as teamOf, teamGames, teamSeason, weekLabel } from '../sample/league';
 import { ordinal } from '../sample/time';
 import EmptyNote from '../ui/EmptyNote';
@@ -110,16 +123,32 @@ export default function TeamPage() {
     );
   }
 
+  return (
+    <Page title={header} subtitle={subtitle}>
+      <TeamProfile team={team} isMine={isMine} />
+    </Page>
+  );
+}
+
+/**
+ * Everything about a team's season: the team page, and your own home's Season tab (Matt, Nov 5:
+ * "the season should just really be the full team page"). The team's own players also get Team
+ * settings: name, photo and PIN.
+ */
+export function TeamProfile({ team, isMine }: { team: STeam; isMine: boolean }) {
+  const league = useLeague();
+  const me = useMe();
+  const night = nightStatus(league);
   const stats = teamSeason(league, team.teamId);
   // Calling out is one approved team to another, and only while a night is open.
   const canChallenge = me.isTeam && !isMine && me.team.status === 'approved';
   const bestWeekOpen = stats.weeks.find((w) => w.week === stats.bestNight?.week)?.open;
 
   return (
-    <Page title={header} subtitle={subtitle}>
       <Stack spacing={4}>
         <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
           {isMine && <Tag tone="good">This is your team</Tag>}
+          {isMine && <TeamSettings />}
           {canChallenge && areRivals(league, me.team.teamId, team.teamId) && <Tag tone="bad">Your rivals</Tag>}
           {canChallenge &&
             (night.open ? (
@@ -208,7 +237,6 @@ export default function TeamPage() {
           )}
         </Section>
       </Stack>
-    </Page>
   );
 }
 
@@ -285,4 +313,50 @@ function TeamBadges({ teamId, mine }: { teamId: string; mine: boolean }) {
   const earned = teamBadges(league, teamId);
   const team = league.teams.find((t) => t.teamId === teamId);
   return <BadgeTabs earned={<BadgeList badges={earned} share={mine && team ? { who: team.teamName, photo: team.photo } : undefined} />} earnedCount={groupBadges(earned).length} progress={teamBadgeProgress(league, teamId)} />;
+}
+
+/** The team's own settings (Matt, Nov 5): name (any time; in the league log), photo and PIN. */
+function TeamSettings() {
+  const { team } = useMe();
+  const liveOn = useLiveOn();
+  const dispatch = useAppDispatch();
+  const { hash } = useLocation();
+  const [open, setOpen] = useState(hash === '#team-settings');
+  const [name, setName] = useState(team.teamName);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+  if (team.status !== 'approved' || team.needsSetup) return null;
+  const save = () => {
+    const next = name.trim().replace(/\s+/g, ' ');
+    if (next.length < 2 || next.length > 30) { setFailed('Team name must be 2 to 30 characters.'); return; }
+    setFailed('');
+    if (!liveOn) {
+      dispatch(sample.renameTeam({ teamName: next, by: 'team' }));
+      dispatch(showToast(`You're now ${next}.`));
+      return;
+    }
+    setBusy(true);
+    live.renameMyTeam(next).then(async () => { await refreshLive(); dispatch(showToast(`You're now ${next}.`)); }, (e: Error) => setFailed(e.message)).finally(() => setBusy(false));
+  };
+  return (
+    <Accordion id="team-settings" expanded={open} onChange={(_, v) => setOpen(v)} disableGutters sx={{ width: '100%' }}>
+      <AccordionSummary expandIcon={<ExpandMoreIcon />} aria-controls="team-settings-content">
+        <Typography sx={{ fontWeight: 700 }}>Team settings</Typography>
+      </AccordionSummary>
+      <AccordionDetails id="team-settings-content">
+        <Stack spacing={3}>
+          <Section title="Team name">
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+              <TextField label="Team name" value={name} onChange={(e) => setName(e.target.value)} size="small" slotProps={{ htmlInput: { maxLength: 30 } }} sx={{ flexGrow: 1 }} />
+              <Button variant="contained" onClick={save} disabled={busy || name.trim() === team.teamName} sx={{ minHeight: 40 }}>Save</Button>
+            </Stack>
+            {failed && <Alert severity="error" sx={{ mt: 1 }}>{failed}</Alert>}
+            <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>Change it any time. Every rename shows in the league log.</Typography>
+          </Section>
+          <TeamPhotoSection />
+          <ChangePinSection />
+        </Stack>
+      </AccordionDetails>
+    </Accordion>
+  );
 }

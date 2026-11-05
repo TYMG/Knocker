@@ -110,13 +110,23 @@ test('putting Venom back in play makes its scores count', async ({ page }) => {
   expect(await standingOf(page, 'drain-gang')).toMatchObject({ points: 18 });
 });
 
-test('taking a machine out mid-night needs a reason, drops its scores and empties its line', async ({ page }) => {
+test('taking a machine down empties its line but keeps its scores; pulling it drops them', async ({ page }) => {
   await open(page, '/admin/lineup', 'Admin');
-  await page.getByRole('button', { name: 'Godzilla, out' }).click();
+  await page.getByRole('button', { name: 'Godzilla, down' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox').fill('ball stuck');
-  await dialog.getByRole('button', { name: 'Take it out' }).click();
+  await dialog.getByRole('button', { name: 'Take it down' }).click();
+  await expect(page.getByText(/Down since .* Scores still count/)).toBeVisible();
 
+  await go(page, '/standings');
+  await showAllTeams(page);
+  expect(await standingOf(page, 'nudge-nudge')).toMatchObject({ points: 26 }); // down: still counts
+
+  // The admin decides to pull it from tonight's points.
+  await go(page, '/admin/lineup');
+  await page.getByRole('button', { name: "Pull from tonight's points" }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('down most of the night');
+  await page.getByRole('dialog').getByRole('button', { name: 'Pull it' }).click();
   await go(page, '/standings');
   await showAllTeams(page);
   // Without Godzilla, Nudge Nudge keep 9 from Pulp Fiction and 10 from South Park.

@@ -1,13 +1,14 @@
 // Scenarios for the features added on 2026-10-07: the admin bottom bar, the machine page's
 // score list, heat map and dots chart, the Love Dr., and challenges played for points.
 // These were written with the features and have not been run yet.
-import { expect, go, open, become, showAllTeams, standingOf, test, docTab } from './helpers';
+import { expect, go, open, become, showAllTeams, standingOf, test, docTab, myTurnOn } from './helpers';
 
 const bar = (page: import('@playwright/test').Page) => page.locator('.MuiBottomNavigation-root');
 
 test('admin is the ADMIN badge in the top bar, not a tab in the bottom bar', async ({ page }) => {
   await open(page, '/standings', 'Admin');
-  for (const label of ['Home', 'Lines', 'Submit', 'Standings']) await expect(bar(page).getByRole('link', { name: label, exact: true })).toBeVisible();
+  for (const label of ['Home', 'Lines', 'Machines', 'Standings']) await expect(bar(page).getByRole('link', { name: label, exact: true })).toBeVisible();
+  await expect(bar(page).getByRole('link', { name: 'Submit', exact: true })).toHaveCount(0); // Nov 5: scores come through Lines
   await expect(bar(page).getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
   await page.getByRole('banner').getByRole('link', { name: 'Admin pages', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Admin home' })).toBeVisible();
@@ -22,14 +23,13 @@ test('a team gets Challenges in the bottom bar and no way in to Admin', async ({
   await expect(page.getByTestId('challenge-race')).toContainText('Quest for Challenge Champion');
 });
 
-test('for an admin with no team, Home is the standings, Submit enters a score for a team and Lines shows every line', async ({ page }) => {
+test('for an admin with no team, Home is the standings, Machines lists the machines and Lines shows every line', async ({ page }) => {
   await open(page, '/admin', 'Admin');
   await bar(page).getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page).toHaveURL(/\/standings$/);
-  await bar(page).getByRole('link', { name: 'Submit', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/enter-score$/);
-  await expect(page.getByRole('combobox', { name: 'Team' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Machine' })).toBeVisible();
+  await bar(page).getByRole('link', { name: 'Machines', exact: true }).click();
+  await expect(page).toHaveURL(/\/machines$/);
+  await expect(page.getByRole('table', { name: 'Machine stats' })).toBeVisible();
   await bar(page).getByRole('link', { name: 'Lines', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/lines$/);
 });
@@ -39,8 +39,8 @@ test('an admin who is on a team keeps the team pages', async ({ page }) => {
   await page.getByRole('group', { name: 'View the app as' }).getByRole('button', { name: 'Admin + team', exact: true }).click();
   await bar(page).getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Left & Right' })).toBeVisible();
-  await bar(page).getByRole('link', { name: 'Submit', exact: true }).click();
-  await expect(page).toHaveURL(/\/submit$/);
+  await bar(page).getByRole('link', { name: 'Machines', exact: true }).click();
+  await expect(page).toHaveURL(/\/machines$/);
   await page.getByRole('banner').getByRole('link', { name: 'Admin pages', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Admin home' })).toBeVisible();
 });
@@ -88,8 +88,8 @@ test('a challenge is for 10 points at most and one a night between two teams', a
 test('when the night closes, the loser\'s points go to the winner in the season standings', async ({ page }) => {
   await open(page, '/challenges', 'Team');
   await page.getByRole('button', { name: "Accept Flip City's challenge" }).click();
-  // A live challenge offers the score button right there.
-  await expect(page.getByRole('link', { name: 'Submit a score on Godzilla' })).toBeVisible();
+  // A live challenge sends you to the line (Nov 5: scores only through a line).
+  await expect(page.getByRole('link', { name: 'Get in line for Godzilla' })).toBeVisible();
 
   // Flip City's 147 million is thrown out, so Left & Right's 89 million wins the 10 points.
   await become(page, 'Admin');
@@ -136,7 +136,8 @@ test('the season high on each machine is shown as a 10 point bonus to chase', as
 // ---- Rolling numbers, confetti and calm mode (Build Plan phases 0 and 1) ----
 
 test('a score that beats the season high says so and throws confetti', async ({ page }) => {
-  await open(page, '/submit?machine=south-park', 'Team');
+  await open(page, '/', 'Team');
+  await myTurnOn(page, 'south-park');
   await page.getByRole('button', { name: 'Use a sample photo' }).click();
   await page.getByRole('textbox', { name: 'Score' }).fill('999999999');
   await page.getByRole('button', { name: 'Review score' }).click();
@@ -150,7 +151,7 @@ test('calm mode stops the confetti and is remembered', async ({ page }) => {
   await open(page, '/settings', 'Team');
   await page.getByRole('switch', { name: 'Effects' }).click();
   await expect(page.getByText('Effects off. No confetti or big animations.')).toBeVisible();
-  await go(page, '/submit?machine=south-park');
+  await myTurnOn(page, 'south-park');
   await page.getByRole('button', { name: 'Use a sample photo' }).click();
   await page.getByRole('textbox', { name: 'Score' }).fill('999999999');
   await page.getByRole('button', { name: 'Review score' }).click();
@@ -283,8 +284,9 @@ test('team home puts Challenges right under how the night is going', async ({ pa
   expect(challengesTop!.y).toBeLessThan(machinesTop!.y);
 });
 
-test('the season standings show the quest for Challenge Champion', async ({ page }) => {
-  await open(page, '/standings/season');
+test('the Bonus standings show the quest for Challenge Champion inside its star', async ({ page }) => {
+  await open(page, '/standings/bonus');
+  await page.getByRole('button', { name: /Challenge Champion/ }).first().click();
   await expect(page.getByTestId('challenge-race')).toContainText('10 extra points');
 });
 
@@ -344,9 +346,10 @@ test('an admin sets the account and hashtag the share cards carry, cleaned up', 
 // Nov 3: machine stats, guides, problem reports, head-to-head, badges, recaps, bar TV moments.
 test('machine stats show on the machine page and in a sortable Machines tab', async ({ page }) => {
   await open(page, '/machines/godzilla');
+  await page.getByRole('tab', { name: 'Season' }).click();
   await expect(page.getByRole('heading', { name: 'Machine stats' })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Machine stats' }).getByText('Median')).toBeVisible();
-  await go(page, '/standings/machines');
+  await go(page, '/machines');
   const table = page.getByRole('table', { name: 'Machine stats' });
   await expect(table.getByRole('link', { name: 'Godzilla' })).toBeVisible();
   await table.getByRole('button', { name: 'Average' }).click();
@@ -377,10 +380,10 @@ test('team pages show head-to-head, games on each machine and badges', async ({ 
 });
 
 test('the Season standings show the four bonus stars, and Recaps has each finished week', async ({ page }) => {
-  await open(page, '/standings/season', 'Team');
+  await open(page, '/standings/bonus', 'Team');
   await expect(page.getByRole('heading', { name: 'Bonus stars' })).toBeVisible();
   await expect(page.getByText('Social Media Master')).toBeVisible();
-  await go(page, '/standings/recaps');
+  await go(page, '/standings/season#recaps');
   await expect(page.getByTestId('season-recap').first()).toContainText('Week 4');
 });
 
@@ -398,6 +401,7 @@ test('the bar TV celebrates a new 1st on a machine, and a new season high bigger
 // Nov 4: all-time records, check-in by QR code, share cards for badges and recaps.
 test('a machine page shows its all-time records across seasons', async ({ page }) => {
   await open(page, '/machines/godzilla');
+  await page.getByRole('tab', { name: 'All time' }).click();
   await expect(page.getByRole('heading', { name: 'All-time records' })).toBeVisible();
   await expect(page.getByText('Record', { exact: true })).toBeVisible();
 });
@@ -410,7 +414,7 @@ test('the check-in code opens check-in for a team', async ({ page }) => {
 test('your own badges and recaps have Share cards', async ({ page }) => {
   await open(page, '/teams/left-and-right', 'Team');
   await expect(page.getByRole('button', { name: /Badge earned/ }).first()).toBeVisible();
-  await go(page, '/standings/recaps');
+  await go(page, '/standings/season#recaps');
   await expect(page.getByRole('button', { name: /recap/ }).first()).toBeVisible();
 });
 
@@ -418,7 +422,7 @@ test('your own badges and recaps have Share cards', async ({ page }) => {
 test('the bonus stars reveal plays on the bar TV and on a phone', async ({ page }) => {
   await open(page, '/tv?reveal');
   await expect(page.getByTestId('tv-reveal')).toContainText('Bonus star');
-  await open(page, '/standings/season', 'Team');
+  await open(page, '/standings/bonus', 'Team');
   await page.getByRole('button', { name: 'Preview the season-end reveal' }).click();
   const reveal = page.getByRole('dialog', { name: 'Bonus stars reveal' });
   await expect(reveal).toContainText('Bonus star');

@@ -148,11 +148,11 @@ export const TOUR: TourPage[] = [
     does: ['Check the machine and your team.', 'See the spot you would get and who is ahead of you.', 'Choose whether to be told when you are next, then sign up.']
   },
   {
-    path: '/submit', example: '/submit', title: 'Submit a score', group: 'On league night', role: 'team',
-    who: 'A logged-in team.',
-    when: 'Right after a game ends, standing at the machine.',
-    does: ['Pick the machine (filled in if you scanned its code).', 'Take a photo of the score display.', 'Type the score, check it against the photo, and post it.', 'A posted score cannot be changed by the team, only by an admin.'],
-    tryIt: 'Post a score far above the rest. It still counts, and it lands in the admin\'s "needs a look" list.'
+    path: '/submit', example: '/submit', title: 'Post a score', group: 'On league night', role: 'team',
+    who: 'A logged-in team whose turn is started on a machine.',
+    when: 'Right after your game, standing at the machine.',
+    does: ['Scores only come through a line: sign up for the machine (even an empty line), tap We started when it is your turn, play, then post here.', 'Take a photo of the score display, type the score, check it against the photo, and post it. The game time, from We started to posting, is kept with it.', 'A posted score cannot be changed by the team, only by an admin.'],
+    tryIt: 'Open it without a turn: it tells you to get in line first.'
   },
   {
     path: '/machines/:machineId', example: '/machines/godzilla', title: 'One machine', group: 'On league night', role: 'team',
@@ -206,7 +206,7 @@ export const TOUR: TourPage[] = [
     path: '/standings/season', example: '/standings/season', title: 'Standings: season', group: 'Following the league', role: 'visitor',
     who: 'Anyone.',
     when: 'Between league nights.',
-    does: ['See the season table and who moved since last week.', 'Switch between the two scoring options the league is testing.', 'See the race week by week in two charts.', 'See where the cut for the championship and the second-chance final falls.', 'See who holds the season high on each machine: each is worth 10 bonus points at the end of the season.'],
+    does: ['See the season table and who moved since last week, with the cut for each final.', 'Switch between the two scoring options the league is testing.', 'Open The race, week by week for the charts.', 'Open Weekly recaps: one per finished night, newest first.'],
     tryIt: 'Switch to "Rank the night": the leader changes.'
   },
   {
@@ -217,18 +217,18 @@ export const TOUR: TourPage[] = [
     tryIt: 'Use the switch at the top to see the page as it looks before finals and on the night itself.'
   },
   {
-    path: '/standings/machines', example: '/standings/machines', title: 'Machine stats', group: 'Following the league', role: 'visitor',
-    who: 'Anyone.',
-    when: 'Picking what to play, or arguing about which machine is the hardest.',
-    does: ['Every machine played this season side by side: games, teams, average, median, high and low.', 'Tap a column to sort. Each machine page has the same numbers for the season and for tonight.'],
+    path: '/machines', example: '/machines', title: 'Machines', group: 'Following the league', role: 'visitor',
+    who: 'Anyone in the league.',
+    when: 'Picking what to play, or learning a machine.',
+    does: ['Every machine, the ones in play tonight first.', 'The season stats side by side: games, teams, average, median, high and low. Tap a column to sort.', 'Each machine\'s rule sheet and tutorial video.'],
     tryIt: 'Sort by Average to find the toughest machine.'
   },
   {
-    path: '/standings/recaps', example: '/standings/recaps', title: 'Weekly recaps', group: 'Following the league', role: 'visitor',
+    path: '/standings/bonus', example: '/standings/bonus', title: 'Bonus stars', group: 'Following the league', role: 'visitor',
     who: 'Anyone in the league.',
-    when: 'The morning after a league night.',
-    does: ['Each finished night: top of the night, new season highs, the best on each machine, challenges, who moved and the badges earned.', "Each team also gets its own recap on its Home, Season tab, ending with the Love Dr.'s tip for next week. It pops up the first time the team opens the app after a night."],
-    tryIt: 'Open week 4.'
+    when: 'Any time; it matters most near the end of the season.',
+    does: ['The four bonus stars paid at season end, and who leads each. Tap a star to see the whole race (Challenge Champion is inside its star).', 'The 10 points for each season high, and who holds them.', 'Watch (or preview) the season-end reveal.'],
+    tryIt: 'Open The Grinders to see who has played the most games.'
   },
   {
     path: '/players/:playerId', example: '/players/pl-riley', title: 'A player', group: 'Following the league', role: 'visitor',

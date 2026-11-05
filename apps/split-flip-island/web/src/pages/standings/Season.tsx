@@ -1,5 +1,5 @@
 // Standings, "Season" tab (/standings/season). Anyone can open it. Tightened Nov 5 (Matt): the
-// table first, with the scoring switch under it; the charts and the weekly recaps fold away.
+// race chart first, then the table and the scoring switch; Capture the flag and the weekly recaps fold away.
 // The bonus stars moved to their own Bonus tab.
 
 import { Link as RouterLink } from 'react-router';
@@ -58,6 +58,15 @@ export default function Season() {
 
   return (
     <Stack spacing={3}>
+      {/* Matt, Nov 5: the race week by week first, so the season is a picture before the table. */}
+      <Section title="The race, week by week">
+        <Card sx={{ p: 2 }}>
+          <Suspense fallback={<Box sx={{ height: 600 }} />}>
+            <SeasonChart byNight={data.byNight} rows={rows} option={option} myTeamId={myTeamId} />
+          </Suspense>
+        </Card>
+      </Section>
+
       <Section title="Season points">
         <StandingsTable rows={rows} myTeamId={myTeamId} cuts={CUTS} />
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
@@ -86,20 +95,14 @@ export default function Season() {
       </div>
 
       <Box>
-        <Fold title="The race, week by week" id="charts">
-          <Suspense fallback={<Box sx={{ height: 600 }} />}>
-            <SeasonChart byNight={data.byNight} rows={rows} option={option} myTeamId={myTeamId} />
-          </Suspense>
-          {data.nightsPlayed > 0 && (
-            <Box sx={{ mt: 3 }}>
-              <Typography variant="h4" component="h3" sx={{ mb: 1 }}>Capture the flag</Typography>
-              <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Nights finished 1st</Typography>
-              <Suspense fallback={<Box sx={{ height: 400 }} />}>
-                <FlagMap rows={rows} />
-              </Suspense>
-            </Box>
-          )}
-        </Fold>
+        {data.nightsPlayed > 0 && (
+          <Fold title="Capture the flag" id="flags">
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Nights finished 1st</Typography>
+            <Suspense fallback={<Box sx={{ height: 400 }} />}>
+              <FlagMap rows={rows} />
+            </Suspense>
+          </Fold>
+        )}
         <Fold title="Weekly recaps" id="recaps" openFor="#week-">
           <Recaps />
         </Fold>

@@ -187,30 +187,7 @@ export function TeamProfile({ team, isMine }: { team: STeam; isMine: boolean }) 
           <TeamBadges teamId={team.teamId} mine={isMine} />
         </Section>
 
-        <Section title="Best score on each machine">
-          {stats.bests.length === 0 ? (
-            <EmptyNote>No scores yet.</EmptyNote>
-          ) : (
-            <RowCard>
-              {stats.bests.map((b) => (
-                <Row key={b.machine.machineId}>
-                  <RowText
-                    primary={
-                      <Link component={RouterLink} to={`/machines/${b.machine.machineId}`} color="inherit">
-                        {b.machine.name}
-                      </Link>
-                    }
-                    secondary={weekLabel(b.week)}
-                  />
-                  <ScoreDisplay value={b.score.score} size="sm" />
-                  <ScorePhoto score={b.score} machineName={b.machine.name} teamName={team.teamName} size={44} />
-                </Row>
-              ))}
-            </RowCard>
-          )}
-        </Section>
-
-        <GamesByMachine teamId={team.teamId} />
+        <MachinesSection team={team} bests={stats.bests} />
 
         <Section title="Week by week">
           {stats.weeks.length === 0 ? (
@@ -240,28 +217,38 @@ export function TeamProfile({ team, isMine }: { team: STeam; isMine: boolean }) 
   );
 }
 
-/** How many games the team has played on each machine, with its average and best there. */
-function GamesByMachine({ teamId }: { teamId: string }) {
+/**
+ * One list of the team's machines (Matt, Nov 5: best score and games together): each machine's
+ * best score with its photo, games played, average and time played.
+ */
+function MachinesSection({ team, bests }: { team: STeam; bests: ReturnType<typeof teamSeason>['bests'] }) {
   const league = useLeague();
-  const { total, machines } = teamGames(league, teamId);
-  const time = playTime(league, teamId);
+  const { total, machines } = teamGames(league, team.teamId);
+  const time = playTime(league, team.teamId);
   return (
-    <Section title="Games on each machine" aside={`${total} ${total === 1 ? 'game' : 'games'} so far${time.total.games ? `, ${playLabel(time.total.ms)} played` : ''}`}>
+    <Section title="Machines" aside={`${total} ${total === 1 ? 'game' : 'games'}${time.total.games ? `, ${playLabel(time.total.ms)} played` : ''}`}>
       {machines.length === 0 ? (
         <EmptyNote>No games yet.</EmptyNote>
       ) : (
         <RowCard>
-          {machines.map((m) => (
-            <Row key={m.machine.machineId}>
-              <RowText
-                primary={<Link component={RouterLink} to={`/machines/${m.machine.machineId}`} color="inherit">{m.machine.name}</Link>}
-                secondary={`Average ${shortScore(m.average)} · best ${shortScore(m.best)}${time.byMachine.get(m.machine.machineId) ? ` · ${playLabel(time.byMachine.get(m.machine.machineId)!.ms)} played` : ''}`}
-              />
-              <Typography sx={{ fontWeight: 700, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
-                {m.games} {m.games === 1 ? 'game' : 'games'}
-              </Typography>
-            </Row>
-          ))}
+          {machines.map((m) => {
+            const best = bests.find((b) => b.machine.machineId === m.machine.machineId);
+            const played = time.byMachine.get(m.machine.machineId);
+            return (
+              <Row key={m.machine.machineId} sx={{ flexWrap: 'wrap', rowGap: 0.75 }}>
+                <RowText
+                  primary={<Link component={RouterLink} to={`/machines/${m.machine.machineId}`} color="inherit">{m.machine.name}</Link>}
+                  secondary={`${m.games} ${m.games === 1 ? 'game' : 'games'} · average ${shortScore(m.average)}${played ? ` · ${playLabel(played.ms)} played` : ''}${best ? ` · best in ${weekLabel(best.week).toLowerCase()}` : ''}`}
+                />
+                {best && (
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, ml: 'auto', flexShrink: 0 }}>
+                    <ScoreDisplay value={best.score.score} size="sm" />
+                    <ScorePhoto score={best.score} machineName={m.machine.name} teamName={team.teamName} size={44} />
+                  </Box>
+                )}
+              </Row>
+            );
+          })}
         </RowCard>
       )}
     </Section>

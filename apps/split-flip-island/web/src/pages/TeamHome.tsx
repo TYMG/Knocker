@@ -72,7 +72,8 @@ function Header({ team, children }: { team: STeam; children?: ReactNode }) {
         <Typography variant="h2" component="h1" sx={{ overflowWrap: 'anywhere' }}>
           {team.teamName}
         </Typography>
-        {playersLine(team, ' · ') && <Typography color="textSecondary" sx={{ fontWeight: 700 }}>{playersLine(team, ' · ')}</Typography>}
+        {/* Each name links to that player's own stats, every season (Matt, Nov 5). */}
+        {playersLine(team, ' · ') && <Typography color="textSecondary" sx={{ fontWeight: 700 }}><PlayerNames team={team} /></Typography>}
         {children}
       </Box>
     </Box>
@@ -86,7 +87,8 @@ const HOME_TABS: HomeTab[] = ['tonight', 'season', 'recaps', 'doc'];
  * Team home is split into three tabs so nothing is buried at the bottom of a long page:
  *   Tonight  the night: status, your line, what is left to play, what you played, challenges
  *   Doc      the Love Dr.: tonight's prescription, what he noticed, the check-up, his card
- *   Season   Wrapped first, then where you stand, badges and the Challenge Champion race
+ *   Season   where you stand, Wrapped so far, then your full team page (Nov 5)
+ *   Recaps   every weekly recap (the latest is also on Tonight)
  * The tab lives in the address (?tab=doc), so a link can open the right one. While a night is
  * open, home starts on Tonight; once it closes, home starts on Season.
  */
@@ -125,15 +127,10 @@ function SeasonTab({ team }: { team: STeam }) {
   const league = useLeague();
   return (
     <Stack spacing={3}>
-      <Box>
-        <Typography sx={{ fontWeight: 700 }}>{seasonLine(league, team.teamId)}</Typography>
-        <Typography color="textSecondary" sx={{ mt: 0.5 }}>Your own stats, every season: <PlayerNames team={team} /></Typography>
-      </Box>
-      <TeamProfile team={team} isMine />
+      <Typography sx={{ fontWeight: 700 }}>{seasonLine(league, team.teamId)}</Typography>
+      {/* Wrapped so far, right under where you stand (Matt, Nov 5). The challenge race lives on Challenges and Standings. */}
       <DrWrapped teamId={team.teamId} />
-      <Section title="Challenge Champion race">
-        <ChallengeChampionRace myTeamId={team.teamId} limit={5} bare />
-      </Section>
+      <TeamProfile team={team} isMine />
     </Stack>
   );
 }

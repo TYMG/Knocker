@@ -12,10 +12,8 @@ import Typography from '@mui/material/Typography';
 import { useLeague, useMe } from '../../hooks';
 import { nightStatus, scoringOf, season, type SeasonOption } from '../../sample/league';
 import Section from '../../ui/Section';
-import Accordion from '@mui/material/Accordion';
-import AccordionDetails from '@mui/material/AccordionDetails';
-import AccordionSummary from '@mui/material/AccordionSummary';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import { useLocation } from 'react-router';
 import Recaps from './Recaps';
 import StandingsTable from '../../ui/StandingsTable';
@@ -43,6 +41,8 @@ export default function Season() {
   // Opens on the league's own scoring (League setup); the switch lets anyone see the other way.
   const official = scoringOf(league);
   const [option, setOption] = useState<SeasonOption>(official);
+  const { hash } = useLocation();
+  const [bottom, setBottom] = useState<'recaps' | 'flags'>(hash === '#flags' ? 'flags' : 'recaps');
   const data = season(league);
   const rows = data[option];
   const chosen = OPTIONS.find((o) => o.value === option)!;
@@ -58,7 +58,10 @@ export default function Season() {
 
   return (
     <Stack spacing={3}>
-      {/* Matt, Nov 5: the race week by week first, so the season is a picture before the table. */}
+      {/* Matt, Nov 5: the Love Dr.'s orders on top, then the race as a picture, the scoring
+          switch right under it, the table, and recaps and Capture the flag in tabs at the bottom. */}
+      <DrStandingsNote view="season" />
+
       <Section title="The race, week by week">
         <Card sx={{ p: 2 }}>
           <Suspense fallback={<Box sx={{ height: 600 }} />}>
@@ -66,6 +69,15 @@ export default function Season() {
           </Suspense>
         </Card>
       </Section>
+
+      <div>
+        <Switcher value={option} onChange={setOption} options={OPTIONS} label="How the season is scored" />
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 1, maxWidth: 640 }}>
+          {chosen.explain}{' '}
+          {option === official ? 'This is how the league scores the season.' : 'The league scores the season the other way; this is just for comparison.'}
+          {option === 'option2' && ' Teams level on points are split by total machine points.'}
+        </Typography>
+      </div>
 
       <Section title="Season points">
         <StandingsTable rows={rows} myTeamId={myTeamId} cuts={CUTS} />
@@ -83,46 +95,27 @@ export default function Season() {
         ))}
       </Section>
 
-      <DrStandingsNote view="season" />
-
-      <div>
-        <Switcher value={option} onChange={setOption} options={OPTIONS} label="How the season is scored" />
-        <Typography variant="body2" color="textSecondary" sx={{ mt: 1, maxWidth: 640 }}>
-          {chosen.explain}{' '}
-          {option === official ? 'This is how the league scores the season.' : 'The league scores the season the other way; this is just for comparison.'}
-          {option === 'option2' && ' Teams level on points are split by total machine points.'}
-        </Typography>
-      </div>
-
-      <Box>
-        {data.nightsPlayed > 0 && (
-          <Fold title="Capture the flag" id="flags">
+      <Box id="recaps">
+        <Tabs value={bottom} onChange={(_, v: 'recaps' | 'flags') => setBottom(v)} variant="fullWidth" aria-label="More about the season" sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
+          <Tab value="recaps" label="Weekly recaps" />
+          <Tab value="flags" label="Capture the flag" />
+        </Tabs>
+        {bottom === 'recaps' ? <Recaps /> : (
+          <Box>
+            <Typography variant="h4" component="h2">Capture the flag</Typography>
             <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Nights finished 1st</Typography>
-            <Suspense fallback={<Box sx={{ height: 400 }} />}>
-              <FlagMap rows={rows} />
-            </Suspense>
-          </Fold>
+            {data.nightsPlayed === 0 ? <Typography color="textSecondary">No nights finished yet.</Typography> : (
+              <Card sx={{ p: 2 }}>
+                <Suspense fallback={<Box sx={{ height: 400 }} />}>
+                  <FlagMap rows={rows} />
+                </Suspense>
+              </Card>
+            )}
+          </Box>
         )}
-        <Fold title="Weekly recaps" id="recaps" openFor="#week-">
-          <Recaps />
-        </Fold>
       </Box>
 
       <Link component={RouterLink} to="/seasons" underline="hover" sx={{ fontWeight: 700, alignSelf: 'flex-start', py: 1 }}>Past seasons</Link>
     </Stack>
-  );
-}
-
-/** A section that starts folded. `openFor`: opens itself when the address points inside it. */
-function Fold({ title, id, openFor, children }: { title: string; id: string; openFor?: string; children: React.ReactNode }) {
-  const { hash } = useLocation();
-  const [open, setOpen] = useState(() => hash === `#${id}` || (!!openFor && hash.startsWith(openFor)));
-  return (
-    <Accordion expanded={open} onChange={(_, v) => setOpen(v)} disableGutters slotProps={{ transition: { unmountOnExit: true } }} id={id}>
-      <AccordionSummary expandIcon={<ExpandMoreIcon />} aria-controls={`${id}-content`}>
-        <Typography variant="h4" component="h2">{title}</Typography>
-      </AccordionSummary>
-      <AccordionDetails id={`${id}-content`}>{children}</AccordionDetails>
-    </Accordion>
   );
 }

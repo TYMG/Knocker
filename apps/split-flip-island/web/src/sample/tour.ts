@@ -206,7 +206,7 @@ export const TOUR: TourPage[] = [
     path: '/standings/season', example: '/standings/season', title: 'Standings: season', group: 'Following the league', role: 'visitor',
     who: 'Anyone.',
     when: 'Between league nights.',
-    does: ['See the season table and who moved since last week, with the cut for each final.', 'Switch between the two scoring options the league is testing.', 'The race week by week comes first, as a chart.', 'Open Capture the flag for the nights each team won, and Weekly recaps for one recap per finished night.'],
+    does: ['See the season table and who moved since last week, with the cut for each final.', 'Switch between the two scoring options the league is testing.', 'The Love Dr.\'s orders first, then the race week by week as a chart, with the scoring switch under it.', 'At the bottom, two tabs: Weekly recaps (one per finished night) and Capture the flag (the nights each team won).'],
     tryIt: 'Switch to "Rank the night": the leader changes.'
   },
   {

@@ -242,6 +242,7 @@ test('the season page has the Nivo charts: running points, rank by week and capt
   await open(page, '/standings/season', 'Team');
   await expect(page.getByRole('img', { name: /Running season points by week/ })).toBeVisible();
   await expect(page.getByRole('img', { name: /place in the standings, week by week/ })).toBeVisible();
+  await page.getByRole('tab', { name: 'Capture the flag' }).click(); // Nov 5: a tab beside Weekly recaps
   await expect(page.getByRole('heading', { name: 'Capture the flag' })).toBeVisible();
   // Tapping a team in the key keeps it lit.
   const mine = page.getByRole('button', { name: /Left & Right.*your team/ });

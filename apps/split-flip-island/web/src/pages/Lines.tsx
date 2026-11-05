@@ -69,8 +69,8 @@ function MyLineCard({ mine }: { mine: MyLine }) {
           We started
         </Button>
       )}
-      {mine.position === 1 && (
-        <Button component={RouterLink} to={`/submit?machine=${mine.machine.machineId}`} variant="contained" color="secondary" size="large" fullWidth sx={{ mt: 1.5 }}>
+      {mine.position === 1 && !waitingToStart && (
+        <Button component={RouterLink} to="/submit" variant="contained" color="secondary" size="large" fullWidth sx={{ mt: 1.5 }}>
           Submit a score on {name}
         </Button>
       )}

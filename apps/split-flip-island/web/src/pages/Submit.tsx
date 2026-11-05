@@ -6,13 +6,14 @@
 // The review step lives at the same address and replaces the form on screen. Everything typed
 // is kept in this component, so "Fix it" goes back with nothing lost.
 //
-// "/submit?machine=godzilla" (what the code on a machine opens) picks the machine for you.
+// Scores only through a line (Matt, Nov 5): the page posts for the machine whose turn you
+// started, and only that one. No started turn: it says how (sign up, We started, play, post).
 
 import { isNetworkTrouble, keepScore } from '../live/outbox';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { live } from '../live/client';
 import { refreshLive } from '../live/sync';
-import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -28,6 +29,7 @@ import { useAppDispatch, useAppSelector, useLeague, useMe } from '../hooks';
 import { formatScore, formatScoreInput } from '../lib/format';
 import { scorePhoto } from '../sample/art';
 import { countedMachines, findMachine, machineBoard, nightStatus, seasonHigh, teamTonight, weekLabel, weekOf } from '../sample/league';
+import { scoreTurn } from '../../../shared/league/rules';
 import { sample } from '../sample/slice';
 import { clockLabel, longDate } from '../sample/time';
 import { showToast } from '../store';
@@ -65,21 +67,17 @@ export default function Submit() {
   const { team } = useMe();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
 
   const night = nightStatus(league);
   const week = night.week;
   const counted = countedMachines(league, week);
   const tonight = teamTonight(league, team.teamId, week.week);
-  // Still to play first, then the ones already played tonight.
-  const choices = [...tonight.toPlay.map((m) => ({ machine: m, played: undefined })), ...tonight.played.map((p) => ({ machine: p.machine, played: p }))];
+  // The one machine you can post on: the line where your turn is started.
+  const turn = scoreTurn(league, team.teamId);
+  const choices = [...tonight.toPlay.map((m) => ({ machine: m, played: undefined })), ...tonight.played.map((p) => ({ machine: p.machine, played: p }))]
+    .filter((c) => c.machine.machineId === turn?.machineId);
 
-  // The machine named in the address, if there is one. It is only picked for you when its scores count tonight.
-  const asked = params.get('machine');
-  const askedMachine = findMachine(league, asked ?? undefined);
-  const askedCounts = !!asked && counted.includes(asked);
-
-  const [machineId, setMachineId] = useState<string | null>(askedCounts ? asked : null);
+  const [machineId, setMachineId] = useState<string | null>(turn?.machineId ?? null);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [scoreText, setScoreText] = useState('');
   const [reviewing, setReviewing] = useState(false);
@@ -135,6 +133,23 @@ export default function Submit() {
           <Button component={RouterLink} to="/" variant="outlined" size="large">
             Back to team home
           </Button>
+        </Stack>
+      </Page>
+    );
+  }
+
+  // No started turn: scores come through a line.
+  if (!turn || !counted.includes(turn.machineId)) {
+    const front = league.lines.find((l) => l.teamIds[0] === team.teamId);
+    const frontName = front && findMachine(league, front.machineId)?.name;
+    return (
+      <Page title="Post a score">
+        <Stack spacing={2}>
+          <Alert severity="info">
+            <Typography sx={{ fontWeight: 700 }}>{front ? `It's your turn on ${frontName}. Tap We started first.` : 'Get in line first.'}</Typography>
+            Every score comes through a line, even an empty one: sign up for the machine, tap We started when it's your turn, play your game, then post the score here.
+          </Alert>
+          <Button component={RouterLink} to="/lines" variant="contained" color="secondary" size="large">Go to Lines</Button>
         </Stack>
       </Page>
     );
@@ -234,15 +249,6 @@ export default function Submit() {
   return (
     <Page title="Submit a score">
       <Stack spacing={3.5} ref={top} tabIndex={-1} sx={{ outline: 'none' }}>
-        {asked && !askedCounts && (
-          <Alert severity="warning">
-            {askedMachine && week.out[askedMachine.machineId]
-              ? `${askedMachine.name} is out tonight, so its scores do not count. Pick another machine.`
-              : askedMachine
-                ? `${askedMachine.name} is not in play tonight. Pick one of tonight's machines.`
-                : "That machine was not found. Pick one of tonight's machines."}
-          </Alert>
-        )}
 
         <Section title={<StepTitle n={1} done={!!picked}>Machine</StepTitle>}>
           {choices.length === 0 ? (

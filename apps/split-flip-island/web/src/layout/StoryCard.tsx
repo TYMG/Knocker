@@ -107,7 +107,7 @@ export default function StoryCard() {
       done: (s) => s.scores.some((x) => x.teamId === s.myTeamId),
       go: [
         { label: 'Lines', role: 'team', to: '/lines' },
-        { label: 'Submit a score', role: 'team', to: '/submit' }
+        { label: 'Get in line, then post a score', role: 'team', to: '/lines' }
       ]
     },
     {

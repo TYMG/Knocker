@@ -11,7 +11,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useAppDispatch, useLeague, useMe } from '../hooks';
-import { machineStats, SEASON_HIGH_BONUS, seasonOver, findMachine, lineFor, linesView, machineBoard, nightStatus, placeInLine, scoreList, scoreSpread, seasonHigh, team, weekLabel, weekOf } from '../sample/league';
+import { machineStats, playTime, SEASON_HIGH_BONUS, seasonOver, findMachine, lineFor, linesView, machineBoard, nightStatus, placeInLine, scoreList, scoreSpread, seasonHigh, team, weekLabel, weekOf } from '../sample/league';
 import { clock } from '../sample/time';
 import { sample } from '../sample/slice';
 import { showToast } from '../store';
@@ -165,11 +165,6 @@ export default function Machine() {
     >
       <Stack spacing={4}>
         <MachineReportNote machine={machine} />
-        {canPlay && inPlay && (
-          <Button component={RouterLink} to={`/submit?machine=${machine.machineId}`} variant="contained" color="secondary" size="large" fullWidth>
-            Submit a score on {machine.name}
-          </Button>
-        )}
 
         {/* The line. A machine that is not in play has no line, so say why instead. */}
         {inPlay && line ? (
@@ -317,7 +312,8 @@ export default function Machine() {
 
         {stats.season && (
           <Section title="Machine stats">
-            <MachineStats season={stats.season} week={stats.week} weekLabel={night.open ? 'Tonight' : weekLabel(week.week)} />
+            <MachineStats season={stats.season} week={stats.week} weekLabel={night.open ? 'Tonight' : weekLabel(week.week)}
+              time={{ season: playTime(league).byMachine.get(machine.machineId), week: playTime(league, undefined, week.week).byMachine.get(machine.machineId) }} />
           </Section>
         )}
 

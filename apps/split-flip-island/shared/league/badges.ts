@@ -10,7 +10,7 @@ import {
   challengeChampions, countedMachines, gamesRace, highScoreRace, machineBoard, playedWeeks, raceLeaders,
   season, scoringOf, seasonHigh, socialRace, tonightRows
 } from './league.js';
-import { headToHead } from './stats.js';
+import { headToHead, playLabel, playTime } from './stats.js';
 import { checkUp } from './loveDr.js';
 import { addMinutes, at } from './time.js';
 import type { SampleState, SScore, SWeek } from './types.js';
@@ -68,6 +68,9 @@ export function teamBadges(s: SampleState, teamId: string): Badge[] {
     const n = mine.filter((x) => x.machineId === m.machineId).length;
     const tier = GRINDER_TIERS.filter((t) => n >= t).length;
     if (tier) add({ id: `grinder-${m.machineId}-${tier}`, name: `Grinder ${stars(tier)} ${m.name}`, detail: `${n} games on ${m.name}`, kind: 'machine', tier });
+    // Longest game (Matt, Nov 5): the longest timed game on the machine this season, once it has 3.
+    const everyone = playTime(s).byMachine.get(m.machineId);
+    if (everyone && everyone.games >= 3 && everyone.longest?.teamId === teamId) add({ id: `longest-game-${m.machineId}`, name: `Longest game: ${m.name}`, detail: playLabel(everyone.longest.playMs!), kind: 'machine' });
     const topNights = finals.filter((w) => machineBoard(s, w.week, m.machineId)[0]?.team.teamId === teamId).length;
     if (topNights >= 3) add({ id: `owned-it-${m.machineId}`, name: `Owned It: ${m.name}`, detail: `Best on ${m.name} on ${topNights} nights`, kind: 'machine' });
   }
@@ -189,6 +192,9 @@ export function teamBadges(s: SampleState, teamId: string): Badge[] {
   }
 
   // ---- The long haul ----
+  // Time on the Glass (Nov 5): the most time playing this season (timed games only, 3 or more).
+  const times = s.teams.map((t) => ({ teamId: t.teamId, ...playTime(s, t.teamId).total })).filter((t) => t.games >= 3).sort((a, b) => b.ms - a.ms);
+  if (times[0]?.teamId === teamId && times[0].ms > (times[1]?.ms ?? 0)) add({ id: 'time-on-the-glass', name: 'Time on the Glass', detail: `${playLabel(times[0].ms)} of play this season`, kind: 'long-haul' });
   const tier = MARATHON_TIERS.filter((n) => mine.length >= n).length;
   if (tier) add({ id: `marathon-${tier}`, name: `Marathon ${MARATHON_TIERS[tier - 1]}`, detail: `${mine.length} games this season`, kind: 'long-haul', tier });
 

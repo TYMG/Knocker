@@ -1,6 +1,7 @@
 // The frame shared by the four public standings pages: the "Standings" title, one line saying
 // where the night stands, and the tabs Tonight / Season / Finals / Machines / Recaps / Log. The page for the current
-// tab is drawn where <Outlet /> sits. Anyone with the link can open these pages.
+// tab is drawn where <Outlet /> sits. Nov 5 (Matt): Tonight / Season / Bonus / Finals / Log; machines
+// moved to the bottom bar's Machines, and the weekly recaps into Season. Anyone with the link can open these pages.
 
 import { Link as RouterLink, Outlet, useLocation } from 'react-router';
 import Box from '@mui/material/Box';
@@ -14,9 +15,8 @@ import Page from '../../ui/Page';
 const TABS = [
   { to: '/standings', label: 'Tonight' },
   { to: '/standings/season', label: 'Season' },
+  { to: '/standings/bonus', label: 'Bonus' },
   { to: '/standings/finals', label: 'Finals' },
-  { to: '/standings/machines', label: 'Machines' },
-  { to: '/standings/recaps', label: 'Recaps' },
   { to: '/standings/log', label: 'Log' }
 ];
 

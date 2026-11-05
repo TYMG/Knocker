@@ -15,7 +15,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
-import AddAPhotoIcon from '@mui/icons-material/AddAPhoto';
+import VideogameAssetIcon from '@mui/icons-material/VideogameAsset';
 import SportsMmaIcon from '@mui/icons-material/SportsMma';
 import CampaignIcon from '@mui/icons-material/Campaign';
 import GroupsIcon from '@mui/icons-material/Groups';
@@ -53,7 +53,8 @@ interface NavItem {
 }
 
 /**
- * The bar at the bottom of the screen. A team gets Home, Lines, Submit, Challenges, Standings.
+ * The bar at the bottom of the screen. A team gets Home, Lines, Machines, Challenges, Standings
+ * (Matt, Nov 5: no Submit; a score is posted from your turn in Lines).
  * An admin is a player with extra powers and gets the same bar. The admin pages are not in the
  * bar: the ADMIN badge beside the name opens them.
  *
@@ -63,11 +64,10 @@ interface NavItem {
 function navFor(me: ReturnType<typeof useMe>, waiting: number): NavItem[] {
   const soloAdmin = me.isAdmin && !me.isTeam;
   const linesTo = soloAdmin ? '/admin/lines' : '/lines';
-  const submitTo = soloAdmin ? '/admin/enter-score' : '/submit';
   const items: NavItem[] = [
     { to: '/', label: 'Home', icon: <HomeIcon />, match: (p) => p === '/' || p.startsWith('/love-dr') },
-    { to: linesTo, label: 'Lines', icon: <GroupsIcon />, match: (p) => p.startsWith('/lines') || p.startsWith('/machines') || (soloAdmin && p.startsWith('/admin/lines')) },
-    { to: submitTo, label: 'Submit', icon: <AddAPhotoIcon />, match: (p) => p.startsWith('/submit') || (soloAdmin && p.startsWith('/admin/enter-score')) },
+    { to: linesTo, label: 'Lines', icon: <GroupsIcon />, match: (p) => p.startsWith('/lines') || p.startsWith('/submit') || (soloAdmin && p.startsWith('/admin/lines')) },
+    { to: '/machines', label: 'Machines', icon: <VideogameAssetIcon />, match: (p) => p.startsWith('/machines') },
     { to: '/standings', label: 'Standings', icon: <LeaderboardIcon />, match: (p) => p.startsWith('/standings') || p.startsWith('/teams') }
   ];
   // Challenges are for teams, so an admin with no team does not get the tab. The dot counts challenges waiting on you.

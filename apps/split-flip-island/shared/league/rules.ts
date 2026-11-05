@@ -11,7 +11,8 @@
 import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf, cleanHandle, cleanHashtag, socialOf, cleanGuideUrl, cleanInstagramUrl } from './league.js';
 import { teamPhoto } from './art.js';
 import { addMinutes as plusMinutes, at, clockLabel, easternDate, longDate, ordinal } from './time.js';
-import type { SampleState, SFinal, SScore, SWaitlistEntry, MachineProblem, SPlayer } from './types.js';
+import { slowGame } from './stats.js';
+import type { SampleState, SFinal, SLine, SScore, SWaitlistEntry, MachineProblem, SPlayer } from './types.js';
 import { MACHINE_PROBLEMS } from './types.js';
 import { fits, readTraits, readWants } from './match.js';
 
@@ -57,13 +58,21 @@ export function refreshTurns(s: SampleState) {
   for (const line of s.lines) {
     const head = line.teamIds[0];
     // '' means "nobody up", which is different from a seed line that has no record at all.
-    if (!head) { line.upTeamId = ''; line.upAt = undefined; line.started = undefined; continue; }
+    if (!head) { line.upTeamId = ''; line.upAt = undefined; line.started = undefined; line.startedAt = undefined; continue; }
     if (line.upTeamId === head) continue;
     if (line.upTeamId === undefined) {
       line.upTeamId = head; line.started = true; continue;
     }
-    line.upTeamId = head; line.upAt = Date.now(); line.started = false; line.turnId = nextId(s, 't');
+    line.upTeamId = head; line.upAt = Date.now(); line.started = false; line.startedAt = undefined; line.turnId = nextId(s, 't');
   }
+}
+
+/**
+ * The line a team can post a score from (Matt, Nov 5): it is at the front and tapped "We started".
+ * Every team and sub: sign up for the machine's line (even an empty one), play, then post.
+ */
+export function scoreTurn(s: SampleState, teamId: string): SLine | undefined {
+  return s.lines.find((l) => l.teamIds[0] === teamId && l.started);
 }
 
 export function lineEvent(s: SampleState, kind: 'started' | 'forfeit', teamId: string, machineId: string) {
@@ -372,6 +381,7 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         const line = s.lines.find((l) => l.teamIds[0] === teamId);
         if (!line || line.started) return;
         line.started = true;
+        line.startedAt = Date.now();
         lineEvent(s, 'started', teamId, line.machineId);
       },
       /** Out of time (the clock), or an admin's call. The team comes off the line; the next team is up. */
@@ -528,15 +538,21 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         const teamId = s.myTeamId;
         if (!canPlayTonight(current(s), teamId)) return;
         const { machineId, score, photoSource, photo, thumb } = a.payload;
+        // Scores only through a line (Matt, Nov 5): sign up, start your turn, play, then post.
+        const turn = scoreTurn(s, teamId);
+        if (turn?.machineId !== machineId) return;
+        const playMs = turn.startedAt ? Math.max(0, Date.now() - turn.startedAt) : undefined;
         const { who, what } = names(s, { teamId, machineId });
         const before = tonightRows(current(s)).find((r) => r.team.teamId === teamId)?.rank;
         const high = seasonHigh(current(s), machineId)?.score;
-        const flag = high && score > high * 1.5 ? "Far above this machine's best this season" : undefined;
+        // Stalling (Nov 5): a score far below what that much playing time usually makes here.
+        const flag = high && score > high * 1.5 ? "Far above this machine's best this season"
+          : playMs ? slowGame(s.scores, { scoreId: '', machineId, score, playMs, status: 'active' } as SScore) : undefined;
         const history = [{ at: s.now, text: `${who} submitted ${fmt(score)}` }];
         if (flag) history.push({ at: s.now, text: `Flagged on its own: ${flag.charAt(0).toLowerCase()}${flag.slice(1)}` });
         s.scores.push({
           scoreId: nextId(s, 's'), week: week.week, teamId, machineId, score, at: s.now, enteredBy: 'team', photoSource, photo, thumb,
-          check: flag ? 'flagged' : 'unchecked', flag, status: 'active', history
+          check: flag ? 'flagged' : 'unchecked', flag, status: 'active', history, ...(playMs !== undefined ? { playMs } : {})
         });
         leaveLines(s, teamId, machineId);
         addLog(s, 'score', `${who} submitted a score on ${what}`);

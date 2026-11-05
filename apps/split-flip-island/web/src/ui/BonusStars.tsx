@@ -3,7 +3,12 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ChallengeChampionRace from './ChallengeChampionRace';
+import type { BonusRaceRow } from '../../../shared/league/league';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useAppDispatch, useLeague, useLiveOn } from '../hooks';
@@ -26,10 +31,10 @@ export default function BonusStars({ myTeamId }: { myTeamId?: string }) {
   const cr = challengeRace(league)[0];
   const highs = highScoreRace(league), games = gamesRace(league), social = socialRace(league);
   const rows = [
-    { name: 'Challenge Champion', points: CHALLENGE_CHAMPION_BONUS, how: 'Most challenges won', leaders: challenge.map((r) => r.team), count: cr ? `${cr.wins} won` : '' },
-    { name: 'High Score Champion', points: HIGH_SCORE_CHAMPION_BONUS, how: 'Most season highs held', leaders: raceLeaders(highs).map((r) => r.team), count: highs[0] ? `${highs[0].count} held` : '' },
-    { name: 'The Grinders', points: GRINDERS_BONUS, how: 'Most games played', leaders: raceLeaders(games).map((r) => r.team), count: games[0] ? `${games[0].count} games` : '' },
-    { name: 'Social Media Master', points: SOCIAL_MEDIA_MASTER_BONUS, how: `Most Instagram Collab posts with ${socialOf(league).handle || 'the league'}`, leaders: raceLeaders(social).map((r) => r.team), count: social[0] ? `${social[0].count} posts` : '' }
+    { name: 'Challenge Champion', points: CHALLENGE_CHAMPION_BONUS, how: 'Most challenges won', leaders: challenge.map((r) => r.team), count: cr ? `${cr.wins} won` : '', race: null as BonusRaceRow[] | null, unit: '' },
+    { name: 'High Score Champion', points: HIGH_SCORE_CHAMPION_BONUS, how: 'Most season highs held', leaders: raceLeaders(highs).map((r) => r.team), count: highs[0] ? `${highs[0].count} held` : '', race: highs, unit: 'held' },
+    { name: 'The Grinders', points: GRINDERS_BONUS, how: 'Most games played', leaders: raceLeaders(games).map((r) => r.team), count: games[0] ? `${games[0].count} games` : '', race: games, unit: 'games' },
+    { name: 'Social Media Master', points: SOCIAL_MEDIA_MASTER_BONUS, how: `Most Instagram Collab posts with ${socialOf(league).handle || 'the league'}`, leaders: raceLeaders(social).map((r) => r.team), count: social[0] ? `${social[0].count} posts` : '', race: social, unit: 'posts' }
   ];
   return (
     <Section title="Bonus stars" aside="Season end">
@@ -42,25 +47,47 @@ export default function BonusStars({ myTeamId }: { myTeamId?: string }) {
         </Button>
       )}
       {revealing && <BonusRevealDialog steps={revealSteps(league)} onClose={() => setRevealing(false)} />}
-      <Card>
-        {rows.map((r, i) => {
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Tap a star to see the race.</Typography>
+      <Box>
+        {rows.map((r) => {
           const mine = !!myTeamId && r.leaders.some((t) => t.teamId === myTeamId);
           return (
-            <Box key={r.name} sx={{ px: 2, py: 1.5, borderTop: i ? 1 : 0, borderColor: 'divider', ...(mine && { bgcolor: 'action.selected' }) }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                <Typography sx={{ fontWeight: 700, flexGrow: 1 }}>{r.name}</Typography>
-                <Tag tone={over ? 'live' : 'good'}>+{r.points}</Tag>
-              </Box>
-              <Typography variant="body2" color="textSecondary">{r.how}</Typography>
-              <Typography sx={{ mt: 0.5 }}>
-                {r.leaders.length === 0 ? 'Nobody yet.' : `${over ? 'Won by' : 'Leading'}: ${r.leaders.map((t) => (t.teamId === myTeamId ? 'you' : t.teamName)).join(', ')} (${r.count})`}
-              </Typography>
-              {r.name === 'Social Media Master' && myTeamId && !over && <SendPost myTeamId={myTeamId} />}
-            </Box>
+            <Accordion key={r.name} disableGutters slotProps={{ transition: { unmountOnExit: true } }} sx={{ ...(mine && { bgcolor: 'action.selected' }) }}>
+              <AccordionSummary expandIcon={<ExpandMoreIcon />} aria-controls={`star-${r.name}`}>
+                <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                    <Typography sx={{ fontWeight: 700, flexGrow: 1 }}>{r.name}</Typography>
+                    <Tag tone={over ? 'live' : 'good'}>+{r.points}</Tag>
+                  </Box>
+                  <Typography variant="body2" color="textSecondary">{r.how}</Typography>
+                  <Typography sx={{ mt: 0.5 }}>
+                    {r.leaders.length === 0 ? 'Nobody yet.' : `${over ? 'Won by' : 'Leading'}: ${r.leaders.map((t) => (t.teamId === myTeamId ? 'you' : t.teamName)).join(', ')} (${r.count})`}
+                  </Typography>
+                </Box>
+              </AccordionSummary>
+              <AccordionDetails id={`star-${r.name}`}>
+                {r.race ? <RaceList rows={r.race} unit={r.unit} myTeamId={myTeamId} /> : <ChallengeChampionRace myTeamId={myTeamId} bare />}
+                {r.name === 'Social Media Master' && myTeamId && !over && <SendPost myTeamId={myTeamId} />}
+              </AccordionDetails>
+            </Accordion>
           );
         })}
-      </Card>
+      </Box>
     </Section>
+  );
+}
+
+/** The race for one star: every team with at least one, most first. */
+function RaceList({ rows, unit, myTeamId }: { rows: BonusRaceRow[]; unit: string; myTeamId?: string }) {
+  if (rows.length === 0) return <Typography color="textSecondary">Nobody has one yet.</Typography>;
+  return (
+    <Box component="ol" sx={{ m: 0, pl: 3 }}>
+      {rows.slice(0, 10).map((r) => (
+        <li key={r.team.teamId}>
+          <Typography sx={{ fontWeight: r.team.teamId === myTeamId ? 700 : 400 }}>{r.team.teamName}{r.team.teamId === myTeamId ? ' (you)' : ''}: {r.count} {unit}</Typography>
+        </li>
+      ))}
+    </Box>
   );
 }
 

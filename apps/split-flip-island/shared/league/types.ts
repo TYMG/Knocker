@@ -126,6 +126,8 @@ export interface SScore {
   photoHidden?: boolean;
   /** Teams that reported the photo. Only admins are told who. */
   reportedBy?: string[];
+  /** How long the game took: from "We started" to posting the score (ms). Nov 5. */
+  playMs?: number;
 }
 
 /** One machine's line: the first team is playing, the rest wait in order. */
@@ -141,6 +143,8 @@ export interface SLine {
   upAt?: number;
   /** The team tapped "We started". */
   started?: boolean;
+  /** When they tapped it, in real time (ms): the game clock, stopped when they post the score (Nov 5). */
+  startedAt?: number;
   /** Names this turn, so "Hide for now" stays hidden for it and no other. */
   turnId?: string;
 }

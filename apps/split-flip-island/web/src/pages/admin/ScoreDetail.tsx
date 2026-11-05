@@ -21,7 +21,7 @@ import Typography from '@mui/material/Typography';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import { useAppDispatch, useLeague } from '../../hooks';
 import { formatScore, formatScoreInput } from '../../lib/format';
-import { currentWeek, findScore, machine, team, weekLabel, weekOf } from '../../sample/league';
+import { currentWeek, findScore, machine, playLabel, team, weekLabel, weekOf } from '../../sample/league';
 import { sample } from '../../sample/slice';
 import { at, clock, shortDate } from '../../sample/time';
 import type { SScore } from '../../sample/types';
@@ -118,6 +118,9 @@ function Detail({ score }: { score: SScore }) {
             <Typography sx={attention({ mt: 1 })}>
               {score.flag}
             </Typography>
+          )}
+          {score.playMs !== undefined && (
+            <Typography color="textSecondary" sx={{ mt: 1 }}>Game time: {playLabel(score.playMs)}, from We started to posting the score.</Typography>
           )}
           {out && !voided && (
             <Typography color="textSecondary" sx={{ mt: 1 }}>

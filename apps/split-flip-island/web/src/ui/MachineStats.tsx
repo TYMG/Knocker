@@ -3,7 +3,7 @@
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
-import type { ScoreStats } from '../sample/league';
+import { playLabel, type PlayTime, type ScoreStats } from '../sample/league';
 
 const ROWS: { key: keyof Omit<ScoreStats, 'top'>; label: string }[] = [
   { key: 'games', label: 'Games' },
@@ -13,7 +13,7 @@ const ROWS: { key: keyof Omit<ScoreStats, 'top'>; label: string }[] = [
   { key: 'low', label: 'Low' }
 ];
 
-export default function MachineStats({ season, week, weekLabel }: { season: ScoreStats; week?: ScoreStats; weekLabel: string }) {
+export default function MachineStats({ season, week, weekLabel, time }: { season: ScoreStats; week?: ScoreStats; weekLabel: string; /** Game times (Nov 5): season and that night. */ time?: { season?: PlayTime; week?: PlayTime } }) {
   const cols = week ? 3 : 2;
   const cell = { py: 0.75, borderBottom: 1, borderColor: 'divider', fontVariantNumeric: 'tabular-nums' } as const;
   return (
@@ -31,6 +31,16 @@ export default function MachineStats({ season, week, weekLabel }: { season: Scor
             {week && <Box role="cell" sx={{ ...cell, textAlign: 'right' }}>{week[r.key].toLocaleString('en-US')}</Box>}
           </Box>
         ))}
+        {time?.season && time.season.games > 0 && (['Average game', 'Longest game'] as const).map((label) => {
+          const val = (t?: PlayTime) => (!t || !t.games ? '' : label === 'Average game' ? playLabel(t.ms / t.games) : playLabel(t.longest!.playMs!));
+          return (
+            <Box role="row" key={label} sx={{ display: 'contents' }}>
+              <Box role="rowheader" sx={{ ...cell, color: 'text.secondary', borderBottom: 0 }}>{label}</Box>
+              <Box role="cell" sx={{ ...cell, textAlign: 'right', fontWeight: 700, borderBottom: 0 }}>{val(time.season)}</Box>
+              {week && <Box role="cell" sx={{ ...cell, textAlign: 'right', borderBottom: 0 }}>{val(time.week)}</Box>}
+            </Box>
+          );
+        })}
       </Box>
       <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
         Every game counts, second and third tries too.

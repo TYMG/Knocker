@@ -108,6 +108,10 @@ function openNight(...checkedIn: string[]) {
     l.weeks[0]!.date = easternDate(new Date().toISOString());
     l.weeks[0]!.state = 'open';
     for (const id of checkedIn) l.checkIns[id] = new Date().toISOString();
+    // Scores only through a line (Nov 5): each checked-in team has started its turn on Godzilla.
+    let line = l.lines.find((x) => x.machineId === 'godzilla');
+    if (!line && checkedIn.length) { line = { machineId: 'godzilla', teamIds: [], joinedAt: {}, notify: [] }; l.lines.push(line); }
+    if (line) for (const id of checkedIn) { line.teamIds = [id, ...line.teamIds.filter((t) => t !== id)]; line.upTeamId = id; line.started = true; }
   });
 }
 

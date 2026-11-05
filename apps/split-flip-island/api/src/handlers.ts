@@ -13,6 +13,7 @@ import type { AuthResponse, LoginRequest, RegisterRequest, SubmitScoreRequest, T
 import { PLAYER_NAME_MAX, PRONOUNS_MAX } from '../../shared/types.js';
 import { pinProblem } from '../../shared/pin.js';
 import { canPlayTonight, currentWeek, findTeamByName, pendingTeams } from '../../shared/league/league.js';
+import { scoreTurn } from '../../shared/league/rules.js';
 import type { STeam } from '../../shared/league/types.js';
 import { ddb, keys, leagueId, queryAll, s3, table } from './db.js';
 import { runLeagueClock } from './leagueClock.js';
@@ -329,6 +330,12 @@ export async function submitScore(event: APIGatewayProxyEventV2): Promise<{ vers
   const thumbKey = text(body.thumbKey);
   if (!scorePhotoPair(week.date, teamId, photoKey, thumbKey) || !(await photoExists(photoKey))) {
     throw new HttpError(400, 'Every score needs a photo of the score display.');
+  }
+  // Scores only through a line (Matt, Nov 5): sign up for the machine (even an empty line), tap
+  // "We started", play, then post. An admin can still enter a score for a team.
+  if (scoreTurn(s, teamId)?.machineId !== text(body.machineId)) {
+    const name = s.machines.find((m) => m.machineId === text(body.machineId))?.name ?? 'that machine';
+    throw new HttpError(409, `Get in line for ${name} first. When it's your turn, tap We started, play your game, then post the score.`);
   }
   const saved = await applyAction({ kind: 'team', teamId }, {
     type: 'submitScore', payload: { machineId: body.machineId, score, photoSource: 'camera', photo: photoKey, thumb: thumbKey }

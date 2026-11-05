@@ -94,8 +94,8 @@ function LiveCard({ view, myTeamId, closesAt }: { view: ChallengeView; myTeamId:
       </Typography>
       {/* The score for a challenge is an ordinary league score on that machine, posted the usual way. */}
       {mine && (
-        <Button component={RouterLink} to={`/submit?machine=${view.machine.machineId}`} variant="contained" color="secondary" size="large" fullWidth sx={{ mt: 1.5 }}>
-          Submit a score on {view.machine.name}
+        <Button component={RouterLink} to={`/lines/join/${view.machine.machineId}`} variant="contained" color="secondary" size="large" fullWidth sx={{ mt: 1.5 }}>
+          Get in line for {view.machine.name}
         </Button>
       )}
     </Card>

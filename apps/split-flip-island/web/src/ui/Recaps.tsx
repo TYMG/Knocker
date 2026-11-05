@@ -205,7 +205,7 @@ export function RecapPopup() {
         {team ? <TeamRecapCard r={team} /> : pub && <SeasonRecapCard r={pub} />}
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 1.5, justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
-        <Link component={RouterLink} to={`/standings/recaps#week-${week}`} onClick={close} sx={{ fontWeight: 700 }}>The whole league's week</Link>
+        <Link component={RouterLink} to={`/standings/season#week-${week}`} onClick={close} sx={{ fontWeight: 700 }}>The whole league's week</Link>
         <Button variant="contained" onClick={close}>Got it</Button>
       </DialogActions>
     </Dialog>

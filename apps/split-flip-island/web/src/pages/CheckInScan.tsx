@@ -22,7 +22,6 @@ export default function CheckInScan() {
       <Page title="You're checked in" subtitle={`${me.team.teamName} is here${night.open ? '. Have a great night.' : '. The night opens soon.'}`}>
         <Stack spacing={1.5}>
           <Button component={RouterLink} to="/lines" variant="contained" color="secondary" size="large">Get in line</Button>
-          <Button component={RouterLink} to="/submit" variant="outlined" size="large">Post a score</Button>
         </Stack>
       </Page>
     );

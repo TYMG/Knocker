@@ -58,8 +58,8 @@ const Wrapped = lazy(() => import('./pages/Wrapped'));
 import Weeks from './pages/admin/Weeks';
 import Finals from './pages/standings/Finals';
 import LeagueLog from './pages/standings/LeagueLog';
-import MachineTable from './pages/standings/MachineTable';
-import Recaps from './pages/standings/Recaps';
+import Bonus from './pages/standings/Bonus';
+import MachinesPage from './pages/Machines';
 import Season from './pages/standings/Season';
 import StandingsLayout from './pages/standings/StandingsLayout';
 import Tonight from './pages/standings/Tonight';
@@ -161,13 +161,16 @@ export default function App() {
             <Route path="/standings" element={<StandingsLayout />}>
               <Route index element={<Tonight />} />
               <Route path="season" element={<Season />} />
+              <Route path="bonus" element={<Bonus />} />
               <Route path="finals" element={<Finals />} />
-              <Route path="machines" element={<MachineTable />} />
-              <Route path="recaps" element={<Recaps />} />
+              {/* Moved Nov 5: machines to the bottom bar, the recaps into Season. */}
+              <Route path="machines" element={<Navigate to="/machines" replace />} />
+              <Route path="recaps" element={<RecapsMoved />} />
               <Route path="log" element={<LeagueLog />} />
             </Route>
             <Route path="/teams/:teamId" element={<TeamPage />} />
             <Route path="/players/:playerId" element={<PlayerCareer />} />
+            <Route path="/machines" element={<MachinesPage />} />
             <Route path="/machines/:machineId" element={<Machine />} />
           </Route>
 
@@ -221,4 +224,10 @@ export default function App() {
       </LiveReady>
     </BrowserRouter>
   );
+}
+
+/** Old recap links (/standings/recaps#week-3) land on the same recap inside Season. */
+function RecapsMoved() {
+  const { hash } = useLocation();
+  return <Navigate to={`/standings/season${hash || '#recaps'}`} replace />;
 }

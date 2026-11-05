@@ -890,12 +890,32 @@ describe('security, phase 1', () => {
     expect((await call('GET', '/api/league', asTeam('bbbb2222'))).status).toBe(200); // other teams untouched
   });
 
+  it('takes a score only from a team whose turn it is on that machine (sign up, start, play, post)', async () => {
+    const admin = await asAdmin();
+    await act('openNight', { by: 'admin' }, admin);
+    await act('checkIn', 'aaaa1111', admin);
+    const base = 'leagues/sfi-s1/scores/2026-11-05/aaaa1111-0f8fad5b-d9cb-469f-a165-70867728950e';
+    fake.bucket.objects.set(`${base}.jpg`, new Uint8Array(10));
+    const body = { machineId: 'godzilla', score: 1000, photoKey: `${base}.jpg`, thumbKey: `${base}-thumb.jpg` };
+    const post = () => call('POST', '/api/scores', { ...asTeam('aaaa1111'), body });
+    expect((await post()).status).toBe(409); // not in line
+    await act('joinLine', { machineId: 'godzilla', notify: false }, asTeam('aaaa1111'));
+    expect((await post()).status).toBe(409); // in line, but hasn't started
+    await act('startTurn', 'aaaa1111', asTeam('aaaa1111'));
+    expect((await post()).status).toBe(201);
+    const x = (await loadLeagueState())!.league.scores.find((y) => y.teamId === 'aaaa1111')!;
+    expect(x.playMs).toBeGreaterThanOrEqual(0); // the game clock, from We started to the score
+    expect((await loadLeagueState())!.league.lines.find((l) => l.machineId === 'godzilla')!.teamIds).not.toContain('aaaa1111'); // off the line
+  });
+
   it('a score sent again (a phone that lost signal before it heard back) goes in once', async () => {
     const admin = await asAdmin();
     await act('openNight', { by: 'admin' }, admin);
     await act('checkIn', 'aaaa1111', admin);
     const base = 'leagues/sfi-s1/scores/2026-11-05/aaaa1111-0f8fad5b-d9cb-469f-a165-70867728950e';
     fake.bucket.objects.set(`${base}.jpg`, new Uint8Array(10));
+    await act('joinLine', { machineId: 'godzilla', notify: false }, asTeam('aaaa1111'));
+    await act('startTurn', 'aaaa1111', asTeam('aaaa1111'));
     const body = { machineId: 'godzilla', score: 1000, photoKey: `${base}.jpg`, thumbKey: `${base}-thumb.jpg` };
     expect((await call('POST', '/api/scores', { ...asTeam('aaaa1111'), body })).status).toBe(201);
     expect((await call('POST', '/api/scores', { ...asTeam('aaaa1111'), body })).status).toBe(201);
@@ -909,6 +929,8 @@ describe('security, phase 1', () => {
     const uuid = '0f8fad5b-d9cb-469f-a165-70867728950e';
     const base = 'leagues/sfi-s1/scores/2026-11-05/aaaa1111-';
     fake.bucket.objects.set(`${base}${uuid}.jpg`, new Uint8Array(10));
+    await act('joinLine', { machineId: 'godzilla', notify: false }, asTeam('aaaa1111'));
+    await act('startTurn', 'aaaa1111', asTeam('aaaa1111'));
     const post = (photoKey: string, thumbKey: string) => call('POST', '/api/scores', { ...asTeam('aaaa1111'), body: { machineId: 'godzilla', score: 1000, photoKey, thumbKey } });
     expect((await post(`${base}../../../teams/x.jpg`, `${base}${uuid}-thumb.jpg`)).status).toBe(400);
     expect((await post(`${base}${uuid}.jpg`, `leagues/sfi-s1/scores/2026-11-05/bbbb2222-${uuid}-thumb.jpg`)).status).toBe(400);
@@ -964,6 +986,8 @@ describe('moderation', () => {
     const uuid = '0f8fad5b-d9cb-469f-a165-70867728950e';
     const base = 'leagues/sfi-s1/scores/2026-11-05/aaaa1111-';
     fake.bucket.objects.set(`${base}${uuid}.jpg`, new Uint8Array(10));
+    await act('joinLine', { machineId: 'godzilla', notify: false }, asTeam('aaaa1111'));
+    await act('startTurn', 'aaaa1111', asTeam('aaaa1111'));
     await call('POST', '/api/scores', { ...asTeam('aaaa1111'), body: { machineId: 'godzilla', score: 1000, photoKey: `${base}${uuid}.jpg`, thumbKey: `${base}${uuid}-thumb.jpg` } });
     const scoreId = (await loadLeagueState())!.league.scores.at(-1)!.scoreId;
     expect((await act('reportScorePhoto', scoreId, asTeam('bbbb2222'))).status).toBe(200);

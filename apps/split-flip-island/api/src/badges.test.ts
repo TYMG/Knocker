@@ -94,3 +94,20 @@ describe('all-time machine records', () => {
     expect(allTimeRecords([{ title: 'This season', current: true, league: now }], 'No Such Machine')).toEqual([]);
   });
 });
+
+describe('game time (Nov 5)', () => {
+  it('flags a game far below what its playing time usually makes, and gives the time badges', async () => {
+    const { slowGame, playTime } = await import('../../shared/league/stats.js');
+    const s = buildSeed();
+    const stalled = s.scores.find((x) => x.week === 5 && x.teamId === 'extra-ballers' && x.machineId === 'pulp-fiction')!;
+    expect(stalled.check).toBe('flagged');
+    expect(stalled.flag).toMatch(/^Long game for its score: 45 minutes/);
+    // A long game with a big score is fine.
+    const big = { ...stalled, scoreId: 'x', score: 200_000_000 };
+    expect(slowGame(s.scores, big)).toBeUndefined();
+    expect(playTime(s, 'left-and-right').total.games).toBeGreaterThan(0);
+    const all = s.teams.filter((t) => t.status === 'approved').flatMap((t) => teamBadges(s, t.teamId));
+    expect(all.filter((b) => b.id === 'time-on-the-glass')).toHaveLength(1);
+    expect(all.some((b) => b.id.startsWith('longest-game-'))).toBe(true);
+  });
+});

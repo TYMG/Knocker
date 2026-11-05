@@ -13,16 +13,17 @@ import TeamAvatar, { TeamLink } from './TeamAvatar';
  * gets 10 extra points. During the season this shows the race, so there is a reason to keep
  * challenging. `limit` shortens the list; your own team always shows.
  */
-export default function ChallengeChampionRace({ myTeamId, limit = 5 }: { myTeamId?: string; limit?: number }) {
+export default function ChallengeChampionRace({ myTeamId, limit = 5, bare = false }: { myTeamId?: string; limit?: number; /** Inside the Bonus tab's expander: no heading of its own. */ bare?: boolean }) {
   const league = useLeague();
   const race = challengeRace(league);
   const leaders = new Set(challengeChampions(league).map((r) => r.team.teamId));
   const over = seasonOver(league);
   const shown = race.filter((r, i) => i < limit || r.team.teamId === myTeamId);
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const Wrap = bare ? ({ children }: { children: React.ReactNode }) => <>{children}</> : ({ children }: { children: React.ReactNode }) => <Section title="Quest for Challenge Champion" aside={`${CHALLENGE_CHAMPION_BONUS} points`}>{children}</Section>;
   return (
     <Box data-testid="challenge-race">
-    <Section title="Quest for Challenge Champion" aside={`${CHALLENGE_CHAMPION_BONUS} points`}>
+    <Wrap>
       <Typography sx={{ color: 'text.secondary', mb: 1.5 }}>
         {over
           ? `The season is over. The Challenge Champion earned ${CHALLENGE_CHAMPION_BONUS} extra points for winning the most challenges. They are in the season totals.`
@@ -47,7 +48,7 @@ export default function ChallengeChampionRace({ myTeamId, limit = 5 }: { myTeamI
           ))}
         </RowCard>
       )}
-    </Section>
+    </Wrap>
     </Box>
   );
 }

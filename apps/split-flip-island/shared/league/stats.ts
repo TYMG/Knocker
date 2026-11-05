@@ -167,3 +167,47 @@ export function allTimeRecords(sources: { title: string; current: boolean; leagu
   }
   return [...best.values()].slice(0, top);
 }
+
+// ---- Game time (Matt, Nov 5) ----
+// Every score made through a line keeps how long the game took (playMs: "We started" to posting).
+// No game is too long by itself: long games often mean big scores. What looks like stalling is a
+// score far below what that much playing time usually makes on the same machine.
+
+/** Timed games a machine needs before the stalling check trusts its rate. */
+export const MIN_TIMED_GAMES = 5;
+const minutes = (ms: number) => ms / 60000;
+const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : `${Math.round(n / 1000)}K`);
+
+/** Says why a game looks stalled, or nothing. `scores` is every score (others on the machine give the rate). */
+export function slowGame(scores: SScore[], x: SScore): string | undefined {
+  if (!x.playMs || minutes(x.playMs) < 4) return undefined;
+  const others = scores.filter((y) => y.machineId === x.machineId && y.status === 'active' && y.playMs && y.playMs > 0 && y.scoreId !== x.scoreId);
+  if (others.length < MIN_TIMED_GAMES) return undefined;
+  const rates = others.map((y) => y.score / minutes(y.playMs!)).sort((a, b) => a - b);
+  const rate = rates[Math.floor(rates.length / 2)]!;
+  const expected = rate * minutes(x.playMs);
+  if (x.score >= expected * 0.3) return undefined;
+  return `Long game for its score: ${Math.round(minutes(x.playMs))} minutes for ${short(x.score)}. That much time usually makes about ${short(expected)} here`;
+}
+
+export interface PlayTime { ms: number; games: number; longest?: SScore }
+
+/** Time on the glass: a team's (or everyone's) timed games, overall and on each machine. */
+export function playTime(s: SampleState, teamId?: string, week?: number): { total: PlayTime; byMachine: Map<string, PlayTime> } {
+  const total: PlayTime = { ms: 0, games: 0 };
+  const byMachine = new Map<string, PlayTime>();
+  for (const x of counted(s)) {
+    if (!x.playMs || (teamId && x.teamId !== teamId) || (week !== undefined && x.week !== week)) continue;
+    for (const t of [total, byMachine.get(x.machineId) ?? byMachine.set(x.machineId, { ms: 0, games: 0 }).get(x.machineId)!]) {
+      t.ms += x.playMs; t.games += 1;
+      if (!t.longest || x.playMs > t.longest.playMs!) t.longest = x;
+    }
+  }
+  return { total, byMachine };
+}
+
+/** "1 hr 12 min", "9 min". */
+export function playLabel(ms: number): string {
+  const m = Math.round(minutes(ms));
+  return m >= 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${Math.max(1, m)} min`;
+}

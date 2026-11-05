@@ -11,7 +11,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useLeague, useMe } from '../hooks';
-import { areRivals, currentWeek, findTeam, headToHead, nightStatus, seasonLine, shortScore, team as teamOf, teamGames, teamSeason, weekLabel } from '../sample/league';
+import { areRivals, currentWeek, playLabel, playTime, findTeam, headToHead, nightStatus, seasonLine, shortScore, team as teamOf, teamGames, teamSeason, weekLabel } from '../sample/league';
 import { ordinal } from '../sample/time';
 import EmptyNote from '../ui/EmptyNote';
 import Page from '../ui/Page';
@@ -216,8 +216,9 @@ export default function TeamPage() {
 function GamesByMachine({ teamId }: { teamId: string }) {
   const league = useLeague();
   const { total, machines } = teamGames(league, teamId);
+  const time = playTime(league, teamId);
   return (
-    <Section title="Games on each machine" aside={`${total} ${total === 1 ? 'game' : 'games'} so far`}>
+    <Section title="Games on each machine" aside={`${total} ${total === 1 ? 'game' : 'games'} so far${time.total.games ? `, ${playLabel(time.total.ms)} played` : ''}`}>
       {machines.length === 0 ? (
         <EmptyNote>No games yet.</EmptyNote>
       ) : (
@@ -226,7 +227,7 @@ function GamesByMachine({ teamId }: { teamId: string }) {
             <Row key={m.machine.machineId}>
               <RowText
                 primary={<Link component={RouterLink} to={`/machines/${m.machine.machineId}`} color="inherit">{m.machine.name}</Link>}
-                secondary={`Average ${shortScore(m.average)} · best ${shortScore(m.best)}`}
+                secondary={`Average ${shortScore(m.average)} · best ${shortScore(m.best)}${time.byMachine.get(m.machine.machineId) ? ` · ${playLabel(time.byMachine.get(m.machine.machineId)!.ms)} played` : ''}`}
               />
               <Typography sx={{ fontWeight: 700, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                 {m.games} {m.games === 1 ? 'game' : 'games'}

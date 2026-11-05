@@ -44,6 +44,7 @@ import { useAppDispatch, useLeague, useMe } from '../hooks';
 import { sample } from '../sample/slice';
 import { showToast } from '../store';
 import { WaitingForApproval } from '../layout/guards';
+import { scoreTurn } from '../../../shared/league/rules';
 import { checkInWindow, subProblem, subsUsed, challenges, lineCount, lineFor, linesView, nightStatus, placeInLine, seasonLine, teamSeason, teamTonight, weekLabel, weekOf } from '../sample/league';
 import ChallengeChampionRace from '../ui/ChallengeChampionRace';
 import { ago, clock, clockLabel, longDate, ordinal } from '../sample/time';
@@ -468,6 +469,8 @@ export default function TeamHome() {
 
   // 3. League night is open.
   const minutes = night.minutesLeft;
+  const turn = scoreTurn(league, team.teamId);
+  const turnMachine = turn ? league.machines.find((m) => m.machineId === turn.machineId)?.name : undefined;
   const lineTitle = !myLine
     ? 'You are not in a line'
     : myLine.position === 1
@@ -525,9 +528,12 @@ export default function TeamHome() {
           note={myLine ? 'See every line or switch machines' : 'Sign up for a machine'}
         />
 
-        <Button component={RouterLink} to="/submit" variant="contained" color="secondary" size="large" startIcon={<AddAPhotoIcon />} sx={{ minHeight: 60, fontSize: '1.15rem' }}>
-          Submit a score
-        </Button>
+        {/* Scores only through a line (Nov 5): the button shows once your turn is started. */}
+        {turnMachine && (
+          <Button component={RouterLink} to="/submit" variant="contained" color="secondary" size="large" startIcon={<AddAPhotoIcon />} sx={{ minHeight: 60, fontSize: '1.15rem' }}>
+            Post your score on {turnMachine}
+          </Button>
+        )}
 
         <Section title={`Still to play tonight (${tonight.toPlay.length})`}>
           {tonight.toPlay.length === 0 ? (

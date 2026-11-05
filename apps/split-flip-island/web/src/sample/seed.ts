@@ -6,6 +6,7 @@
 //   never showed up. You are Left & Right: two machines played, South Park still to play,
 //   3rd in line for Godzilla. Two scores are waiting for an admin to look at them.
 
+import { slowGame } from '../../../shared/league/stats';
 import { scoreNight } from '../../../shared/scoring';
 import { teamPhoto } from './art';
 import { addMinutes, at, SAMPLE_NOW } from './time';
@@ -228,6 +229,24 @@ export function buildSeed(seed = SEED): SampleState {
     { id: id('l'), at: at(TONIGHT, '19:50'), kind: 'league', action: 'Tilt Me Tender challenged Outlane Lovers on Godzilla for 3 points' },
     { id: id('l'), at: at(TONIGHT, '19:52'), kind: 'league', action: "Outlane Lovers accepted Tilt Me Tender's challenge on Godzilla" }
   );
+  // Game times (Nov 5): every sample game gets a believable length, worked out from its score so
+  // the random numbers above don't change. One of tonight's games looks stalled, for the admins.
+  for (const x of scores) {
+    const typical = MACHINES.find(([mid]) => mid === x.machineId)?.[2] ?? 30_000_000;
+    const wobble = (Math.floor(x.score / 10) % 97) / 97;
+    x.playMs = Math.round((3 + 5 * Math.min(x.score / typical, 3)) * (0.75 + 0.5 * wobble) * 60_000);
+  }
+  const stalled = scores.find((x) => x.week === 5 && x.teamId === 'extra-ballers' && x.machineId === 'pulp-fiction');
+  if (stalled) {
+    stalled.playMs = 45 * 60_000;
+    const why = slowGame(scores, stalled);
+    if (why) {
+      stalled.check = 'flagged';
+      stalled.flag = why;
+      stalled.history.push({ at: stalled.at, text: `Flagged on its own: ${why.charAt(0).toLowerCase()}${why.slice(1)}` });
+    }
+  }
+
   log.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)); // newest first
 
   // Settled challenges from earlier weeks take their winner from the scores above.

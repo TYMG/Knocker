@@ -14,7 +14,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useLeague, useMe } from '../hooks';
-import { checkUp, coupleType, drNotes, leagueNotes, privateNote } from '../sample/loveDr';
+import { checkUp, coupleType, drNotes, leagueNotes, privateNote, type DrTip } from '../sample/loveDr';
 import { seasonOver } from '../sample/league';
 import { wrapped } from '../sample/wrapped';
 import Section from '../ui/Section';
@@ -165,6 +165,23 @@ export function DrWrapped({ teamId }: { teamId: string }) {
       <Button component={RouterLink} to="/wrapped" variant={final ? 'contained' : 'outlined'} color={final ? 'inherit' : 'primary'} sx={{ flexShrink: 0, minHeight: 44 }}>
         Play it
       </Button>
+    </Card>
+  );
+}
+
+/** One tip from the Love Dr. (Matt, Nov 5): how to win a bonus star, a season high, the finals. */
+export function DrTipBox({ tip, mine }: { tip: DrTip; mine?: boolean }) {
+  return (
+    <Card variant="outlined" sx={{ p: 1.5, mb: 1.5 }} data-testid="dr-tip">
+      <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }}>
+        <Mascot size={36} />
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="overline" sx={{ display: 'block', color: 'text.secondary', fontWeight: 700, lineHeight: 1.5 }}>
+            The Love Dr.{mine ? ', just for you' : ''}
+          </Typography>
+          <Typography><Tag>{tip.phrase}</Tag> {tip.text}</Typography>
+        </Box>
+      </Stack>
     </Card>
   );
 }

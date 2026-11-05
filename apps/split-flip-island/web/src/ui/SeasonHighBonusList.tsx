@@ -4,6 +4,8 @@ import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import { useLeague } from '../hooks';
 import { SEASON_HIGH_BONUS, seasonHighBonuses, seasonOver } from '../sample/league';
+import { seasonHighTip } from '../sample/loveDr';
+import { DrTipBox } from '../pages/DrParts';
 import EmptyNote from './EmptyNote';
 import MachineArt from './MachineArt';
 import { Row, RowCard } from './Rows';
@@ -28,6 +30,7 @@ export default function SeasonHighBonusList({ myTeamId }: { myTeamId?: string })
           ? `The season is over. Each team below earned ${SEASON_HIGH_BONUS} extra points for holding the highest score of the season on a machine. They are in the totals above.`
           : `Hold the highest score of the season on a machine when the last league night ends and your team gets ${SEASON_HIGH_BONUS} extra points. These are the scores to beat.`}
       </Typography>
+      {!over && <DrTipBox tip={seasonHighTip(league, myTeamId)} mine={!!myTeamId} />}
       {bonuses.length === 0 ? (
         <EmptyNote>No scores yet this season.</EmptyNote>
       ) : (

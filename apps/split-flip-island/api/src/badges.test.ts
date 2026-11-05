@@ -111,3 +111,22 @@ describe('game time (Nov 5)', () => {
     expect(all.some((b) => b.id.startsWith('longest-game-'))).toBe(true);
   });
 });
+
+describe("the Love Dr.'s coaching (Nov 5)", () => {
+  it('gives a tip for every bonus star, the season highs and the finals, from the team\'s own numbers', async () => {
+    const { bonusTips, seasonHighTip, finalsTip } = await import('../../shared/league/loveDr.js');
+    const s = buildSeed();
+    const mine = bonusTips(s, 'left-and-right');
+    for (const star of ['Challenge Champion', 'High Score Champion', 'The Grinders', 'Social Media Master'] as const) {
+      expect(mine[star].text.length).toBeGreaterThan(20);
+    }
+    expect(mine['The Grinders'].text).toMatch(/behind|played the most/);
+    expect(seasonHighTip(s, 'left-and-right').text).toMatch(/Next target|You hold/);
+    expect(finalsTip(s, 'left-and-right').phrase).toBe("You're in the finals, baby"); // 3rd tonight
+    const { standingsOf } = await import('../../shared/league/league.js');
+    const table = standingsOf(s);
+    expect(finalsTip(s, table.find((r) => r.rank > 4 && r.rank <= 8)!.team.teamId).phrase).toBe('Still in it');
+    expect(finalsTip(s, table.at(-1)!.team.teamId).phrase).toBe('Some ways to go');
+    expect(bonusTips(s)['The Grinders'].phrase).toBe('Show up, play more'); // a visitor: general advice
+  });
+});

@@ -39,7 +39,11 @@ import {
   weekLabel,
   weekOf,
   scoringOf,
-  standingsOf
+  standingsOf,
+  challengeRace,
+  gamesRace,
+  highScoreRace,
+  socialRace
 } from './league.js';
 import { clock, ordinal } from './time.js';
 import type { SampleState, SMachine } from './types.js';
@@ -760,4 +764,102 @@ export function closingOrders(s: SampleState, teamId: string): DoctorsOrders | u
     heading: `The check-up, week ${c.week}`,
     lines: [c.headline, ...(c.best ? [`Best moment: ${c.best}`] : []), ...c.earned.slice(0, 1).map((e) => `${e.phrase}: ${e.text}`), c.next].slice(0, 4)
   };
+}
+
+// ---- Coaching for the bonus stars, the season highs and the finals (Matt, Nov 5) ----
+// The Love Dr. is the one who tells you how to do better. Each tip uses the team's own numbers;
+// with no team (a visitor), he gives the general advice.
+
+export interface DrTip { phrase: string; text: string }
+export type StarName = 'Challenge Champion' | 'High Score Champion' | 'The Grinders' | 'Social Media Master';
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const NIGHTS = 8;
+/** League nights still to come this season (tonight counts while it's open). */
+function nightsLeft(s: SampleState): number {
+  const done = s.weeks.filter((w) => w.week <= NIGHTS && w.state === 'final').length;
+  return Math.max(NIGHTS - done, 0);
+}
+
+/** The machine a team is closest to taking a season high on: its best against the high. */
+function nearestHigh(s: SampleState, teamId: string): { machine: SMachine; high: number; mine: number } | undefined {
+  let best: { machine: SMachine; high: number; mine: number } | undefined;
+  for (const b of seasonHighBonuses(s)) {
+    if (b.team.teamId === teamId) continue;
+    const mine = Math.max(0, ...s.scores.filter((x) => x.teamId === teamId && x.machineId === b.machine.machineId && x.status === 'active').map((x) => x.score));
+    if (mine > 0 && (!best || mine / b.score.score > best.mine / best.high)) best = { machine: b.machine, high: b.score.score, mine };
+  }
+  return best;
+}
+
+export function bonusTips(s: SampleState, teamId?: string): Record<StarName, DrTip> {
+  const left = nightsLeft(s);
+  const general: Record<StarName, DrTip> = {
+    'Challenge Champion': { phrase: 'Pick your battles', text: 'Challenge on the machine you know best, against a team that struggles on it. Every win counts toward the star.' },
+    'High Score Champion': { phrase: 'Go long', text: 'Season highs are stolen on the machines you play the most. Give one machine your extra games and learn its rules.' },
+    'The Grinders': { phrase: 'Show up, play more', text: 'Every game counts, second and third tries too. Get in line again as soon as you post.' },
+    'Social Media Master': { phrase: 'Say cheese', text: 'One Instagram Collab with the league a night. Post it together and paste the link here.' }
+  };
+  if (!teamId) return general;
+  const tips = { ...general };
+
+  const cr = challengeRace(s);
+  const me = cr.find((r) => r.team.teamId === teamId);
+  const top = cr[0];
+  if (top && me && top.team.teamId === teamId) tips['Challenge Champion'] = { phrase: 'Defend the crown', text: `You lead with ${plural(me.wins, 'win')}. Accept challenges from teams below you, but only on machines you're strong on.` };
+  else if (top) {
+    const gap = top.wins - (me?.wins ?? 0);
+    tips['Challenge Champion'] = { phrase: 'Throw down', text: `${plural(gap, 'win')} behind ${top.team.teamName}. ${left > 0 ? `${plural(left, 'night')} left: send a challenge every night on the machine you score best on.` : 'The season is done; next season, challenge early.'}` };
+  }
+
+  const highs = highScoreRace(s);
+  const held = highs.find((r) => r.team.teamId === teamId)?.count ?? 0;
+  const near = nearestHigh(s, teamId);
+  tips['High Score Champion'] = {
+    phrase: held && highs[0]?.team.teamId === teamId ? 'Hold the line' : 'Go long',
+    text: `${held ? `You hold ${plural(held, 'season high')}. ` : ''}${near ? `Your closest steal is ${near.machine.name}: the high is ${shortScore(near.high)}, your best is ${shortScore(near.mine)}.` : 'Post a score on every machine so you have a high to chase.'}`
+  };
+
+  const games = gamesRace(s);
+  const mine = games.find((r) => r.team.teamId === teamId)?.count ?? 0;
+  const lead = games[0];
+  if (lead && lead.team.teamId === teamId) tips['The Grinders'] = { phrase: 'Keep grinding', text: `You've played the most: ${plural(mine, 'game')}. Keep getting back in line and the star stays yours.` };
+  else if (lead) {
+    const gap = lead.count - mine;
+    const perNight = left > 0 ? Math.ceil(gap / left) : 0;
+    tips['The Grinders'] = { phrase: 'Show up, play more', text: `${plural(gap, 'game')} behind ${lead.team.teamName}.${left > 0 ? ` About ${plural(perNight + 1, 'extra game')} a night over the ${plural(left, 'night')} left takes it.` : ''}` };
+  }
+
+  const social = socialRace(s);
+  const posts = social.find((r) => r.team.teamId === teamId)?.count ?? 0;
+  const sLead = social[0];
+  tips['Social Media Master'] = sLead && sLead.team.teamId !== teamId
+    ? { phrase: 'Say cheese', text: `${plural(sLead.count - posts, 'post')} behind ${sLead.team.teamName}. One Collab a night counts; post the two of you at the league tonight.` }
+    : { phrase: 'Say cheese', text: posts ? `You lead with ${plural(posts, 'post')}. One more a night keeps it.` : 'Nobody has a post counted yet. One Collab tonight puts you in front.' };
+  return tips;
+}
+
+/** The season high bonus: what to defend and what to chase. */
+export function seasonHighTip(s: SampleState, teamId?: string): DrTip {
+  if (!teamId) return { phrase: 'Ten a piece', text: 'Every season high is 10 points. Pick one machine, play it often and learn its rules.' };
+  const held = seasonHighBonuses(s).filter((b) => b.team.teamId === teamId).map((b) => b.machine.name);
+  const near = nearestHigh(s, teamId);
+  return {
+    phrase: held.length ? 'Ten a piece' : 'Shoot your shot',
+    text: `${held.length ? `You hold ${held.join(' and ')}: keep an eye on them, teams are chasing. ` : ''}${near ? `Next target: ${near.machine.name}. Beat ${shortScore(near.high)} (your best is ${shortScore(near.mine)}).` : 'Post a score on every machine so you have a high to chase.'}`
+  };
+}
+
+/** Finals: in, close, or some ways to go, and where to look for help. */
+export function finalsTip(s: SampleState, teamId?: string): DrTip {
+  if (!teamId) return { phrase: 'Eyes on the prize', text: 'The top 4 play the championship and 5th to 8th the second-chance final. Bonus stars and season highs can move a team up at the very end.' };
+  const table = standingsOf(s);
+  const me = table.find((r) => r.team.teamId === teamId);
+  if (!me) return { phrase: 'Eyes on the prize', text: 'Play every machine each night: no score means no points.' };
+  const over = s.weeks.filter((w) => w.week <= NIGHTS).every((w) => w.state === 'final');
+  const fourth = table.find((r) => r.rank === 4);
+  const eighth = table.find((r) => r.rank === 8);
+  if (me.rank <= 4) return { phrase: "You're in the finals, baby", text: over ? 'Championship night is yours to win. Warm up on the finals machines and play for each other.' : `${ordinal(me.rank)} and in the top 4, if it holds. Keep posting on every machine, and see my tips in Bonus stars to add a cushion.` };
+  if (me.rank <= 8) return { phrase: 'Still in it', text: `${ordinal(me.rank)}: the second-chance final as it stands${fourth ? `, ${plural(fourth.points - me.points, 'point')} off the top 4` : ''}. My tips on your Doc tab and in Bonus stars show where the points are.` };
+  return { phrase: 'Some ways to go', text: `${ordinal(me.rank)}${eighth ? `, ${plural(eighth.points - me.points, 'point')} off 8th` : ''}. It's not over: check your Doc tab after each night and my tips in Bonus stars. Bonus points land at the very end.` };
 }

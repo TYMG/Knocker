@@ -8,6 +8,8 @@ import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ChallengeChampionRace from './ChallengeChampionRace';
+import { DrTipBox } from '../pages/DrParts';
+import { bonusTips, type StarName } from '../sample/loveDr';
 import type { BonusRaceRow } from '../../../shared/league/league';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -30,6 +32,7 @@ export default function BonusStars({ myTeamId }: { myTeamId?: string }) {
   const challenge = challengeChampions(league);
   const cr = challengeRace(league)[0];
   const highs = highScoreRace(league), games = gamesRace(league), social = socialRace(league);
+  const tips = bonusTips(league, myTeamId);
   const rows = [
     { name: 'Challenge Champion', points: CHALLENGE_CHAMPION_BONUS, how: 'Most challenges won', leaders: challenge.map((r) => r.team), count: cr ? `${cr.wins} won` : '', race: null as BonusRaceRow[] | null, unit: '' },
     { name: 'High Score Champion', points: HIGH_SCORE_CHAMPION_BONUS, how: 'Most season highs held', leaders: raceLeaders(highs).map((r) => r.team), count: highs[0] ? `${highs[0].count} held` : '', race: highs, unit: 'held' },
@@ -66,6 +69,7 @@ export default function BonusStars({ myTeamId }: { myTeamId?: string }) {
                 </Box>
               </AccordionSummary>
               <AccordionDetails id={`star-${r.name}`}>
+                {!over && <DrTipBox tip={tips[r.name as StarName]} mine={!!myTeamId} />}
                 {r.race ? <RaceList rows={r.race} unit={r.unit} myTeamId={myTeamId} /> : <ChallengeChampionRace myTeamId={myTeamId} bare />}
                 {r.name === 'Social Media Master' && myTeamId && !over && <SendPost myTeamId={myTeamId} />}
               </AccordionDetails>

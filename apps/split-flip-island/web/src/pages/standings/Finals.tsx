@@ -35,6 +35,8 @@ import { whatTeamNeeds } from './finalsNeeds';
 import Switcher from './Switcher';
 import { celebrateOnce } from '../../ui/celebrate';
 import ShareButton from '../../ui/ShareButton';
+import { finalsTip } from '../../sample/loveDr';
+import { DrTipBox } from '../DrParts';
 
 type Mode = 'before' | 'night';
 type Bracket = 'championship' | 'secondChance';
@@ -61,8 +63,11 @@ export default function Finals() {
   const [mode, setMode] = useState<Mode>((finalsWeek && finalsWeek.state !== 'upcoming') || running ? 'night' : 'before');
   const [bracket, setBracket] = useState<Bracket>('championship');
 
+  const myTeamId = me.isTeam && me.team.status === 'approved' ? me.team.teamId : undefined;
   return (
     <Stack spacing={3}>
+      {/* The Love Dr. on where you stand for the finals (Matt, Nov 5). */}
+      {mode === 'before' && <DrTipBox tip={finalsTip(league, myTeamId)} mine={!!myTeamId} />}
       <Section title="Championship night">
         <Typography color="textSecondary" sx={{ maxWidth: 640 }}>
           {finalsWeek ? `${longDate(finalsWeek.date)}. ` : ''}Three games. 4 points for 1st, 3 for 2nd, 2 for 3rd, 1 for 4th. A tie for first is settled with one more game.

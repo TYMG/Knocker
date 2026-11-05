@@ -16,28 +16,27 @@ import TableSortLabel from '@mui/material/TableSortLabel';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import SearchIcon from '@mui/icons-material/Search';
+import ReportProblemIcon from '@mui/icons-material/ReportProblem';
+import Tooltip from '@mui/material/Tooltip';
 import { useLeague } from '../hooks';
 import { currentWeek, isDown, machineTable, shortScore } from '../sample/league';
 import type { SMachine } from '../sample/types';
 import EmptyNote from '../ui/EmptyNote';
 import MachineArt from '../ui/MachineArt';
 import Page from '../ui/Page';
-import Tag from '../ui/Tag';
 
-type Col = 'name' | 'tonight' | 'games' | 'teams' | 'average' | 'median' | 'high' | 'low';
-const NUMBERS: { key: Exclude<Col, 'name' | 'tonight'>; label: string }[] = [
+// Matt, Nov 5: Machine, Games, High, Average, Low. Tonight's status is an icon by the name,
+// shown only when a machine is down or out (it's in play most of the time).
+type Col = 'name' | 'games' | 'high' | 'average' | 'low';
+const NUMBERS: { key: Exclude<Col, 'name'>; label: string }[] = [
   { key: 'games', label: 'Games' },
-  { key: 'teams', label: 'Teams' },
-  { key: 'average', label: 'Average' },
-  { key: 'median', label: 'Median' },
   { key: 'high', label: 'High' },
+  { key: 'average', label: 'Average' },
   { key: 'low', label: 'Low' }
 ];
-/** Tonight's status, in the order it sorts: in play first. */
-const STATUS = ['In play', 'Down', 'Out tonight', ''] as const;
-type Status = (typeof STATUS)[number];
+type Status = 'In play' | 'Down' | 'Out tonight' | '';
 
-interface Line { machine: SMachine; status: Status; games: number; teams: number; average?: number; median?: number; high?: number; low?: number }
+interface Line { machine: SMachine; status: Status; games: number; average?: number; high?: number; low?: number }
 
 export default function Machines() {
   const league = useLeague();
@@ -49,15 +48,15 @@ export default function Machines() {
       const r = stats.get(m.machineId);
       const picked = open && week.machineIds.includes(m.machineId);
       const status: Status = !picked ? '' : week.out[m.machineId] ? 'Out tonight' : isDown(week, m.machineId) ? 'Down' : 'In play';
-      return { machine: m, status, games: r?.games ?? 0, teams: r?.teams ?? 0, average: r?.average, median: r?.median, high: r?.high, low: r?.low };
+      return { machine: m, status, games: r?.games ?? 0, average: r?.average, high: r?.high, low: r?.low };
     });
   }, [league, week, open]);
   const [query, setQuery] = useState('');
-  const [by, setBy] = useState<Col>(open ? 'tonight' : 'games');
-  const [dir, setDir] = useState<'asc' | 'desc'>(open ? 'asc' : 'desc');
+  const [by, setBy] = useState<Col>('games');
+  const [dir, setDir] = useState<'asc' | 'desc'>('desc');
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const value = (l: Line): string | number => (by === 'name' ? l.machine.name : by === 'tonight' ? STATUS.indexOf(l.status) : l[by] ?? -1);
+    const value = (l: Line): string | number => (by === 'name' ? l.machine.name : l[by] ?? -1);
     const out = lines.filter((l) => !q || l.machine.name.toLowerCase().includes(q)).sort((a, b) => {
       const x = value(a), y = value(b);
       const c = typeof x === 'string' ? x.localeCompare(y as string) : (x as number) - (y as number);
@@ -67,7 +66,7 @@ export default function Machines() {
   }, [lines, query, by, dir]);
   const sortBy = (c: Col) => {
     if (c === by) setDir(dir === 'asc' ? 'desc' : 'asc');
-    else { setBy(c); setDir(c === 'name' || c === 'tonight' ? 'asc' : 'desc'); }
+    else { setBy(c); setDir(c === 'name' ? 'asc' : 'desc'); }
   };
   const head = (c: Col, label: string, align: 'left' | 'right' = 'right') => (
     <TableCell key={c} align={align} sortDirection={by === c ? dir : false}>
@@ -93,7 +92,6 @@ export default function Machines() {
                   <TableCell sortDirection={by === 'name' ? dir : false} sx={{ position: 'sticky', left: 0, bgcolor: 'background.paper', zIndex: 1 }}>
                     <TableSortLabel active={by === 'name'} direction={by === 'name' ? dir : 'asc'} onClick={() => sortBy('name')}>Machine</TableSortLabel>
                   </TableCell>
-                  {open && head('tonight', 'Tonight', 'left')}
                   {NUMBERS.map((c) => head(c.key, c.label))}
                 </TableRow>
               </TableHead>
@@ -104,16 +102,15 @@ export default function Machines() {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 130 }}>
                         <MachineArt machine={l.machine} size={28} />
                         <Link component={RouterLink} to={`/machines/${l.machine.machineId}`} sx={{ fontWeight: 700 }}>{l.machine.name}</Link>
+                        {(l.status === 'Down' || l.status === 'Out tonight') && (
+                          <Tooltip title={l.status === 'Down' ? 'Down for now' : 'Out tonight'}>
+                            <ReportProblemIcon fontSize="small" color="secondary" aria-label={l.status === 'Down' ? 'Down for now' : 'Out tonight'} role="img" sx={{ flexShrink: 0 }} />
+                          </Tooltip>
+                        )}
                       </Box>
                     </TableCell>
-                    {open && (
-                      <TableCell>
-                        {l.status && <Tag tone={l.status === 'In play' ? 'good' : 'warn'}>{l.status}</Tag>}
-                      </TableCell>
-                    )}
                     <TableCell align="right">{l.games}</TableCell>
-                    <TableCell align="right">{l.teams}</TableCell>
-                    {(['average', 'median', 'high', 'low'] as const).map((k) => (
+                    {(['high', 'average', 'low'] as const).map((k) => (
                       <TableCell key={k} align="right" title={l[k]?.toLocaleString('en-US')} sx={{ fontVariantNumeric: 'tabular-nums' }}>{l[k] === undefined ? '–' : shortScore(l[k]!)}</TableCell>
                     ))}
                   </TableRow>
@@ -123,7 +120,7 @@ export default function Machines() {
           </Card>
         )}
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
-          Every game this season, second and third tries too. Tap a column to sort. Scores are rounded: 61M is 61 million.
+          {open ? <><ReportProblemIcon fontSize="inherit" color="secondary" sx={{ verticalAlign: '-0.15em' }} /> means down or out tonight. </> : null}Every game this season, second and third tries too. Tap a column to sort. Scores are rounded: 61M is 61 million.
         </Typography>
       </Box>
     </Page>

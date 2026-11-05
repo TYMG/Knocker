@@ -220,7 +220,7 @@ export const TOUR: TourPage[] = [
     path: '/machines', example: '/machines', title: 'Machines', group: 'Following the league', role: 'visitor',
     who: 'Anyone in the league.',
     when: 'Picking what to play, or learning a machine.',
-    does: ['One table of every machine: tonight\'s status (in play, down or out) and the season\'s games, teams, average, median, high and low.', 'Search by name, and tap any column to sort.', 'Tap a machine for its scores, stats and how to play it.'],
+    does: ['One table of every machine: games, high, average and low this season. A warning icon by the name means it is down or out tonight.', 'Search by name, and tap any column to sort.', 'Tap a machine for its scores, stats and how to play it.'],
     tryIt: 'Sort by Average to find the toughest machine.'
   },
   {

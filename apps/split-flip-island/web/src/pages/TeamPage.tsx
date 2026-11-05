@@ -181,14 +181,6 @@ export function TeamProfile({ team, isMine }: { team: STeam; isMine: boolean }) 
 
         <TeamRecord teamId={team.teamId} mine={isMine} />
 
-        <HeadToHeadSection teamId={team.teamId} />
-
-        <Section title="Badges">
-          <TeamBadges teamId={team.teamId} mine={isMine} />
-        </Section>
-
-        <MachinesSection team={team} bests={stats.bests} />
-
         <Section title="Week by week">
           {stats.weeks.length === 0 ? (
             <EmptyNote>No league nights yet.</EmptyNote>
@@ -213,6 +205,15 @@ export function TeamProfile({ team, isMine }: { team: STeam; isMine: boolean }) 
             </RowCard>
           )}
         </Section>
+
+        <HeadToHeadSection teamId={team.teamId} />
+
+        <Section title="Badges">
+          <TeamBadges teamId={team.teamId} mine={isMine} />
+        </Section>
+
+        <MachinesSection team={team} bests={stats.bests} />
+
       </Stack>
   );
 }

@@ -743,7 +743,8 @@ Keep this current: tick off what's done, add what comes up.
   - [ ] Bottom bar: Home, Lines, Machines, Challenges, Standings. Submit goes away
   - [ ] Standings tabs: Tonight, Season, Bonus, Finals, Log. Season is too long: tighten it.
         Bonus: the four bonus-star races, each an expander (Challenge Champion race moves here).
-        Open: where the public season recaps go now
+        Public weekly recaps (Matt, Nov 5): a collapsed "Weekly recaps" section at the bottom of
+        Season, newest first
   - [ ] Rule: a score only through a line. Every team and sub: sign up for the machine's line
         (even if empty), play, then submit. No score entry on the machine page. Admins can still
         enter one

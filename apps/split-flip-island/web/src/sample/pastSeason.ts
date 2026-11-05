@@ -27,6 +27,13 @@ export function samplePast(): { season: SeasonSummary; league: SampleState } {
   c.winnerId = 'tilt-me-tender';
   sc.winnerId = 'flip-city';
   league.lines = []; league.checkIns = {};
+  // Its own games (Nov 5): every score is moved a little, so last season's records aren't this
+  // season's twice over. Worked out from the score itself, so it's the same every time.
+  for (const x of league.scores) {
+    const f = 0.55 + ((Math.floor(x.score / 10) * 7919) % 1000) / 1000 * 0.55;
+    x.score = Math.max(Math.round((x.score * f) / 10) * 10, 100_000);
+    x.scoreId = `past-${x.scoreId}`;
+  }
   // Last season's partners: Riley and Ava swap teams.
   const seat = (t: STeam | undefined, i: 0 | 1, name: string) => {
     if (!t) return;

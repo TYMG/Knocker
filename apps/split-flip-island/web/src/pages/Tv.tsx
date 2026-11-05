@@ -359,13 +359,13 @@ function WhosUp({ lines }: { lines: LineView[] }) {
             <Box component="h3" sx={{ m: 0, flexGrow: 1, minWidth: 0, fontFamily: display, fontWeight: 400, fontSize: s(2.7), lineHeight: 1.1, color: l.out ? colors.sand : colors.paleYellow, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {l.machine.name}
             </Box>
-            {l.out ? (
-              <Box sx={{ flexShrink: 0, px: u(1), py: u(0.2), borderRadius: u(2), border: `2px solid ${colors.coral}`, color: colors.coral, fontSize: s(2), fontWeight: 700, whiteSpace: 'nowrap' }}>Out tonight</Box>
+            {l.out || l.down ? (
+              <Box sx={{ flexShrink: 0, px: u(1), py: u(0.2), borderRadius: u(2), border: `2px solid ${colors.coral}`, color: colors.coral, fontSize: s(2), fontWeight: 700, whiteSpace: 'nowrap' }}>{l.out ? 'Out tonight' : 'Down for now'}</Box>
             ) : (
               <Box sx={{ flexShrink: 0, fontSize: s(2.2), color: colors.sand, whiteSpace: 'nowrap' }}>{lineCount(l.teams.length)}</Box>
             )}
           </Box>
-          {!l.out && l.playing && (
+          {!l.out && !l.down && l.playing && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: u(1.2), minWidth: 0 }}>
               <Box sx={{ flexShrink: 0, px: u(0.9), py: u(0.25), borderRadius: u(0.6), bgcolor: colors.lime, color: colors.black, fontSize: s(1.9), fontWeight: 700, letterSpacing: '0.08em' }}>NOW</Box>
               <Box sx={{ minWidth: 0, fontSize: s(3), fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.playing.teamName}</Box>

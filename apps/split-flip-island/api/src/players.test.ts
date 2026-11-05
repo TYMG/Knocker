@@ -246,3 +246,23 @@ describe('last call (Nov 5)', () => {
     expect((await sendLastCall(new Date('2026-11-06T01:52:00.000Z'))).skipped).toBe('already sent tonight');
   });
 });
+
+describe('machine downtime (Nov 5)', () => {
+  it('a machine down for half the night in one go is pulled by the league clock; shorter outages are not', async () => {
+    const { runLeagueClock } = await import('./leagueClock.js');
+    const { loadLeagueState } = await import('./leagueStore.js');
+    vi.setSystemTime(new Date('2026-11-06T00:30:00.000Z')); // 7:30 PM: the night (7 to 9) is open
+    await applyAction({ kind: 'league' }, { type: 'openNight' });
+    await applyAction({ kind: 'league' }, { type: 'setMachineInPlay', payload: { week: 1, machineId: 'godzilla', inPlay: false, reason: 'stuck ball' } });
+    let week = (await loadLeagueState())!.league.weeks[0]!;
+    expect(week.down?.godzilla?.[0]?.to).toBeUndefined(); // down now
+    expect(week.out.godzilla).toBeUndefined(); // but not pulled: its scores still count
+    vi.setSystemTime(new Date('2026-11-06T01:20:00.000Z')); // 50 minutes down
+    await runLeagueClock();
+    expect((await loadLeagueState())!.league.weeks[0]!.out.godzilla).toBeUndefined();
+    vi.setSystemTime(new Date('2026-11-06T01:31:00.000Z')); // 61 minutes: over half of 120
+    await runLeagueClock();
+    week = (await loadLeagueState())!.league.weeks[0]!;
+    expect(week.out.godzilla?.reason).toMatch(/half the night/);
+  });
+});

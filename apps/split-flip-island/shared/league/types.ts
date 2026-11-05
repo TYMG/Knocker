@@ -93,8 +93,13 @@ export interface SWeek {
   state: 'final' | 'open' | 'upcoming';
   /** Machines picked for this week. */
   machineIds: string[];
-  /** Picked machines that broke during the night: their scores don't count. */
+  /** Picked machines pulled from the night: their scores don't count (an admin's call, or down for half the night). */
   out: Record<string, { at: string; reason: string }>;
+  /**
+   * Downtime (Matt, Nov 5): each time a machine went down tonight. While one is open (no `to`) the
+   * machine is down: its line is empty and nobody can post on it, but its scores still count.
+   */
+  down?: Record<string, { from: string; to?: string; reason: string }[]>;
 }
 
 export type CheckState = 'unchecked' | 'checked' | 'flagged';

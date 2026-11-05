@@ -60,16 +60,18 @@ export default function LineJoin() {
     );
   }
 
-  if (!line || line.out) {
+  if (!line || line.out || line.down) {
     const known = findMachine(league, machineId);
     return (
       <Page back={BACK} title="Sign up for a line">
         <Card sx={{ p: 2 }}>
           <Typography variant="h4" component="p">
-            {line?.out ? `${line.machine.name} is out tonight` : known ? `${known.name} is not in play tonight` : 'We could not find that machine'}
+            {line?.out ? `${line.machine.name} is out tonight` : line?.down ? `${line.machine.name} is down for now` : known ? `${known.name} is not in play tonight` : 'We could not find that machine'}
           </Typography>
           <Typography sx={{ color: 'text.secondary', mt: 0.5 }}>
-            {line?.out
+            {line?.down && !line.out
+              ? 'It\'s being fixed. Its line opens again when it\'s back. Pick another machine for now.'
+              : line?.out
               ? `${capital(line.out.reason)}, since ${clock(line.out.at)}. It has no line. Pick another machine.`
               : known
                 ? 'It was not picked this week, so it has no line. Pick another machine.'
@@ -113,7 +115,7 @@ export default function LineJoin() {
                 <FormControlLabel
                   key={l.machine.machineId}
                   value={l.machine.machineId}
-                  disabled={!!l.out}
+                  disabled={!!l.out || !!l.down}
                   control={<Radio />}
                   disableTypography
                   label={
@@ -122,7 +124,7 @@ export default function LineJoin() {
                         {l.machine.name}
                       </Typography>
                       <Typography component="span" variant="body2" sx={{ color: 'text.secondary', flexShrink: 0 }}>
-                        {l.out ? 'Out tonight' : lineCount(l.teams.length)}
+                        {l.out ? 'Out tonight' : l.down ? 'Down for now' : lineCount(l.teams.length)}
                       </Typography>
                     </Box>
                   }

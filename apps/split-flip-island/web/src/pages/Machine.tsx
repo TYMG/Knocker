@@ -10,8 +10,10 @@ import Card from '@mui/material/Card';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import { useAppDispatch, useLeague, useMe } from '../hooks';
-import { machineStats, playTime, SEASON_HIGH_BONUS, seasonOver, findMachine, lineFor, linesView, machineBoard, nightStatus, placeInLine, scoreList, scoreSpread, seasonHigh, team, weekLabel, weekOf } from '../sample/league';
+import { isDown, machineStats, playTime, SEASON_HIGH_BONUS, seasonOver, findMachine, lineFor, linesView, machineBoard, nightStatus, placeInLine, scoreList, scoreSpread, seasonHigh, team, weekLabel, weekOf } from '../sample/league';
 import { clock } from '../sample/time';
 import { sample } from '../sample/slice';
 import { showToast } from '../store';
@@ -37,6 +39,8 @@ import { useTopOfPage } from './useTopOfPage';
 // The charts are a big download, so they arrive only when this page opens.
 const ScoreSpreadChart = lazy(() => import('../ui/ScoreSpreadChart'));
 const GameSwarm = lazy(() => import('../ui/charts/GameSwarm'));
+
+type MachineTab = 'tonight' | 'season' | 'all';
 
 /**
  * Every game posted on this machine, a week at a time, newest first. The board above shows only
@@ -105,6 +109,7 @@ export default function Machine() {
   const me = useMe();
   const dispatch = useAppDispatch();
   const machine = findMachine(league, machineId);
+  const [tab, setTab] = useState<MachineTab>('tonight');
 
   if (!machine) {
     return (
@@ -138,7 +143,7 @@ export default function Machine() {
 
   let status: string;
   if (!picked) status = 'Not picked this week';
-  else if (night.open) status = out ? `Out tonight: ${out.reason}. Scores from tonight do not count.` : 'In play tonight';
+  else if (night.open) status = out ? `Out tonight: ${out.reason}. Scores from tonight do not count.` : isDown(week, machine.machineId) ? 'Down for now: being fixed. Scores already in still count.' : 'In play tonight';
   else status = out ? `League night is closed. It was out in week ${week.week}: ${out.reason}. Its scores did not count.` : `League night is closed. It was in play in week ${week.week}.`;
 
   const leave = () => {
@@ -164,8 +169,18 @@ export default function Machine() {
       }
     >
       <Stack spacing={4}>
+        {/* Matt, Nov 5: how to play it, right under the name; reporting a problem near the top. */}
+        <MachineGuide machine={machine} isAdmin={me.isAdmin} />
+        {canPlay && !machine.removed && <ReportMachineButton machine={machine} teamId={me.team.teamId} />}
         <MachineReportNote machine={machine} />
 
+        <Tabs value={tab} onChange={(_, v: MachineTab) => setTab(v)} variant="fullWidth" aria-label={`${machine.name} pages`} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+          <Tab value="tonight" label={night.open ? 'Tonight' : weekLabel(week.week)} />
+          <Tab value="season" label="Season" />
+          <Tab value="all" label="All time" />
+        </Tabs>
+
+        {tab === 'tonight' && (<>
         {/* The line. A machine that is not in play has no line, so say why instead. */}
         {inPlay && line ? (
           <Section title={`The line (${line.teams.length})`}>
@@ -210,9 +225,6 @@ export default function Machine() {
                     )}
                   </>
                 )}
-                <Link component={RouterLink} to="/lines" sx={{ alignSelf: 'center', py: 1.25, fontWeight: 700 }}>
-                  See every line
-                </Link>
               </Stack>
             )}
             {me.isVisitor && (
@@ -272,9 +284,14 @@ export default function Machine() {
           )}
         </Section>
 
-        <MachineGuide machine={machine} isAdmin={me.isAdmin} />
-        {canPlay && !machine.removed && <ReportMachineButton machine={machine} teamId={me.team.teamId} />}
+        {stats.week && (
+          <Section title={night.open ? 'Tonight in numbers' : `${weekLabel(week.week)} in numbers`}>
+            <MachineStats season={stats.week} weekLabel="" time={{ season: playTime(league, undefined, week.week).byMachine.get(machine.machineId) }} only />
+          </Section>
+        )}
+        </>)}
 
+        {tab === 'season' && (<>
         <Section title="Season high score" aside={`Worth ${SEASON_HIGH_BONUS} points`}>
           <Typography sx={{ color: 'text.secondary', mb: 1.5 }}>
             {seasonOver(league)
@@ -308,12 +325,9 @@ export default function Machine() {
           )}
         </Section>
 
-        <AllTimeRecords machineName={machine.name} />
-
         {stats.season && (
           <Section title="Machine stats">
-            <MachineStats season={stats.season} week={stats.week} weekLabel={night.open ? 'Tonight' : weekLabel(week.week)}
-              time={{ season: playTime(league).byMachine.get(machine.machineId), week: playTime(league, undefined, week.week).byMachine.get(machine.machineId) }} />
+            <MachineStats season={stats.season} weekLabel="" time={{ season: playTime(league).byMachine.get(machine.machineId) }} />
           </Section>
         )}
 
@@ -346,6 +360,9 @@ export default function Machine() {
           startWeek={weeksWithScores.includes(week.week) ? week.week : weeksWithScores[0]}
           myId={myId}
         />
+        </>)}
+
+        {tab === 'all' && <AllTimeRecords machineName={machine.name} />}
       </Stack>
     </Page>
   );

@@ -8,7 +8,7 @@
 // Who is acting comes from the league itself: myTeamId (the team), adminName, role and now.
 // The server sets those for each request before applying an action.
 
-import { inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf, cleanHandle, cleanHashtag, socialOf, cleanGuideUrl, cleanInstagramUrl } from './league.js';
+import { downtime, dueToPull, isDown, playableNow, inTheRunning, NO_SHOW_LIMIT, noShowCount, teamsIn, alreadyChallenged, canPlayTonight, challengeView, currentWeek, finalsPool, subProblem, subsUsed, finalsStep, finalsUsed, machine, season, seasonHigh, team, tonightRows, weekOf, type Bracket, type SeasonOption, scoringOf, cleanHandle, cleanHashtag, socialOf, cleanGuideUrl, cleanInstagramUrl } from './league.js';
 import { teamPhoto } from './art.js';
 import { addMinutes as plusMinutes, at, clockLabel, easternDate, longDate, ordinal } from './time.js';
 import { slowGame } from './stats.js';
@@ -358,6 +358,7 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         const teamId = a.payload.teamId ?? s.myTeamId;
         // Check in first: no lines for a team that has not said it is here.
         if (!canPlayTonight(current(s), teamId)) return;
+        if (!playableNow(currentWeek(s), a.payload.machineId)) return; // down or pulled: no line
         leaveLines(s, teamId);
         const line = lineOf(s, a.payload.machineId);
         line.teamIds.push(teamId);
@@ -945,22 +946,45 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
           return;
         }
         if (!inPlay) {
-          if (!week.machineIds.includes(machineId) || week.out[machineId]) return;
+          // Down (Matt, Nov 5): the line empties and the downtime clock starts. Its scores still
+          // count unless it's pulled (half the night down in one go, or an admin's call).
+          if (!week.machineIds.includes(machineId) || week.out[machineId] || isDown(week, machineId)) return;
           const reason = a.payload.reason?.trim() || 'out of order';
-          week.out[machineId] = { at: s.now, reason };
+          week.down = { ...(week.down ?? {}), [machineId]: [...(week.down?.[machineId] ?? []), { from: s.now, reason }] };
           const line = lineOf(s, machineId);
           line.teamIds = [];
           line.notify = [];
           line.joinedAt = {};
           refreshTurns(s);
-          addLog(s, 'admin', `Admin took ${name} out for the night`, reason);
-        } else if (week.out[machineId]) {
+          addLog(s, 'admin', `Admin took ${name} down`, reason);
+        } else if (week.out[machineId] || isDown(week, machineId)) {
+          const wasPulled = !!week.out[machineId];
           delete week.out[machineId];
-          addLog(s, 'admin', `Admin put ${name} back in play`);
+          for (const p of week.down?.[machineId] ?? []) if (!p.to) p.to = s.now;
+          addLog(s, 'admin', wasPulled ? `Admin put ${name} back in play (its scores count again)` : `Admin put ${name} back in play`);
         } else if (!week.machineIds.includes(machineId)) {
           week.machineIds.push(machineId);
           addLog(s, 'admin', `Admin added ${name} to tonight's machines`);
         }
+      },
+      /**
+       * Pulls a machine from tonight's points (Matt, Nov 5): its scores stop counting. The league
+       * clock does it once one outage reaches half the night; an admin can decide it any time.
+       */
+      pullMachine(s: SampleState, a: PayloadAction<{ machineId: string; by: 'admin' | 'clock'; reason?: string }>) {
+        const week = currentWeek(s);
+        const { machineId, by } = a.payload;
+        if (week.state !== 'open' || !week.machineIds.includes(machineId) || week.out[machineId]) return;
+        if (by === 'clock' && !dueToPull(s).includes(machineId)) return;
+        const d = downtime(week, machineId, s.now);
+        const reason = by === 'clock' ? `Down ${d.current} minutes in one go: half the night` : (a.payload.reason?.trim() || `Down ${d.total} minutes tonight`);
+        week.out[machineId] = { at: s.now, reason };
+        if (!isDown(week, machineId)) {
+          const line = lineOf(s, machineId);
+          line.teamIds = []; line.notify = []; line.joinedAt = {};
+          refreshTurns(s);
+        }
+        addLog(s, by === 'clock' ? 'league' : 'admin', `${by === 'clock' ? 'The league' : 'Admin'} pulled ${machine(s, machineId).name} from tonight's points`, reason);
       },
       addMachine(s: SampleState, a: PayloadAction<{ name: string; locationId: string }>) {
         const name = String(a.payload.name ?? '').trim().replace(/\s+/g, ' ');

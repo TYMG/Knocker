@@ -13,7 +13,7 @@ const ROWS: { key: keyof Omit<ScoreStats, 'top'>; label: string }[] = [
   { key: 'low', label: 'Low' }
 ];
 
-export default function MachineStats({ season, week, weekLabel, time }: { season: ScoreStats; week?: ScoreStats; weekLabel: string; /** Game times (Nov 5): season and that night. */ time?: { season?: PlayTime; week?: PlayTime } }) {
+export default function MachineStats({ season, week, weekLabel, time, only = false }: { season: ScoreStats; week?: ScoreStats; weekLabel: string; /** Game times (Nov 5): season and that night. */ time?: { season?: PlayTime; week?: PlayTime }; /** One column, no header (the machine page's tabs, Nov 5). */ only?: boolean }) {
   const cols = week ? 3 : 2;
   const cell = { py: 0.75, borderBottom: 1, borderColor: 'divider', fontVariantNumeric: 'tabular-nums' } as const;
   return (
@@ -21,7 +21,7 @@ export default function MachineStats({ season, week, weekLabel, time }: { season
       <Box role="table" aria-label="Machine stats" sx={{ display: 'grid', gridTemplateColumns: `minmax(80px, auto) repeat(${cols - 1}, 1fr)`, columnGap: 2 }}>
         <Box role="row" sx={{ display: 'contents' }}>
           <Box role="columnheader" sx={{ ...cell, color: 'text.secondary' }} />
-          <Box role="columnheader" sx={{ ...cell, fontWeight: 700, textAlign: 'right' }}>Season</Box>
+          <Box role="columnheader" sx={{ ...cell, fontWeight: 700, textAlign: 'right' }}>{only ? '' : 'Season'}</Box>
           {week && <Box role="columnheader" sx={{ ...cell, fontWeight: 700, textAlign: 'right' }}>{weekLabel}</Box>}
         </Box>
         {ROWS.map((r, i) => (

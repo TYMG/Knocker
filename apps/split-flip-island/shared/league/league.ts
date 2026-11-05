@@ -48,6 +48,38 @@ export function currentWeek(s: SampleState): SWeek {
 /** Machines whose scores count that week: picked and not broken. */
 export const countedMachines = (s: SampleState, week: SWeek) => week.machineIds.filter((id) => !week.out[id]);
 
+// ---- Downtime (Matt, Nov 5) ----
+/** The machine is down right now (taken out, not back yet). Its scores still count unless it's pulled. */
+export const isDown = (week: SWeek, machineId: string) => !!week.down?.[machineId]?.some((p) => !p.to);
+/** In play and up: a team can get in line for it and post on it. */
+export const playableNow = (week: SWeek, machineId: string) => week.machineIds.includes(machineId) && !week.out[machineId] && !isDown(week, machineId);
+/** How long a night is, in minutes, with any minutes an admin added. */
+export const nightLength = (s: SampleState) => minutesBetween(at('2000-01-01', s.night.opensAt), at('2000-01-01', s.night.closesAt)) + (s.night.extraMinutes ?? 0);
+/** One outage this long pulls the machine from the night by itself: half the night. */
+export const autoPullMinutes = (s: SampleState) => Math.ceil(nightLength(s) / 2);
+
+export interface Downtime { total: number; current?: number; times: number; since?: string }
+/** A machine's downtime tonight, in minutes, as of `now`. */
+export function downtime(week: SWeek, machineId: string, now: string): Downtime {
+  const periods = week.down?.[machineId] ?? [];
+  let total = 0;
+  let current: number | undefined;
+  for (const p of periods) {
+    const m = Math.max(0, minutesBetween(p.from, p.to ?? now));
+    total += m;
+    if (!p.to) current = m;
+  }
+  return { total, current, times: periods.length, since: periods.find((p) => !p.to)?.from };
+}
+
+/** Machines that have been down in one go for half the night: pulled by the league clock. */
+export function dueToPull(s: SampleState): string[] {
+  const week = currentWeek(s);
+  if (week.state !== 'open' || s.paused) return [];
+  const limit = autoPullMinutes(s);
+  return week.machineIds.filter((id) => !week.out[id] && (downtime(week, id, s.now).current ?? 0) >= limit);
+}
+
 // ---- The night's clock ----
 
 export interface NightStatus {
@@ -612,6 +644,8 @@ export interface LineView {
   machine: SMachine;
   /** Set when the machine is out tonight. An out machine has no line. */
   out?: { at: string; reason: string };
+  /** Down right now (Nov 5): no line until it's back. */
+  down?: boolean;
   teams: STeam[];
   playing: STeam | undefined;
   waiting: STeam[];
@@ -622,8 +656,8 @@ export function linesView(s: SampleState): LineView[] {
   const week = currentWeek(s);
   if (week.state !== 'open') return [];
   return week.machineIds.map((machineId) => {
-    const teams = week.out[machineId] ? [] : (s.lines.find((l) => l.machineId === machineId)?.teamIds ?? []).map((id) => team(s, id));
-    return { machine: machine(s, machineId), out: week.out[machineId], teams, playing: teams[0], waiting: teams.slice(1) };
+    const teams = !playableNow(week, machineId) ? [] : (s.lines.find((l) => l.machineId === machineId)?.teamIds ?? []).map((id) => team(s, id));
+    return { machine: machine(s, machineId), out: week.out[machineId], down: isDown(week, machineId), teams, playing: teams[0], waiting: teams.slice(1) };
   });
 }
 

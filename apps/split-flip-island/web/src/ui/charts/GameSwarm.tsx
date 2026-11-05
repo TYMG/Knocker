@@ -81,9 +81,14 @@ export default function GameSwarm({ scores, machineName, myId }: { scores: SScor
           </Box>
         </Box>
       ) : (
-        <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
-          Every game is a dot{myId ? ', and yours are coral' : ''}. Tap a dot to see whose game it was, with the photo.
-        </Typography>
+        <Box sx={{ mt: 1 }}>
+          {/* The legend (Matt, Nov 5): which dots are yours. */}
+          <Box component="ul" aria-label="Legend" sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', m: 0, p: 0, listStyle: 'none' }}>
+            {myId && <Box component="li" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: colors.coral }} /><Typography variant="body2">Your team</Typography></Box>}
+            <Box component="li" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: palette[0] }} /><Typography variant="body2">{myId ? 'Everyone else' : 'A game'}</Typography></Box>
+          </Box>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.75 }}>Tap a dot to see whose game it was, with the photo.</Typography>
+        </Box>
       )}
     </Box>
   );

@@ -89,8 +89,8 @@ function LineCard({ line, mine, myTeamId, onLeave }: { line: LineView; mine: MyL
   const { machine } = line;
   const to = `/machines/${machine.machineId}`;
 
-  if (line.out) {
-    // No line and no button: the machine broke, so nobody can play it tonight.
+  if (line.out || line.down) {
+    // No line and no button: pulled for tonight, or down until it's fixed (Nov 5).
     return (
       <Card sx={{ p: 2, display: 'flex', gap: 1.5, alignItems: 'center', borderStyle: 'dashed', bgcolor: 'transparent' }}>
         <Box sx={{ opacity: 0.45, display: 'flex' }}>
@@ -101,10 +101,10 @@ function LineCard({ line, mine, myTeamId, onLeave }: { line: LineView; mine: MyL
             <Link component={RouterLink} to={to} color="inherit">
               {machine.name}
             </Link>
-            : Out tonight
+            : {line.out ? 'Out tonight' : 'Down for now'}
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {capital(line.out.reason)}, since {clock(line.out.at)}. Scores from tonight do not count.
+            {line.out ? `${capital(line.out.reason)}, since ${clock(line.out.at)}. Scores from tonight do not count.` : 'Being fixed. Its line opens again when it\'s back. Scores already in still count.'}
           </Typography>
         </Box>
       </Card>

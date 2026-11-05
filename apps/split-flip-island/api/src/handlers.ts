@@ -12,7 +12,7 @@ import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import type { AuthResponse, LoginRequest, RegisterRequest, SubmitScoreRequest, Team, UploadResponse, PresignedUpload, Player } from '../../shared/types.js';
 import { PLAYER_NAME_MAX, PRONOUNS_MAX } from '../../shared/types.js';
 import { pinProblem } from '../../shared/pin.js';
-import { canPlayTonight, currentWeek, findTeamByName, pendingTeams } from '../../shared/league/league.js';
+import { canPlayTonight, currentWeek, isDown, findTeamByName, pendingTeams } from '../../shared/league/league.js';
 import { scoreTurn } from '../../shared/league/rules.js';
 import type { STeam } from '../../shared/league/types.js';
 import { ddb, keys, leagueId, queryAll, s3, table } from './db.js';
@@ -322,6 +322,7 @@ export async function submitScore(event: APIGatewayProxyEventV2): Promise<{ vers
   if (week.state !== 'open') throw new HttpError(409, "There's no league night open right now.");
   if (!canPlayTonight(s, teamId)) throw new HttpError(409, "Check in first: the admin confirms you're here, then you can post scores.");
   if (!week.machineIds.includes(text(body.machineId)) || week.out[text(body.machineId)]) throw new HttpError(400, "That machine isn't in play tonight.");
+  if (isDown(week, text(body.machineId))) throw new HttpError(409, "That machine is down right now. Post once it's back, or ask the league admin.");
 
   const score = Number(body.score);
   if (!Number.isSafeInteger(score) || score <= 0) throw new HttpError(400, 'Enter the score as a whole number.');

@@ -3,6 +3,7 @@
 // whenever anyone looks at the league or does something in it (phones refresh every 10 seconds
 // while the app is open), and the 5-minute league clock checks too, as a backstop. All of it stops
 // while the league is paused.
+import { dueToPull } from '../../shared/league/league.js';
 import { at, easternDate } from '../../shared/league/time.js';
 import { TURN_MS } from '../../shared/league/rules.js';
 import { applyAction, loadLeagueState, RuleRefused, type League, type LeagueAction } from './leagueStore.js';
@@ -40,6 +41,8 @@ export async function runLeagueClock(known?: League): Promise<number> {
   const due: LeagueAction[] = [];
   if (nightDueToClose(league)) due.push({ type: 'closeNight', payload: { by: 'league' } });
   else for (const turn of expiredTurns(league)) due.push({ type: 'forfeitTurn', payload: { ...turn, by: 'clock' } });
+  // A machine down for half the night in one go is pulled from tonight's points (Matt, Nov 5).
+  if (!nightDueToClose(league)) for (const machineId of dueToPull({ ...league, now: new Date().toISOString() })) due.push({ type: 'pullMachine', payload: { machineId, by: 'clock' } });
   if (nightDueToOpen(league)) due.push({ type: 'openNight' });
   let changed = 0;
   for (const action of due) {

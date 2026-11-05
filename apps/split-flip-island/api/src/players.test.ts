@@ -225,3 +225,24 @@ describe('player accounts', () => {
     expect(league.players?.some((p) => p.playerId === jada.player.playerId)).toBe(true);
   });
 });
+
+describe('last call (Nov 5)', () => {
+  it("15 minutes before close, pushes once to checked-in teams that haven't posted a game", async () => {
+    const { sendLastCall } = await import('./push.js');
+    fake.table.items.clear();
+    const league = newLeague({ firstNight: '2026-11-05', opensAt: '19:00', closesAt: '21:00', machines: [{ machineId: 'godzilla', name: 'Godzilla' }] }, '2026-11-01T12:00:00.000Z');
+    const team = (teamId: string) => ({ teamId, teamName: teamId, status: 'approved', players: ['A', 'B'], photo: '', firstWeek: 1 }) as any;
+    league.teams.push(team('idle'), team('played'), team('away'));
+    league.weeks[0]!.state = 'open';
+    league.checkIns = { idle: '2026-11-06T00:10:00.000Z', played: '2026-11-06T00:10:00.000Z' };
+    league.scores.push({ scoreId: 's1', week: 1, teamId: 'played', machineId: 'godzilla', score: 1000, at: '2026-11-06T00:30:00.000Z', enteredBy: 'team', photoSource: 'camera', check: 'unchecked', status: 'active', history: [] });
+    await createLeagueState(league, 'test');
+    const sub = (id: string) => fake.table.put({ PK: 'PUSH#sfi-s1', SK: `team:${id}`, type: 'push', subs: [{ endpoint: `https://fcm.googleapis.com/fcm/send/${id}`, p256dh: 'x', auth: 'y', at: '' }] });
+    ['idle', 'played', 'away'].forEach(sub);
+    pushes.sent.length = 0;
+    expect((await sendLastCall(new Date('2026-11-06T01:30:00.000Z'))).skipped).toBe('not time yet'); // 30 minutes left
+    expect((await sendLastCall(new Date('2026-11-06T01:47:00.000Z'))).teams).toBe(1); // 13 minutes left
+    expect(pushes.sent).toEqual([{ endpoint: 'https://fcm.googleapis.com/fcm/send/idle', title: '13 minutes left tonight' }]);
+    expect((await sendLastCall(new Date('2026-11-06T01:52:00.000Z'))).skipped).toBe('already sent tonight');
+  });
+});

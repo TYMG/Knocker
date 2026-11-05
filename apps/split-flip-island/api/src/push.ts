@@ -258,3 +258,38 @@ export async function deliver(before: League, after: League): Promise<void> {
     console.error('Push delivery failed', (err as Error).name);
   }
 }
+
+// ---------- Last call (Matt, Nov 5) ----------
+
+/** How long before the night closes the last-call nudge goes out. */
+export const LAST_CALL_MINUTES = 15;
+
+/**
+ * 15 minutes before the night closes: a push to every checked-in team that hasn't posted a game
+ * yet. Run by the 5-minute league clock; sent once a night (LASTCALL#<date> is claimed first).
+ */
+export async function sendLastCall(now = new Date()): Promise<{ teams: number; skipped?: string }> {
+  if (!pushOn()) return { teams: 0, skipped: 'push is off' };
+  const { loadLeagueState } = await import('./leagueStore.js');
+  const { canPlayTonight, currentWeek } = await import('../../shared/league/league.js');
+  const { addMinutes, at } = await import('../../shared/league/time.js');
+  const state = await loadLeagueState();
+  if (!state) return { teams: 0, skipped: 'no league yet' };
+  const s = state.league;
+  const week = currentWeek(s);
+  if (week.state !== 'open' || s.paused) return { teams: 0, skipped: 'no night open' };
+  const closes = Date.parse(addMinutes(at(week.date, s.night.closesAt), s.night.extraMinutes ?? 0));
+  const left = (closes - now.getTime()) / 60_000;
+  if (left <= 0 || left > LAST_CALL_MINUTES) return { teams: 0, skipped: 'not time yet' };
+  try {
+    await ddb.send(new PutCommand({ TableName: table(), Item: { PK: pk(), SK: `LASTCALL#${week.date}`, type: 'last-call', at: nowIso() }, ConditionExpression: 'attribute_not_exists(PK)' }));
+  } catch (e) {
+    if ((e as Error).name === 'ConditionalCheckFailedException') return { teams: 0, skipped: 'already sent tonight' };
+    throw e;
+  }
+  const played = new Set(s.scores.filter((x) => x.week === week.week && x.status === 'active').map((x) => x.teamId));
+  const idle = s.teams.filter((t) => t.status === 'approved' && canPlayTonight(s, t.teamId) && !played.has(t.teamId));
+  const mins = Math.max(1, Math.round(left));
+  await notify(idle.map((t) => `team:${t.teamId}` as Owner), `${mins} minutes left tonight`, "You haven't posted a game yet. Get in a line now so tonight counts.", '/lines');
+  return { teams: idle.length };
+}

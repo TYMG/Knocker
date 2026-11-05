@@ -17,7 +17,7 @@ const NOTE: Record<PushState, string> = {
   'on': ''
 };
 
-export default function PushToggle({ what }: { what: string }) {
+export default function PushToggle({ what, onlyWhenOff = false }: { what: string; /** Shown as a nudge (Lines, Nov 5): hidden once they're on, or where they can't work. */ onlyWhenOff?: boolean }) {
   const liveOn = useLiveOn();
   const dispatch = useAppDispatch();
   const [state, setState] = useState<PushState | null>(null);
@@ -38,6 +38,7 @@ export default function PushToggle({ what }: { what: string }) {
   };
 
   const usable = state === 'on' || state === 'off';
+  if (onlyWhenOff && (!liveOn || state !== 'off')) return null;
   return (
     <Card variant="outlined" sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>

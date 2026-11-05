@@ -20,6 +20,9 @@ self.addEventListener('push', (event) => {
       // One notification per kind of news: a newer "your turn" replaces an older one.
       tag: data.tag || undefined,
       renotify: !!data.tag,
+      // Buzz like a restaurant pager (Nov 5). "Your turn" stays up until it's tapped.
+      vibrate: [300, 120, 300, 120, 600],
+      requireInteraction: !!(data.tag && String(data.tag).startsWith('turn-')),
       data: { url: data.url || '/' }
     })
   );

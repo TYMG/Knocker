@@ -14,7 +14,7 @@ import { changePin, finishSetup, resetPin, changeTeamPhoto } from './pin.js';
 import { sendCheckInReminders } from './reminders.js';
 import { forgetAfterSeason } from './retention.js';
 import { runLeagueClock } from './leagueClock.js';
-import { pushKey, subscribe, unsubscribe } from './push.js';
+import { pushKey, subscribe, unsubscribe, sendLastCall } from './push.js';
 import { setTeamTexts, smsStatus, smsTest, teamTexts } from './sms.js';
 import { env, HttpError, json } from './util.js';
 
@@ -117,6 +117,8 @@ export async function handler(event: APIGatewayProxyEventV2 | ScheduledTask): Pr
       if (changes) console.log('League clock changes', changes);
       const sent = await sendCheckInReminders();
       if (!sent.skipped) console.log('Check-in reminders', JSON.stringify(sent));
+      const lastCall = await sendLastCall();
+      if (!lastCall.skipped) console.log('Last call', JSON.stringify(lastCall));
       return { ...sent };
     }
     const result = await purgeExpired();

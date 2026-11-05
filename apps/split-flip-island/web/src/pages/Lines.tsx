@@ -4,6 +4,7 @@
 // where the team stands, its own line offers "Leave" and the others offer "Switch".
 // A team is in one line at a time, and leaves it on its own when it submits a score there.
 
+import PushToggle from '../ui/PushToggle';
 import { Link as RouterLink } from 'react-router';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -68,6 +69,11 @@ function MyLineCard({ mine }: { mine: MyLine }) {
         <Button variant="contained" onClick={() => dispatch(sample.startTurn())} sx={{ mt: 1.25, minHeight: 44 }}>
           We started
         </Button>
+      )}
+      {mine.position > 1 && (
+        <Box sx={{ mt: 1.5 }}>
+          <PushToggle onlyWhenOff what="Your phone buzzes when you're next and when it's your turn, like a restaurant pager." />
+        </Box>
       )}
       {mine.position === 1 && !waitingToStart && (
         <Button component={RouterLink} to="/submit" variant="contained" color="secondary" size="large" fullWidth sx={{ mt: 1.5 }}>

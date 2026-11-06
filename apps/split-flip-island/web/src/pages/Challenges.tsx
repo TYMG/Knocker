@@ -30,7 +30,7 @@ import Page from '../ui/Page';
 import { Row, RowCard, RowText } from '../ui/Rows';
 import ScoreDisplay from '../ui/ScoreDisplay';
 import Section from '../ui/Section';
-import Split from '../ui/Split';
+import Split, { useTwoColumns } from '../ui/Split';
 import Tag from '../ui/Tag';
 import TeamAvatar, { TeamLink } from '../ui/TeamAvatar';
 import { useTopOfPage } from './useTopOfPage';
@@ -56,6 +56,14 @@ function Side({ team, best, mine }: { team: STeam; best: number | undefined; min
     </Box>
   );
 }
+
+/** A settled result as one cell of the two-column grid on wider screens. */
+const settledCell = {
+  mt: { md: '-1px' },
+  borderTop: { md: 1 },
+  borderColor: 'divider',
+  '&:nth-of-type(odd)': { borderRight: { md: 1 }, borderRightColor: { md: 'divider' } }
+} as const;
 
 const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
 
@@ -170,13 +178,17 @@ export default function Challenges() {
     dispatch(showToast(accept ? `Challenge accepted. Best ${view.machine.name} score tonight wins ${points(view.challenge.stake)}.` : `You passed on ${view.from.teamName}'s challenge.`));
   };
 
+  const two = useTwoColumns();
   const nothing = lists.waitingOnMe.length + lists.sentByMe.length + lists.live.length + lists.settled.length === 0;
   const note = (t: STeam) => (t.firstWeek > night.week.week ? ` (starts week ${t.firstWeek})` : league.checkIns[t.teamId] ? '' : ' (not here tonight)');
 
   return (
     <Page width="split" title="Challenges" subtitle="Pick a team and a machine, and put up to 10 of the points you have on it. Best score tonight wins, and the loser's points go to the winner. One challenge a night between any two teams.">
       <Stack spacing={4}>
-        <Split spacing={4} left={<>
+        {/* Computer and iPad sideways: what you can do now beside the champion race, then tonight's and
+            settled challenges across the whole page. Phone: one column, in the same order as always. */}
+        {two ? (<>
+          <Split spacing={4} ratio="1fr 1fr" left={<>
         <Box>
           <Button variant="contained" color="secondary" size="large" fullWidth disabled={!night.open || machines.length === 0 || most < 1} onClick={start}>
             Challenge a team
@@ -261,20 +273,22 @@ export default function Challenges() {
             </Stack>
           </Section>
         )}
-        </>} right={<>
+          </>} right={
+        <ChallengeChampionRace myTeamId={myTeamId} />
+          } />
         {lists.live.length > 0 && (
           <Section title="Live tonight">
-            <Stack spacing={1.5}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, columnGap: 4, rowGap: 1.5, alignItems: 'start' }}>
               {lists.live.map((v) => (
                 <LiveCard key={v.challenge.id} view={v} myTeamId={myTeamId} closesAt={night.closesAt} />
               ))}
-            </Stack>
+            </Box>
           </Section>
         )}
-
         {lists.settled.length > 0 && (
           <Section title="Settled">
-            <RowCard>
+            {/* Two columns from 900px. Each row draws its top line and the card clips the first ones. */}
+            <RowCard sx={{ overflow: 'hidden', display: { md: 'grid' }, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))' } }}>
               {lists.settled.map((v, i) => {
                 // No winner means the two teams tied, and no points moved.
                 const tied = !v.leader;
@@ -282,7 +296,7 @@ export default function Challenges() {
                 const loser = winner.teamId === v.from.teamId ? v.to : v.from;
                 return (
                   // Each result flips over, one after another, like turning a card.
-                  <Row key={v.challenge.id} arrive="flip" order={i} mine={v.from.teamId === myTeamId || v.to.teamId === myTeamId}>
+                  <Row key={v.challenge.id} arrive="flip" order={i} mine={v.from.teamId === myTeamId || v.to.teamId === myTeamId} sx={settledCell}>
                     <TeamAvatar team={winner} mine={winner.teamId === myTeamId} />
                     <RowText
                       primary={
@@ -303,9 +317,134 @@ export default function Challenges() {
             </RowCard>
           </Section>
         )}
+        </>) : (<>
+        <Box>
+          <Button variant="contained" color="secondary" size="large" fullWidth disabled={!night.open || machines.length === 0 || most < 1} onClick={start}>
+            Challenge a team
+          </Button>
+          {night.open && machines.length > 0 && most < 1 && (
+            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+              You wager points you already have, and you have none yet. Post a score first.
+            </Typography>
+          )}
+          {!night.open ? (
+            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+              League night is closed. Challenges open with the night.
+            </Typography>
+          ) : (
+            machines.length === 0 && (
+              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+                No machines are in play tonight, so there is nothing to challenge a team on.
+              </Typography>
+            )
+          )}
+        </Box>
 
+        {lists.waitingOnMe.length > 0 && (
+          <Section title="Waiting on you">
+            <Stack spacing={1.5}>
+              {lists.waitingOnMe.map((v) => (
+                <Card key={v.challenge.id} sx={{ p: 2, borderColor: 'secondary.main', borderLeftWidth: 5 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <TeamAvatar team={v.from} size={44} />
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 700 }}>
+                        {v.from.teamName} challenged you on {v.machine.name}.
+                      </Typography>
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                        For {points(v.challenge.stake)}. Sent {ago(v.challenge.at, league.now)}. Accept, and whoever posts the better score tonight takes them from the other team.
+                      </Typography>
+                    </Box>
+                  </Box>
+                  <Stack direction="row" spacing={1.5} sx={{ mt: 1.5 }}>
+                    <Button fullWidth size="large" onClick={() => answer(v, false)} aria-label={`Pass on ${v.from.teamName}'s challenge`}>
+                      Pass
+                    </Button>
+                    <Button fullWidth size="large" variant="outlined" onClick={() => answer(v, true)} aria-label={`Accept ${v.from.teamName}'s challenge`}>
+                      Accept
+                    </Button>
+                  </Stack>
+                </Card>
+              ))}
+            </Stack>
+          </Section>
+        )}
+
+        {lists.sentByMe.length > 0 && (
+          <Section title="Waiting on them">
+            <Stack spacing={1.5}>
+              {lists.sentByMe.map((v) => (
+                <Card key={v.challenge.id} sx={{ p: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <TeamAvatar team={v.to} size={44} />
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 700 }}>
+                        You challenged {v.to.teamName} on {v.machine.name}.
+                      </Typography>
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                        For {points(v.challenge.stake)}. Sent {ago(v.challenge.at, league.now)}. They have not answered yet.
+                      </Typography>
+                    </Box>
+                  </Box>
+                  {/* Nobody is on the other phone in the sample, so this stands in for their answer. */}
+                  {!liveOn && <Button
+                    size="small"
+                    sx={{ mt: 1, ml: -0.5, minHeight: 44 }}
+                    onClick={() => {
+                      dispatch(sample.theyAccepted(v.challenge.id));
+                      dispatch(showToast(`${v.to.teamName} accepted. The challenge is live.`));
+                    }}
+                  >
+                    Pretend they accepted (sample)
+                  </Button>}
+                </Card>
+              ))}
+            </Stack>
+          </Section>
+        )}
+        {lists.live.length > 0 && (
+          <Section title="Live tonight">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, columnGap: 4, rowGap: 1.5, alignItems: 'start' }}>
+              {lists.live.map((v) => (
+                <LiveCard key={v.challenge.id} view={v} myTeamId={myTeamId} closesAt={night.closesAt} />
+              ))}
+            </Box>
+          </Section>
+        )}
+        {lists.settled.length > 0 && (
+          <Section title="Settled">
+            {/* Two columns from 900px. Each row draws its top line and the card clips the first ones. */}
+            <RowCard sx={{ overflow: 'hidden', display: { md: 'grid' }, gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))' } }}>
+              {lists.settled.map((v, i) => {
+                // No winner means the two teams tied, and no points moved.
+                const tied = !v.leader;
+                const winner = v.leader ?? v.from;
+                const loser = winner.teamId === v.from.teamId ? v.to : v.from;
+                return (
+                  // Each result flips over, one after another, like turning a card.
+                  <Row key={v.challenge.id} arrive="flip" order={i} mine={v.from.teamId === myTeamId || v.to.teamId === myTeamId} sx={settledCell}>
+                    <TeamAvatar team={winner} mine={winner.teamId === myTeamId} />
+                    <RowText
+                      primary={
+                        <Box component="span" sx={{ whiteSpace: 'normal' }}>
+                          {tied ? `${winner.teamName} and ${loser.teamName} tied on ${v.machine.name}` : `${winner.teamName} beat ${loser.teamName} on ${v.machine.name}`}
+                          {areRivals(league, v.from.teamId, v.to.teamId) && <> <Tag tone="bad">Rivals</Tag></>}
+                        </Box>
+                      }
+                      secondary={`${weekLabel(v.challenge.week)}, ${tied ? 'no points moved' : `won ${points(v.challenge.stake)}`}`}
+                    />
+                    {!tied && winner.teamId === myTeamId && (
+                      <ShareButton kicker="Challenge won" title={winner.teamName} lines={[`Beat ${loser.teamName} on ${v.machine.name}`, `for ${points(v.challenge.stake)}`]}
+                        photo={winner.photo} name={`challenge-${v.challenge.id}`} />
+                    )}
+                  </Row>
+                );
+              })}
+            </RowCard>
+          </Section>
+        )}
         <ChallengeChampionRace myTeamId={myTeamId} />
-        </>} />
+        </>)}
 
         {nothing && <EmptyNote>No challenges yet. {night.open ? 'Be the first: pick a team and a machine, and see who posts the better score.' : 'They start on league night.'}</EmptyNote>}
       </Stack>

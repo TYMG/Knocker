@@ -917,6 +917,11 @@ describe('security, phase 1', () => {
     const x = (await loadLeagueState())!.league.scores.find((y) => y.teamId === 'aaaa1111')!;
     expect(x.playMs).toBeGreaterThanOrEqual(0); // the game clock, from We started to the score
     expect((await loadLeagueState())!.league.lines.find((l) => l.machineId === 'godzilla')!.teamIds).not.toContain('aaaa1111'); // off the line
+    // The log has the whole game (Nov 5): in line, started, finished with its time.
+    const log = (await loadLeagueState())!.league.log.map((e) => `${e.kind}: ${e.action}`);
+    expect(log.some((a) => /^line: .* got in line for Godzilla$/.test(a))).toBe(true);
+    expect(log.some((a) => /^line: .* started a game on Godzilla$/.test(a))).toBe(true);
+    expect(log.some((a) => /^score: .* submitted a score on Godzilla after a \d+-minute game$/.test(a))).toBe(true);
   });
 
   it('a score sent again (a phone that lost signal before it heard back) goes in once', async () => {

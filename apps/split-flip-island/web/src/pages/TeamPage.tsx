@@ -239,7 +239,7 @@ function MachinesSection({ team, bests }: { team: STeam; bests: ReturnType<typeo
               <Row key={m.machine.machineId} sx={{ flexWrap: 'wrap', rowGap: 0.75 }}>
                 <RowText
                   primary={<Link component={RouterLink} to={`/machines/${m.machine.machineId}`} color="inherit">{m.machine.name}</Link>}
-                  secondary={`${m.games} ${m.games === 1 ? 'game' : 'games'} · average ${shortScore(m.average)}${played ? ` · ${playLabel(played.ms)} played` : ''}${best ? ` · best in ${weekLabel(best.week).toLowerCase()}` : ''}`}
+                  secondary={`${m.games} ${m.games === 1 ? 'game' : 'games'} · average ${shortScore(m.average)}${played ? ` · ${playLabel(played.ms)} played, ${playLabel(played.ms / played.games)} a game` : ''}${best ? ` · best in ${weekLabel(best.week).toLowerCase()}` : ''}`}
                 />
                 {best && (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, ml: 'auto', flexShrink: 0 }}>

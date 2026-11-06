@@ -31,7 +31,7 @@ export function upsertPlayer(s: SampleState, p: SPlayer) {
   s.players = i < 0 ? [...list, clean] : list.map((x, k) => (k === i ? clean : x));
 }
 
-export function addLog(s: SampleState, kind: 'score' | 'admin' | 'league', action: string, reason?: string) {
+export function addLog(s: SampleState, kind: 'score' | 'admin' | 'league' | 'line', action: string, reason?: string) {
   s.log.unshift({ id: nextId(s, 'l'), at: s.now, kind, action, reason: reason?.trim() || undefined });
 }
 
@@ -365,9 +365,14 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         line.joinedAt[teamId] = s.now;
         if (a.payload.notify) line.notify.push(teamId);
         refreshTurns(s);
+        const { who, what } = names(s, { teamId, machineId: a.payload.machineId });
+        addLog(s, 'line', `${who} got in line for ${what}`);
       },
       leaveLine(s: SampleState, a: PayloadAction<string | undefined>) {
-        leaveLines(s, a.payload ?? s.myTeamId);
+        const teamId = a.payload ?? s.myTeamId;
+        const from = s.lines.find((l) => l.teamIds.includes(teamId));
+        leaveLines(s, teamId);
+        if (from) { const { who, what } = names(s, { teamId, machineId: from.machineId }); addLog(s, 'line', `${who} left the ${what} line`); }
       },
       /** Admin: the team was not at the machine when its turn came. */
       lineToBack(s: SampleState, a: PayloadAction<{ machineId: string; teamId: string }>) {
@@ -384,6 +389,8 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         line.started = true;
         line.startedAt = Date.now();
         lineEvent(s, 'started', teamId, line.machineId);
+        const { who, what } = names(s, { teamId, machineId: line.machineId });
+        addLog(s, 'line', `${who} started a game on ${what}`);
       },
       /** Out of time (the clock), or an admin's call. The team comes off the line; the next team is up. */
       forfeitTurn(s: SampleState, a: PayloadAction<{ machineId: string; teamId: string; by: 'clock' | 'admin' }>) {
@@ -397,7 +404,7 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
         lineEvent(s, 'forfeit', teamId, machineId);
         const who = s.teams.find((t) => t.teamId === teamId)?.teamName ?? 'A team';
         const what = s.machines.find((m) => m.machineId === machineId)?.name ?? 'a machine';
-        addLog(s, by === 'clock' ? 'league' : 'admin', `${who} forfeited their turn on ${what}`, by === 'clock' ? 'Did not start within 5 minutes' : 'Admin call: not at the machine');
+        addLog(s, by === 'clock' ? 'line' : 'admin', `${who} forfeited their turn on ${what}`, by === 'clock' ? 'Did not start within 5 minutes' : 'Admin call: not at the machine');
         leaveLines(s, teamId, machineId);
       },
       /** Admin: forgive a forfeit, once per team per night. It stops counting; the team stays off the line. */
@@ -556,7 +563,7 @@ export function makeLeagueRules(current: Current, fallbackTeamId = '') {
           check: flag ? 'flagged' : 'unchecked', flag, status: 'active', history, ...(playMs !== undefined ? { playMs } : {})
         });
         leaveLines(s, teamId, machineId);
-        addLog(s, 'score', `${who} submitted a score on ${what}`);
+        addLog(s, 'score', `${who} submitted a score on ${what}${playMs !== undefined ? ` after a ${Math.max(1, Math.round(playMs / 60000))}-minute game` : ''}`);
         const after = tonightRows(current(s)).find((r) => r.team.teamId === teamId)?.rank;
         if (before && after && after < before) {
           s.feed.unshift({ id: nextId(s, 'f'), teamId, at: s.now, text: `You moved up to ${ordinal(after)} tonight.`, to: '/standings', linkLabel: 'See the standings' });

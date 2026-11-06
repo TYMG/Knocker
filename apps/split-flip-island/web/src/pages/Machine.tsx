@@ -13,7 +13,7 @@ import Typography from '@mui/material/Typography';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import { useAppDispatch, useLeague, useMe } from '../hooks';
-import { isDown, machineStats, playTime, SEASON_HIGH_BONUS, seasonOver, findMachine, lineFor, linesView, machineBoard, nightStatus, placeInLine, scoreList, scoreSpread, seasonHigh, team, weekLabel, weekOf } from '../sample/league';
+import { gameLabel, isDown, machineStats, playTime, SEASON_HIGH_BONUS, seasonOver, findMachine, lineFor, linesView, machineBoard, nightStatus, placeInLine, scoreList, scoreSpread, seasonHigh, team, weekLabel, weekOf } from '../sample/league';
 import { clock } from '../sample/time';
 import { sample } from '../sample/slice';
 import { showToast } from '../store';
@@ -84,7 +84,7 @@ function EveryScore({ machineName, weeks, startWeek, myId }: { machineName: stri
                 <Box sx={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <TeamLink team={t} />
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    {clock(x.at)} {voided && <Tag tone="bad">Voided</Tag>}
+                    {gameLabel(x)} {voided && <Tag tone="bad">Voided</Tag>}
                   </Typography>
                 </Box>
               </Box>

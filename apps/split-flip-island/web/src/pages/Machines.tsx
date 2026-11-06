@@ -19,7 +19,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import ReportProblemIcon from '@mui/icons-material/ReportProblem';
 import Tooltip from '@mui/material/Tooltip';
 import { useLeague } from '../hooks';
-import { currentWeek, isDown, machineTable, shortScore } from '../sample/league';
+import { currentWeek, isDown, machineTable, playLabel, playTime, shortScore } from '../sample/league';
 import type { SMachine } from '../sample/types';
 import EmptyNote from '../ui/EmptyNote';
 import MachineArt from '../ui/MachineArt';
@@ -27,16 +27,18 @@ import Page from '../ui/Page';
 
 // Matt, Nov 5: Machine, Games, High, Average, Low. Tonight's status is an icon by the name,
 // shown only when a machine is down or out (it's in play most of the time).
-type Col = 'name' | 'games' | 'high' | 'average' | 'low';
+type Col = 'name' | 'games' | 'high' | 'average' | 'low' | 'time';
 const NUMBERS: { key: Exclude<Col, 'name'>; label: string }[] = [
   { key: 'games', label: 'Games' },
   { key: 'high', label: 'High' },
   { key: 'average', label: 'Average' },
-  { key: 'low', label: 'Low' }
+  { key: 'low', label: 'Low' },
+  // Nov 5: time elapsed goes with every set of game stats.
+  { key: 'time', label: 'Avg game' }
 ];
 type Status = 'In play' | 'Down' | 'Out tonight' | '';
 
-interface Line { machine: SMachine; status: Status; games: number; average?: number; high?: number; low?: number }
+interface Line { machine: SMachine; status: Status; games: number; average?: number; high?: number; low?: number; /** Average game length, ms. */ time?: number }
 
 export default function Machines() {
   const league = useLeague();
@@ -44,11 +46,13 @@ export default function Machines() {
   const open = week.state === 'open';
   const lines = useMemo<Line[]>(() => {
     const stats = new Map(machineTable(league).map((r) => [r.machine.machineId, r]));
+    const times = playTime(league).byMachine;
     return league.machines.filter((m) => !m.removed).map((m) => {
       const r = stats.get(m.machineId);
       const picked = open && week.machineIds.includes(m.machineId);
       const status: Status = !picked ? '' : week.out[m.machineId] ? 'Out tonight' : isDown(week, m.machineId) ? 'Down' : 'In play';
-      return { machine: m, status, games: r?.games ?? 0, average: r?.average, high: r?.high, low: r?.low };
+      const t = times.get(m.machineId);
+      return { machine: m, status, games: r?.games ?? 0, average: r?.average, high: r?.high, low: r?.low, time: t?.games ? t.ms / t.games : undefined };
     });
   }, [league, week, open]);
   const [query, setQuery] = useState('');
@@ -113,6 +117,7 @@ export default function Machines() {
                     {(['high', 'average', 'low'] as const).map((k) => (
                       <TableCell key={k} align="right" title={l[k]?.toLocaleString('en-US')} sx={{ fontVariantNumeric: 'tabular-nums' }}>{l[k] === undefined ? '–' : shortScore(l[k]!)}</TableCell>
                     ))}
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{l.time === undefined ? '–' : playLabel(l.time)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

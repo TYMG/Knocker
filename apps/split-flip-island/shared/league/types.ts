@@ -245,7 +245,8 @@ export interface SSocialPost {
 export interface SLogEntry {
   id: string;
   at: string;
-  kind: 'score' | 'admin' | 'league';
+  /** 'line' (Nov 5): signing up for a line, starting a game, leaving, forfeiting. */
+  kind: 'score' | 'admin' | 'league' | 'line';
   action: string;
   reason?: string;
 }

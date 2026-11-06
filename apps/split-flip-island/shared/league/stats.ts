@@ -1,6 +1,7 @@
 // Machine and team stats (Matt, Nov 3: "averages, medians, highs, lows for each machine", like
 // Match Play, and how many games each team has played, on each machine). Every game counts once,
 // second and third tries too. Voided scores are left out.
+import { clock } from './time.js';
 import type { SMachine, SScore, SampleState } from './types.js';
 
 export interface ScoreStats {
@@ -210,4 +211,16 @@ export function playTime(s: SampleState, teamId?: string, week?: number): { tota
 export function playLabel(ms: number): string {
   const m = Math.round(minutes(ms));
   return m >= 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${Math.max(1, m)} min`;
+}
+
+/** When a game started and finished (Nov 5): finished is when the score was posted. */
+export function gameTimes(x: SScore): { started?: string; finished: string; ms?: number } {
+  if (!x.playMs) return { finished: x.at };
+  return { started: new Date(Date.parse(x.at) - x.playMs).toISOString(), finished: x.at, ms: x.playMs };
+}
+
+/** "8:02 to 8:14 PM, 12 min", or just the time it was posted when the game wasn't timed. */
+export function gameLabel(x: SScore): string {
+  const t = gameTimes(x);
+  return t.started && t.ms ? `${clock(t.started).replace(/ [AP]M$/, '')} to ${clock(t.finished)}, ${playLabel(t.ms)}` : clock(t.finished);
 }

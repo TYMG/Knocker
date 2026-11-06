@@ -18,11 +18,13 @@ import { Row, RowCard } from '../../ui/Rows';
 import Section from '../../ui/Section';
 import Tag from '../../ui/Tag';
 
-type Filter = 'all' | 'score' | 'admin';
+type Filter = 'all' | 'score' | 'line' | 'admin';
 
 const FILTERS: { value: Filter; label: string; empty: string }[] = [
   { value: 'all', label: 'All', empty: 'Nothing has happened yet.' },
   { value: 'score', label: 'Scores', empty: 'No scores have been submitted yet.' },
+  // Nov 5: getting in line, starting a game, leaving, forfeits.
+  { value: 'line', label: 'Lines', empty: 'Nobody has signed up for a line yet.' },
   { value: 'admin', label: 'Admin changes', empty: 'No admin changes yet.' }
 ];
 

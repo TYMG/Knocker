@@ -92,7 +92,7 @@ export async function showAllTeams(page: Page) {
  */
 export async function myTurnOn(page: Page, machineId: string, path = '/submit') {
   await page.evaluate((m) => {
-    const key = 'sfi-sample-v8';
+    const key = 'sfi-sample-v9';
     const s = JSON.parse(sessionStorage.getItem(key) ?? 'null');
     if (!s) throw new Error('No sample saved yet: open as Team first');
     const me = s.myTeamId || 'left-and-right';

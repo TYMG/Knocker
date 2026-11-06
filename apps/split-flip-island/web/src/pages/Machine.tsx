@@ -110,6 +110,7 @@ export default function Machine() {
   const dispatch = useAppDispatch();
   const machine = findMachine(league, machineId);
   const [tab, setTab] = useState<MachineTab>('tonight');
+  const [dots, setDots] = useState<'score' | 'time'>('score');
 
   if (!machine) {
     return (
@@ -276,7 +277,7 @@ export default function Machine() {
                           )}
                         </Box>
                         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                          {out ? `Does not count, ${games}` : `${r.points} ${r.points === 1 ? 'pt' : 'pts'}, ${games}`}
+                          {out ? `Does not count, ${games}` : `${r.points} ${r.points === 1 ? 'pt' : 'pts'}, ${games}`}{r.best.playMs ? ` · best game ${gameLabel(r.best)}` : ''}
                         </Typography>
                       </Box>
                     </Box>
@@ -347,9 +348,14 @@ export default function Machine() {
 
         {allScores.some((x) => x.status === 'active') && (
           <Section title="Every game as a dot">
+            {/* Matt, Nov 5: the points, and how long each game ran, to see the trend. */}
+            <Tabs value={dots} onChange={(_, v: 'score' | 'time') => setDots(v)} aria-label="Every game as a dot" sx={{ mb: 1 }}>
+              <Tab value="score" label="Points" />
+              <Tab value="time" label="Time" />
+            </Tabs>
             <Card sx={{ p: 2 }}>
               <Suspense fallback={<Box sx={{ height: 300 }} />}>
-                <GameSwarm scores={allScores} machineName={machine.name} myId={myId} />
+                <GameSwarm key={dots} scores={allScores} machineName={machine.name} myId={myId} measure={dots} />
               </Suspense>
             </Card>
           </Section>

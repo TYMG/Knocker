@@ -3,7 +3,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { ResponsiveSwarmPlot } from '@nivo/swarmplot';
 import { useLeague } from '../../hooks';
-import { shortScore, team, weekLabel } from '../../sample/league';
+import { gameLabel, playLabel, shortScore, team, weekLabel } from '../../sample/league';
 import type { SScore } from '../../sample/types';
 import { colors } from '../../theme';
 import ScoreDisplay from '../ScoreDisplay';
@@ -15,20 +15,23 @@ import { ChartTip, useNivo } from './nivo';
  * Every game on one machine as a dot: weeks across, score up the side. Your own games are coral.
  * Tap a dot to see whose game it was, with the photo.
  */
-export default function GameSwarm({ scores, machineName, myId }: { scores: SScore[]; machineName: string; myId?: string }) {
+export default function GameSwarm({ scores, machineName, myId, measure = 'score' }: { scores: SScore[]; machineName: string; myId?: string; /** Nov 5: points, or how long each game took. */ measure?: 'score' | 'time' }) {
   const league = useLeague();
   const { theme, animate, motionConfig, palette, card } = useNivo();
   const [picked, setPicked] = useState<string | null>(null);
-  const games = scores.filter((x) => x.status === 'active');
-  if (games.length === 0) return null;
+  const time = measure === 'time';
+  const games = scores.filter((x) => x.status === 'active' && (!time || !!x.playMs));
+  if (games.length === 0) return time ? <Typography color="textSecondary">No timed games yet. Game time starts with We started.</Typography> : null;
+  const val = (x: SScore) => (time ? Math.round(x.playMs! / 60000) : x.score);
+  const fmt = (v: number) => (time ? `${v} min` : shortScore(v));
   const weeks = [...new Set(games.map((x) => x.week))].sort((a, b) => a - b);
-  const data = games.map((x) => ({ id: x.scoreId, group: `Wk ${x.week}`, value: x.score, mine: x.teamId === myId }));
-  const top = Math.max(...games.map((x) => x.score));
+  const data = games.map((x) => ({ id: x.scoreId, group: `Wk ${x.week}`, value: val(x), mine: x.teamId === myId }));
+  const top = Math.max(...games.map(val));
   const chosen = games.find((x) => x.scoreId === picked);
 
   return (
     <Box>
-      <Box sx={{ height: 300, '& circle': { cursor: 'pointer' } }} role="img" aria-label={`Every ${machineName} game this season as a dot, by week. ${games.length} games, the highest ${shortScore(top)}.`}>
+      <Box sx={{ height: 300, '& circle': { cursor: 'pointer' } }} role="img" aria-label={time ? `How long every ${machineName} game took, as a dot, by week. ${games.length} timed games, the longest ${top} minutes.` : `Every ${machineName} game this season as a dot, by week. ${games.length} games, the highest ${shortScore(top)}.`}>
         <ResponsiveSwarmPlot
           data={data}
           groups={weeks.map((w) => `Wk ${w}`)}
@@ -51,14 +54,14 @@ export default function GameSwarm({ scores, machineName, myId }: { scores: SScor
           axisTop={null}
           axisRight={null}
           axisBottom={{ tickSize: 0, tickPadding: 8 }}
-          axisLeft={{ tickSize: 0, tickPadding: 8, tickValues: 5, format: (v) => shortScore(Number(v)) }}
+          axisLeft={{ tickSize: 0, tickPadding: 8, tickValues: 5, format: (v) => fmt(Number(v)) }}
           useMesh
           onClick={(d) => setPicked((now) => (now === d.id ? null : d.id))}
           tooltip={(d) => {
             const x = games.find((g) => g.scoreId === d.id);
             return (
               <ChartTip>
-                <strong>{x ? team(league, x.teamId).teamName : ''}</strong>: {shortScore(Number(d.value))}
+                <strong>{x ? team(league, x.teamId).teamName : ''}</strong>: {time && x ? `${playLabel(x.playMs!)} for ${shortScore(x.score)}` : shortScore(Number(d.value))}
               </ChartTip>
             );
           }}
@@ -71,7 +74,7 @@ export default function GameSwarm({ scores, machineName, myId }: { scores: SScor
             <Box sx={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <TeamLink team={team(league, chosen.teamId)} />
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                {weekLabel(chosen.week)}
+                {weekLabel(chosen.week)}, {gameLabel(chosen)}
               </Typography>
             </Box>
           </Box>

@@ -31,8 +31,8 @@ export default function MachineStats({ season, week, weekLabel, time, only = fal
             {week && <Box role="cell" sx={{ ...cell, textAlign: 'right' }}>{week[r.key].toLocaleString('en-US')}</Box>}
           </Box>
         ))}
-        {time?.season && time.season.games > 0 && (['Average game', 'Longest game'] as const).map((label) => {
-          const val = (t?: PlayTime) => (!t || !t.games ? '' : label === 'Average game' ? playLabel(t.ms / t.games) : playLabel(t.longest!.playMs!));
+        {time?.season && time.season.games > 0 && (['Average play time', 'Longest game'] as const).map((label) => {
+          const val = (t?: PlayTime) => (!t || !t.games ? '' : label === 'Average play time' ? playLabel(t.ms / t.games) : playLabel(t.longest!.playMs!));
           return (
             <Box role="row" key={label} sx={{ display: 'contents' }}>
               <Box role="rowheader" sx={{ ...cell, color: 'text.secondary', borderBottom: 0 }}>{label}</Box>

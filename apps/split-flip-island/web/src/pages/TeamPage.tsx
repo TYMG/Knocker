@@ -236,7 +236,8 @@ function MachinesSection({ team, bests }: { team: STeam; bests: ReturnType<typeo
             const best = bests.find((b) => b.machine.machineId === m.machine.machineId);
             const played = time.byMachine.get(m.machine.machineId);
             return (
-              <Row key={m.machine.machineId} sx={{ flexWrap: 'wrap', rowGap: 0.75 }}>
+              // On a phone everything stacks, the best score and photo too (Matt, Nov 5).
+              <Row key={m.machine.machineId} sx={{ flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, rowGap: 1 }}>
                 <RowText
                   primary={<Link component={RouterLink} to={`/machines/${m.machine.machineId}`} color="inherit">{m.machine.name}</Link>}
                   // Matt, Nov 5: one fact a line, not one long line.
@@ -251,7 +252,7 @@ function MachinesSection({ team, bests }: { team: STeam; bests: ReturnType<typeo
                   )}
                 />
                 {best && (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, ml: 'auto', flexShrink: 0 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, ml: { xs: 0, sm: 'auto' }, flexShrink: 0 }}>
                     <ScoreDisplay value={best.score.score} size="sm" />
                     <ScorePhoto score={best.score} machineName={m.machine.name} teamName={team.teamName} size={44} />
                   </Box>

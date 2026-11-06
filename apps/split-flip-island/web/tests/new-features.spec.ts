@@ -434,3 +434,12 @@ test('the bonus stars reveal plays on the bar TV and on a phone', async ({ page 
   await reveal.getByRole('button', { name: 'Done' }).click();
   await expect(reveal).toHaveCount(0);
 });
+
+// Nov 5: your team's recaps on Home, on a league night too: the latest on Tonight, every week on Recaps.
+test("a team's weekly recaps show on Home: the latest on Tonight and every week on Recaps", async ({ page }) => {
+  await open(page, '/', 'Team');
+  await expect(page.getByRole('heading', { name: 'Week 4 recap' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Recaps' }).click();
+  await expect(page.getByRole('heading', { name: 'Your weekly recaps' })).toBeVisible();
+  await expect(page.getByTestId('team-recap').first()).toBeVisible();
+});

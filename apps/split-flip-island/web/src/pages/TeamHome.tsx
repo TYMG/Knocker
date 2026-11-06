@@ -442,9 +442,7 @@ export default function TeamHome() {
             </>
           )}
           {tab === 'tonight' && <LatestRecap teamId={team.teamId} />}
-          {tab === 'tonight' && <LatestRecap teamId={team.teamId} />}
-        {tab === 'season' && <SeasonTab team={team} />}
-        {tab === 'recaps' && <TeamRecapList teamId={team.teamId} />}
+          {tab === 'season' && <SeasonTab team={team} />}
           {tab === 'recaps' && <TeamRecapList teamId={team.teamId} />}
         </Stack>
       </Page>
@@ -564,7 +562,9 @@ export default function TeamHome() {
           </>
         )}
 
+        {tab === 'tonight' && <LatestRecap teamId={team.teamId} />}
         {tab === 'season' && <SeasonTab team={team} />}
+        {tab === 'recaps' && <TeamRecapList teamId={team.teamId} />}
       </Stack>
     </Page>
   );

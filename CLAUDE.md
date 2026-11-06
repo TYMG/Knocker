@@ -92,6 +92,11 @@ exists — reference it with a data source; do not create a new zone.
 - TypeScript `strict` everywhere.
 - Mobile-first and responsive: phones (players), tablets/laptops (admins), desktop and big
   screens (standings).
+- **The rule of three (Nov 6):** phones first, then a computer browser at any width, then an iPad
+  at league night. Under 600px: unchanged. 600–899px (iPad upright): one 720px column with the
+  bottom bar. 900px and up: top bar, `Page width="split"` (1,200px) and `ui/Split.tsx` for two
+  columns; Split's `phone` prop keeps the phone order, `from="lg"` for wide tables. Admin buttons
+  are 48px. `tests/responsive.spec.ts` checks the main pages at 390/820/1180/1440.
 - Standings refresh by **polling every 10–15 seconds** (RTK Query `pollingInterval`). No
   WebSockets.
 

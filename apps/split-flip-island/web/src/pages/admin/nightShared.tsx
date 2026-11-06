@@ -76,7 +76,7 @@ export function NightClosed({ week, children }: { week: number; children: string
       {children}
       {/* Under the text, not beside it: on a phone a side button squeezes the sentence into a thin column. */}
       <Box sx={{ mt: 1 }}>
-        <Button component={RouterLink} to="/admin/night" variant="outlined" color="inherit" sx={{ minHeight: 44 }}>
+        <Button component={RouterLink} to="/admin/night" variant="outlined" color="inherit" sx={{ minHeight: 48 }}>
           Night settings
         </Button>
       </Box>

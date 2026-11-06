@@ -52,7 +52,7 @@ export default function Scores() {
   ];
 
   return (
-    <Page title="Check scores" subtitle={`Week ${week.week}. Compare each photo with the score the team typed.`} back={ADMIN_HOME}>
+    <Page width="split" title="Check scores" subtitle={`Week ${week.week}. Compare each photo with the score the team typed.`} back={ADMIN_HOME}>
       <ToggleButtonGroup
         exclusive
         fullWidth
@@ -60,7 +60,7 @@ export default function Scores() {
         onChange={(_, next: Filter | null) => next && setFilter(next)}
         aria-label="Which scores to show"
         // Widths follow the words, so "Not checked 15" stays on one line on a phone and "All" takes less room.
-        sx={[choiceSx, { mb: 2, '& .MuiToggleButton-root': { fontSize: '0.9rem', flex: '1 1 auto', width: 'auto', whiteSpace: 'nowrap' } }]}
+        sx={[choiceSx, { mb: 2, maxWidth: 720, '& .MuiToggleButton-root': { fontSize: '0.9rem', flex: '1 1 auto', width: 'auto', whiteSpace: 'nowrap' } }]}
       >
         {chips.map(([value, label, n]) => (
           <ToggleButton key={value} value={value}>
@@ -78,7 +78,8 @@ export default function Scores() {
       {list.length === 0 ? (
         <EmptyNote>{EMPTY[filter]}</EmptyNote>
       ) : (
-        <Stack spacing={1.5}>
+        // Two cards a row on an iPad held sideways or a computer, so a busy night needs less scrolling.
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5, alignItems: 'start' }}>
           {list.map((x) => (
             <ScoreCard
               key={x.scoreId}
@@ -93,7 +94,7 @@ export default function Scores() {
               }}
             />
           ))}
-        </Stack>
+        </Box>
       )}
     </Page>
   );

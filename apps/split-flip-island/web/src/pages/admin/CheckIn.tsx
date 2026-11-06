@@ -16,6 +16,7 @@ import EmptyNote from '../../ui/EmptyNote';
 import Page from '../../ui/Page';
 import { Row, RowCard, RowText } from '../../ui/Rows';
 import Section from '../../ui/Section';
+import Split from '../../ui/Split';
 import TeamAvatar from '../../ui/TeamAvatar';
 import CodeBox from '../../ui/CodeBox';
 import { ADMIN_HOME, NightClosed } from './nightShared';
@@ -49,8 +50,8 @@ export default function CheckIn() {
   const summary = !night.open ? `The night opens in ${win.minutesToOpen} minutes. Teams can check in now.` : teams.length === 0 ? 'No teams are in the league this week.' : missing.length === 0 ? `All ${teams.length} teams are here` : `${here.length} of ${teams.length} teams are here`;
 
   return (
-    <Page title="Check in teams" subtitle={summary} back={ADMIN_HOME}>
-      <Stack spacing={3}>
+    <Page width="split" title="Check in teams" subtitle={summary} back={ADMIN_HOME}>
+      <Split spacing={3} ratio="1fr 1fr" left={<>
         <Section small title="Check in by QR code">
           {/* The same code is on the bar TV. Scanning opens "I'm here"; you still confirm below. */}
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
@@ -84,7 +85,7 @@ export default function CheckIn() {
                         dispatch(sample.declineCheckIn(t.teamId));
                         dispatch(showToast(`${t.teamName} can tap "I'm here" again when they arrive`));
                       }}
-                      sx={{ minHeight: 44 }}
+                      sx={{ minHeight: 48 }}
                     >
                       Not here
                     </Button>
@@ -96,7 +97,7 @@ export default function CheckIn() {
                         dispatch(sample.checkIn(t.teamId));
                         dispatch(showToast(`Checked in ${t.teamName}`));
                       }}
-                      sx={{ minHeight: 44, whiteSpace: 'nowrap' }}
+                      sx={{ minHeight: 48, whiteSpace: 'nowrap' }}
                     >
                       Confirm
                     </Button>
@@ -135,6 +136,7 @@ export default function CheckIn() {
           )}
         </Section>
 
+      </>} right={<>
         <Section small title="Checked in" aside={here.length || undefined}>
           {here.length === 0 ? (
             <EmptyNote>Nobody is checked in yet.</EmptyNote>
@@ -156,7 +158,7 @@ export default function CheckIn() {
                       dispatch(sample.undoCheckIn(t.teamId));
                       dispatch(showToast(`${t.teamName} is no longer checked in`));
                     }}
-                    sx={{ flexShrink: 0, minHeight: 44 }}
+                    sx={{ flexShrink: 0, minHeight: 48 }}
                   >
                     Undo
                   </Button>
@@ -165,7 +167,7 @@ export default function CheckIn() {
             </RowCard>
           )}
         </Section>
-      </Stack>
+      </>} />
     </Page>
   );
 }

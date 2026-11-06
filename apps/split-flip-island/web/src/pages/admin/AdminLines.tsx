@@ -41,15 +41,18 @@ export default function AdminLines() {
   }
 
   return (
-    <Page title={TITLE} subtitle="Who is on each machine. A team has 5 minutes to start once it is their turn; the app forfeits them after that." back={ADMIN_HOME}>
+    <Page width="split" title={TITLE} subtitle="Who is on each machine. A team has 5 minutes to start once it is their turn; the app forfeits them after that." back={ADMIN_HOME}>
       <BlipSwitch />
       {lines.length === 0 ? (
         <EmptyNote>No machines are picked for tonight.</EmptyNote>
       ) : (
         <Stack spacing={2}>
-          {lines.map((line) => (
-            <LineCard key={line.machine.machineId} line={line} />
-          ))}
+          {/* Two machines a row on an iPad held sideways or a computer. */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2, alignItems: 'start' }}>
+            {lines.map((line) => (
+              <LineCard key={line.machine.machineId} line={line} />
+            ))}
+          </Box>
           <Typography variant="body2" color="textSecondary">
             A team leaves a line on its own when it submits a score on that machine.
           </Typography>
@@ -156,7 +159,7 @@ function LineCard({ line }: { line: LineView }) {
                   dispatch(sample.lineToBack({ machineId, teamId: t.teamId }));
                   dispatch(showToast(`Sent ${t.teamName} to the back of the ${machine.name} line`));
                 }}
-                sx={{ minHeight: 44, flex: { xs: 1, sm: 'none' }, whiteSpace: 'nowrap' }}
+                sx={{ minHeight: 48, flex: { xs: 1, sm: 'none' }, whiteSpace: 'nowrap' }}
               >
                 To the back
               </Button>
@@ -169,7 +172,7 @@ function LineCard({ line }: { line: LineView }) {
                 dispatch(sample.lineRemove({ machineId, teamId: t.teamId }));
                 dispatch(showToast(`Took ${t.teamName} off the ${machine.name} line`));
               }}
-              sx={{ minHeight: 44, flex: { xs: 1, sm: 'none' } }}
+              sx={{ minHeight: 48, flex: { xs: 1, sm: 'none' } }}
             >
               Remove
             </Button>

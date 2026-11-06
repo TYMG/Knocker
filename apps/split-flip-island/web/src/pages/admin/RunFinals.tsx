@@ -218,7 +218,7 @@ function Choose({ bracket, final, step }: { bracket: Bracket; final: SFinal; ste
             <Typography sx={{ fontWeight: 700, mt: 2, mb: 1 }}>Pick the machine</Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {pool.map((m) => (
-                <Button key={m.machineId} variant="outlined" sx={{ minHeight: 44 }} onClick={() => dispatch(sample.finalsChoose({ bracket, machineId: m.machineId }))}>
+                <Button key={m.machineId} variant="outlined" sx={{ minHeight: 48 }} onClick={() => dispatch(sample.finalsChoose({ bracket, machineId: m.machineId }))}>
                   {m.name}
                 </Button>
               ))}
@@ -232,7 +232,7 @@ function Choose({ bracket, final, step }: { bracket: Bracket; final: SFinal; ste
             <Typography sx={{ fontWeight: 700, mt: 2, mb: 1 }}>{machinePicked ? 'Pick a spot' : 'Or pick a spot in the play order'}</Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {step.spotsLeft.map((n) => (
-                <Button key={n} variant="outlined" color="secondary" sx={{ minHeight: 44, minWidth: 72 }} onClick={() => dispatch(sample.finalsChoose({ bracket, spot: n }))}>
+                <Button key={n} variant="outlined" color="secondary" sx={{ minHeight: 48, minWidth: 72 }} onClick={() => dispatch(sample.finalsChoose({ bracket, spot: n }))}>
                   Play {ordinal(n)}
                 </Button>
               ))}

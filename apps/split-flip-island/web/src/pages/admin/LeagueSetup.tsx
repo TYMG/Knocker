@@ -273,7 +273,7 @@ function StartOver({ onSampleStartOver }: { onSampleStartOver: () => void }) {
             <TextField label="Your admin password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
           )}
           {failed && <Alert severity="error">{failed}</Alert>}
-          <Button variant="contained" color="error" disabled={!ready || busy} onClick={go} sx={{ minHeight: 44 }}>
+          <Button variant="contained" color="error" disabled={!ready || busy} onClick={go} sx={{ minHeight: 48 }}>
             {busy ? 'Deleting…' : 'Start over'}
           </Button>
         </Stack>

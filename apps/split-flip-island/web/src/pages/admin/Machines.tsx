@@ -247,7 +247,7 @@ export default function Machines() {
                 />
               );
             })}
-            <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setAddingLocation(true)} sx={{ minHeight: 44, borderRadius: 22 }}>
+            <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setAddingLocation(true)} sx={{ minHeight: 48, borderRadius: 22 }}>
               Add a location
             </Button>
           </Stack>
@@ -263,10 +263,10 @@ export default function Machines() {
                   <Row key={m.machineId}>
                     <MachineArt machine={m} size={48} />
                     <RowText primary={m.name} secondary={`${inPlayNote(league, m.machineId)}${m.guide ? '' : '. No guide yet'}`} />
-                    <Button onClick={() => setGuideFor(m.machineId)} aria-label={`Guide for ${m.name}`} sx={{ minHeight: 44, flexShrink: 0 }}>
+                    <Button onClick={() => setGuideFor(m.machineId)} aria-label={`Guide for ${m.name}`} sx={{ minHeight: 48, flexShrink: 0 }}>
                       Guide
                     </Button>
-                    <Button onClick={() => { setRemoving(m); setRemoveOpen(true); }} aria-label={`Remove ${m.name}`} sx={{ minHeight: 44, flexShrink: 0, mr: -1 }}>
+                    <Button onClick={() => { setRemoving(m); setRemoveOpen(true); }} aria-label={`Remove ${m.name}`} sx={{ minHeight: 48, flexShrink: 0, mr: -1 }}>
                       Remove
                     </Button>
                   </Row>
@@ -302,7 +302,7 @@ export default function Machines() {
                   <Button variant="outlined" onClick={() => {
                     dispatch(sample.restoreMachine(m.machineId));
                     dispatch(showToast(`${m.name} is back. It can be picked for a week again.`));
-                  }} aria-label={`Put back ${m.name}`} sx={{ minHeight: 44, flexShrink: 0 }}>
+                  }} aria-label={`Put back ${m.name}`} sx={{ minHeight: 48, flexShrink: 0 }}>
                     Put back
                   </Button>
                 </Row>

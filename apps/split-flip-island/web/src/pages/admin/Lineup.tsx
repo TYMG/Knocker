@@ -95,7 +95,7 @@ export default function Lineup() {
   }
 
   return (
-    <Page title={`Week ${week.week} machines`} subtitle={`Pick which machines at ${place.name} are in play this week.`} back={ADMIN_HOME}>
+    <Page width="split" title={`Week ${week.week} machines`} subtitle={`Pick which machines at ${place.name} are in play this week.`} back={ADMIN_HOME}>
       <Stack spacing={2}>
         <ToggleButtonGroup
           exclusive
@@ -103,7 +103,7 @@ export default function Lineup() {
           value={week.week}
           onChange={(_, next: number | null) => next && setChosen(next)}
           aria-label="Week to show"
-          sx={choiceSx}
+          sx={[choiceSx, { maxWidth: 720 }]}
         >
           {shownWeeks.map((w) => (
             <ToggleButton key={w.week} value={w.week}>
@@ -117,12 +117,14 @@ export default function Lineup() {
         {machines.length === 0 ? (
           <EmptyNote>There are no machines at {place.name} yet.</EmptyNote>
         ) : (
-          <Card>
+          // One list on a phone; two columns on an iPad held sideways or a computer. Each row draws its
+          // top line and the card clips the first one, so the lines stay right in either layout.
+          <Card sx={{ overflow: 'hidden', display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' } }}>
             {machines.map((m) => {
               const inPlay = week.machineIds.includes(m.machineId) && !week.out[m.machineId] && !isDown(week, m.machineId);
               const canPull = open && week.machineIds.includes(m.machineId) && !week.out[m.machineId] && (week.down?.[m.machineId]?.length ?? 0) > 0;
               return (
-                <Box key={m.machineId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.5, '& + &': { borderTop: 1, borderColor: 'divider' } }}>
+                <Box key={m.machineId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.5, mt: '-1px', borderTop: 1, borderColor: 'divider', '&:nth-of-type(odd)': { borderRight: { md: 1 }, borderRightColor: { md: 'divider' } } }}>
                   <MachineArt machine={m} />
                   <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                     <Typography sx={{ fontWeight: 700 }}>{m.name}</Typography>

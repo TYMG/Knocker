@@ -54,7 +54,7 @@ export function PhoneLinks({ team }: { team: STeam }) {
   return (
     <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 1, rowGap: 0.5 }}>
       {numbers.map((n) => (
-        <Button key={n.phone} component="a" href={telHref(n.phone)} startIcon={<PhoneIcon />} aria-label={`Call ${n.name || 'player'} at ${n.phone}`} sx={{ minHeight: 44, px: 1, ml: -1, whiteSpace: 'nowrap' }}>
+        <Button key={n.phone} component="a" href={telHref(n.phone)} startIcon={<PhoneIcon />} aria-label={`Call ${n.name || 'player'} at ${n.phone}`} sx={{ minHeight: 48, px: 1, ml: -1, whiteSpace: 'nowrap' }}>
           {n.name ? `${n.name}: ` : ''}
           {n.phone}
         </Button>

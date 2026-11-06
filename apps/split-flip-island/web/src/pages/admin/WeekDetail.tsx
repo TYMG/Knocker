@@ -92,7 +92,7 @@ function MachineSection({ league, week, m, show }: { league: SampleState; week: 
           </Card>
           {/* Nothing more to show when the best scores already are every game. */}
           {(open || all.length > best.length) && (
-            <Button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={`games-${m.machineId}`} endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />} sx={{ mt: 0.5, minHeight: 44 }}>
+            <Button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={`games-${m.machineId}`} endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />} sx={{ mt: 0.5, minHeight: 48 }}>
               {open ? `Show the top ${TOP} only` : `Show all ${count(all.length, 'game')}`}
             </Button>
           )}

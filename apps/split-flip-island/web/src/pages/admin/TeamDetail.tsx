@@ -145,10 +145,10 @@ export default function TeamDetail() {
           <LinkSeats team={team} />
           <Stack direction="row" spacing={1.5}>
             {/* Hidden until asked for, so the numbers are not on screen at the bar by accident. */}
-            <Button variant="outlined" onClick={() => setPhonesShown((shown) => !shown)} aria-expanded={phonesShown} sx={{ minHeight: 44, flex: '1 1 auto', whiteSpace: 'nowrap' }}>
+            <Button variant="outlined" onClick={() => setPhonesShown((shown) => !shown)} aria-expanded={phonesShown} sx={{ minHeight: 48, flex: '1 1 auto', whiteSpace: 'nowrap' }}>
               {phonesShown ? 'Hide phone numbers' : 'Show phone numbers'}
             </Button>
-            <Button variant="outlined" onClick={() => setResetOpen(true)} sx={{ minHeight: 44, flex: '1 1 auto', whiteSpace: 'nowrap' }}>
+            <Button variant="outlined" onClick={() => setResetOpen(true)} sx={{ minHeight: 48, flex: '1 1 auto', whiteSpace: 'nowrap' }}>
               Reset PIN
             </Button>
           </Stack>
@@ -158,10 +158,10 @@ export default function TeamDetail() {
             </Box>
           )}
           <Stack direction="row" spacing={1.5} sx={{ mt: 1.5 }}>
-            <Button variant="outlined" color="inherit" onClick={() => { setNewName(team.teamName); setRenameWhy(''); setRenameFailed(''); setRenaming(true); }} sx={{ minHeight: 44, flex: '1 1 auto', whiteSpace: 'nowrap' }}>
+            <Button variant="outlined" color="inherit" onClick={() => { setNewName(team.teamName); setRenameWhy(''); setRenameFailed(''); setRenaming(true); }} sx={{ minHeight: 48, flex: '1 1 auto', whiteSpace: 'nowrap' }}>
               Rename team
             </Button>
-            <Button variant="outlined" color="inherit" disabled={!team.photo || team.photo.startsWith('data:')} onClick={() => setHidingPhoto(true)} sx={{ minHeight: 44, flex: '1 1 auto', whiteSpace: 'nowrap' }}>
+            <Button variant="outlined" color="inherit" disabled={!team.photo || team.photo.startsWith('data:')} onClick={() => setHidingPhoto(true)} sx={{ minHeight: 48, flex: '1 1 auto', whiteSpace: 'nowrap' }}>
               Take photo down
             </Button>
           </Stack>
@@ -169,7 +169,7 @@ export default function TeamDetail() {
           <NoShows teamId={team.teamId} />
           <Subs league={league} teamId={team.teamId} />
           <Withdraw teamId={team.teamId} />
-          <Link component={RouterLink} to={`/teams/${team.teamId}`} sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, mt: 0.5, fontWeight: 700 }}>
+          <Link component={RouterLink} to={`/teams/${team.teamId}`} sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, mt: 0.5, fontWeight: 700 }}>
             See the public team page
           </Link>
         </Box>
@@ -341,7 +341,7 @@ function Withdraw({ teamId }: { teamId: string }) {
   }
   return (
     <>
-      <Button color="secondary" variant="outlined" onClick={() => setOpen(true)} sx={{ mt: 1.5, minHeight: 44 }}>
+      <Button color="secondary" variant="outlined" onClick={() => setOpen(true)} sx={{ mt: 1.5, minHeight: 48 }}>
         {t.eliminated ? 'Remove from the standings entirely' : 'Withdraw this team'}
       </Button>
       <ReasonDialog

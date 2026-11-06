@@ -127,7 +127,7 @@ export default function Weeks() {
               </CardActionArea>
               {reopenable?.week === week.week && (
                 <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.5, px: 2, py: 1.25, borderTop: 1, borderColor: 'divider' }}>
-                  <Button variant="outlined" onClick={() => setReopenOpen(true)} sx={{ minHeight: 44 }}>
+                  <Button variant="outlined" onClick={() => setReopenOpen(true)} sx={{ minHeight: 48 }}>
                     Reopen {weekLabel(week.week).toLowerCase()}
                   </Button>
                   <Typography variant="body2" color="textSecondary" sx={{ flex: '1 1 160px' }}>
@@ -232,7 +232,7 @@ function Recalculate() {
       </Typography>
       <Button
         variant="outlined"
-        sx={{ mt: 1.25, minHeight: 44 }}
+        sx={{ mt: 1.25, minHeight: 48 }}
         onClick={() => {
           dispatch(sample.recalculateSeason());
           dispatch(showToast(`Season standings worked out again with ${teams} teams.`));

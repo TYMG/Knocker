@@ -77,7 +77,7 @@ export default function Waitlist() {
                       <Tag tone={p.score >= 6 ? 'good' : 'plain'}>{p.score} of 10</Tag>
                     </Box>
                     <Together lines={p.together} />
-                    <Button variant="outlined" onClick={() => setConfirm({ a: p.a, b: p.b })} sx={{ alignSelf: 'flex-start', minHeight: 44 }}>Pair up</Button>
+                    <Button variant="outlined" onClick={() => setConfirm({ a: p.a, b: p.b })} sx={{ alignSelf: 'flex-start', minHeight: 48 }}>Pair up</Button>
                   </Stack>
                 </Box>
               ))}

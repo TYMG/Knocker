@@ -99,7 +99,7 @@ export default function NightSettings() {
                     </Typography>
                   )}
                 </Box>
-                <Button variant="outlined" onClick={() => startChange(which)} aria-label={`Change the ${which === 'opensAt' ? 'opening' : 'closing'} time`} sx={{ minHeight: 44, flexShrink: 0 }}>
+                <Button variant="outlined" onClick={() => startChange(which)} aria-label={`Change the ${which === 'opensAt' ? 'opening' : 'closing'} time`} sx={{ minHeight: 48, flexShrink: 0 }}>
                   Change
                 </Button>
               </Box>
@@ -191,7 +191,7 @@ export default function NightSettings() {
               slotProps={{ select: { MenuProps: { slotProps: { paper: { sx: { maxHeight: 320 } } } } } }}
             >
               {choices(changing).map((t) => (
-                <MenuItem key={t} value={t} sx={{ minHeight: 44 }}>
+                <MenuItem key={t} value={t} sx={{ minHeight: 48 }}>
                   {clockLabel(t)}
                 </MenuItem>
               ))}

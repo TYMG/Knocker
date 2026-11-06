@@ -13,7 +13,7 @@ import Typography from '@mui/material/Typography';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import { useAppDispatch, useLeague, useMe } from '../hooks';
-import { gameLabel, isDown, machineStats, playTime, SEASON_HIGH_BONUS, seasonOver, findMachine, lineFor, linesView, machineBoard, nightStatus, placeInLine, scoreList, scoreSpread, seasonHigh, team, weekLabel, weekOf } from '../sample/league';
+import { gameLabel, gameTimes, isDown, machineStats, playLabel, playTime, SEASON_HIGH_BONUS, seasonOver, findMachine, lineFor, linesView, machineBoard, nightStatus, placeInLine, scoreList, scoreSpread, seasonHigh, team, weekLabel, weekOf } from '../sample/league';
 import { clock } from '../sample/time';
 import { sample } from '../sample/slice';
 import { showToast } from '../store';
@@ -276,9 +276,19 @@ export default function Machine() {
                             </Typography>
                           )}
                         </Box>
+                        {/* Matt, Nov 5: three short lines, not one long one. The times are the best game's. */}
                         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                          {out ? `Does not count, ${games}` : `${r.points} ${r.points === 1 ? 'pt' : 'pts'}, ${games}`}{r.best.playMs ? ` · best game ${gameLabel(r.best)}` : ''}
+                          {out ? `Does not count, ${games}` : `${r.points} ${r.points === 1 ? 'pt' : 'pts'}, ${games}`}
                         </Typography>
+                        {(() => {
+                          const t = gameTimes(r.best);
+                          return t.started && t.ms ? (
+                            <>
+                              <Typography variant="body2" sx={{ color: 'text.secondary' }}>Time: {clock(t.started)} – {clock(t.finished)}</Typography>
+                              <Typography variant="body2" sx={{ color: 'text.secondary' }}>Elapsed time: {playLabel(t.ms)}</Typography>
+                            </>
+                          ) : null;
+                        })()}
                       </Box>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, ml: 'auto', flexShrink: 0 }}>

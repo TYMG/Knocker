@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import Box from '@mui/material/Box';
 import Dialog from '@mui/material/Dialog';
-import Fab from '@mui/material/Fab';
 import Link from '@mui/material/Link';
 import IconButton from '@mui/material/IconButton';
 import Tab from '@mui/material/Tab';
@@ -62,17 +61,14 @@ export default function HowToPlay() {
   // Not on the admin pages, and Wrapped covers the whole screen anyway.
   if (pathname.startsWith('/admin') || pathname === '/wrapped') return null;
 
-  const tabs = me.isTeam || me.isAdmin;
-  const bottom = !wide && tabs ? 'calc(env(safe-area-inset-bottom) + 72px)' : 24;
-
+  // Nov 6 (responsive pass): in the top bar, beside Settings, so it never covers the page.
   return (
     <>
-      <Fab
+      <IconButton
         aria-label="How to play, lines and scoring"
         onClick={() => { setOpen(0); setPulse(false); markSeen(); }}
-        size="medium"
         sx={{
-          position: 'fixed', right: 16, bottom, zIndex: 1250,
+          width: 36, height: 36, mx: 0.5, flexShrink: 0,
           bgcolor: colors.coral, color: colors.black, border: `2px solid ${colors.black}`,
           '&:hover': { bgcolor: colors.lime },
           ...(pulse && !calm && {
@@ -84,8 +80,8 @@ export default function HowToPlay() {
           })
         }}
       >
-        <QuestionMarkIcon />
-      </Fab>
+        <QuestionMarkIcon fontSize="small" />
+      </IconButton>
       {open !== null && <HelpModal start={open} onClose={() => setOpen(null)} calm={calm} />}
     </>
   );

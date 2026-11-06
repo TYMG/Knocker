@@ -7,7 +7,11 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 
 /**
  * The frame every page sits in: an optional back link, the page title, an optional line under
- * it, then the page's content. Phone pages use the default width; tables for big screens use "wide".
+ * it, then the page's content.
+ *
+ * Widths follow the rule of three (Matt, Nov 6): a phone is the main design; an iPad in portrait
+ * (600px up) gets one 720px column; an iPad in landscape or a computer (900px up) gets two
+ * columns in a 1,200px page, for pages that use "split" (ui/Split.tsx). "wide" is for tables.
  */
 export default function Page({
   title, subtitle, back, width = 'phone', action, children
@@ -15,13 +19,13 @@ export default function Page({
   title?: ReactNode;
   subtitle?: ReactNode;
   back?: { to: string; label: string };
-  width?: 'phone' | 'wide';
+  width?: 'phone' | 'split' | 'wide';
   /** A small control shown to the right of the title. */
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <Box sx={{ maxWidth: width === 'wide' ? 1100 : 560, mx: 'auto' }}>
+    <Box sx={{ maxWidth: width === 'phone' ? { xs: 560, sm: 720 } : { xs: 560, sm: 720, md: 1200 }, mx: 'auto' }}>
       {back && (
         <Link component={RouterLink} to={back.to} underline="hover" sx={{ display: 'inline-flex', alignItems: 'center', ml: -0.75, mb: 1.5, fontWeight: 700 }}>
           <ChevronLeftIcon fontSize="small" />

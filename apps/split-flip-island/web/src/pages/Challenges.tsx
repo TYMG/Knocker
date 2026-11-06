@@ -30,6 +30,7 @@ import Page from '../ui/Page';
 import { Row, RowCard, RowText } from '../ui/Rows';
 import ScoreDisplay from '../ui/ScoreDisplay';
 import Section from '../ui/Section';
+import Split from '../ui/Split';
 import Tag from '../ui/Tag';
 import TeamAvatar, { TeamLink } from '../ui/TeamAvatar';
 import { useTopOfPage } from './useTopOfPage';
@@ -173,8 +174,9 @@ export default function Challenges() {
   const note = (t: STeam) => (t.firstWeek > night.week.week ? ` (starts week ${t.firstWeek})` : league.checkIns[t.teamId] ? '' : ' (not here tonight)');
 
   return (
-    <Page title="Challenges" subtitle="Pick a team and a machine, and put up to 10 of the points you have on it. Best score tonight wins, and the loser's points go to the winner. One challenge a night between any two teams.">
+    <Page width="split" title="Challenges" subtitle="Pick a team and a machine, and put up to 10 of the points you have on it. Best score tonight wins, and the loser's points go to the winner. One challenge a night between any two teams.">
       <Stack spacing={4}>
+        <Split spacing={4} left={<>
         <Box>
           <Button variant="contained" color="secondary" size="large" fullWidth disabled={!night.open || machines.length === 0 || most < 1} onClick={start}>
             Challenge a team
@@ -259,7 +261,7 @@ export default function Challenges() {
             </Stack>
           </Section>
         )}
-
+        </>} right={<>
         {lists.live.length > 0 && (
           <Section title="Live tonight">
             <Stack spacing={1.5}>
@@ -303,6 +305,7 @@ export default function Challenges() {
         )}
 
         <ChallengeChampionRace myTeamId={myTeamId} />
+        </>} />
 
         {nothing && <EmptyNote>No challenges yet. {night.open ? 'Be the first: pick a team and a machine, and see who posts the better score.' : 'They start on league night.'}</EmptyNote>}
       </Stack>

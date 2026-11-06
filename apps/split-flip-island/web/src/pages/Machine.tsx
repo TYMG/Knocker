@@ -25,6 +25,7 @@ import ScoreDisplay from '../ui/ScoreDisplay';
 import ShareButton from '../ui/ShareButton';
 import MachineStats from '../ui/MachineStats';
 import AllTimeRecords from '../ui/AllTimeRecords';
+import Split from '../ui/Split';
 import MachineGuide from '../ui/MachineGuide';
 import { MachineReportNote, ReportMachineButton } from '../ui/MachineReports';
 import ScorePhoto from '../ui/ScorePhoto';
@@ -154,6 +155,7 @@ export default function Machine() {
 
   return (
     <Page
+      width="split"
       title={
         <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <MachineArt machine={machine} size={88} />
@@ -181,7 +183,8 @@ export default function Machine() {
           <Tab value="all" label="All time" />
         </Tabs>
 
-        {tab === 'tonight' && (<>
+        {tab === 'tonight' && (() => {
+          const lineBlock = (<>
         {/* The line. A machine that is not in play has no line, so say why instead. */}
         {inPlay && line ? (
           <Section title={`The line (${line.teams.length})`}>
@@ -242,6 +245,8 @@ export default function Machine() {
           )
         )}
 
+          </>);
+          const numbers = (<>
         {/* Matt, Nov 5: the numbers first, so a glance shows what it takes to beat tonight's best. */}
         {stats.week && (
           <Section title={night.open ? 'Tonight in numbers' : `${weekLabel(week.week)} in numbers`}>
@@ -249,6 +254,8 @@ export default function Machine() {
           </Section>
         )}
 
+          </>);
+          const boardBlock = (<>
         <Section title={night.open ? 'Tonight on this machine' : `${weekLabel(week.week)} on this machine`}>
           {out && board.length > 0 && (
             <Typography sx={{ color: 'text.secondary', mb: 1.5 }}>
@@ -302,9 +309,13 @@ export default function Machine() {
           )}
         </Section>
 
-        </>)}
+          </>);
+          // Two columns from 900px (Matt, Nov 6): the line and the board on the left, the numbers on the right.
+          return <Split left={<>{lineBlock}{boardBlock}</>} right={numbers} phone={<>{lineBlock}{numbers}{boardBlock}</>} />;
+        })()}
 
-        {tab === 'season' && (<>
+        {tab === 'season' && (() => {
+          const highBlock = (<>
         <Section title="Season high score" aside={`Worth ${SEASON_HIGH_BONUS} points`}>
           <Typography sx={{ color: 'text.secondary', mb: 1.5 }}>
             {seasonOver(league)
@@ -338,12 +349,16 @@ export default function Machine() {
           )}
         </Section>
 
+          </>);
+          const statsBlock = (<>
         {stats.season && (
           <Section title="Machine stats">
             <MachineStats season={stats.season} weekLabel="" time={{ season: playTime(league).byMachine.get(machine.machineId) }} />
           </Section>
         )}
 
+          </>);
+          const charts = (<>
         <Section title="Where scores land">
           {spread ? (
             <Card sx={{ p: 2 }}>
@@ -371,6 +386,8 @@ export default function Machine() {
           </Section>
         )}
 
+          </>);
+          const every = (<>
         <EveryScore
           key={machine.machineId}
           machineName={machine.name}
@@ -378,7 +395,9 @@ export default function Machine() {
           startWeek={weeksWithScores.includes(week.week) ? week.week : weeksWithScores[0]}
           myId={myId}
         />
-        </>)}
+          </>);
+          return <Split left={<>{highBlock}{statsBlock}{every}</>} right={charts} phone={<>{highBlock}{statsBlock}{charts}{every}</>} />;
+        })()}
 
         {tab === 'all' && <AllTimeRecords machineName={machine.name} />}
       </Stack>

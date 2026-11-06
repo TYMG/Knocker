@@ -5,6 +5,7 @@
 // A team is in one line at a time, and leaves it on its own when it submits a score there.
 
 import PushToggle from '../ui/PushToggle';
+import Split from '../ui/Split';
 import { Link as RouterLink } from 'react-router';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -200,27 +201,33 @@ export default function Lines() {
 
   return (
     <Page
+      width="split"
       title="Lines"
       subtitle={mine ? 'You are signed up. When it is your turn, play one game and submit it. Want another go? Sign up again at the back of the line.' : 'Sign up for a machine before you play it. One line at a time, one game per turn.'}
     >
       <Stack spacing={1.5}>
-        {mine ? (
-          <MyLineCard mine={mine} />
-        ) : (
-          <Card role="status" sx={{ p: 2 }}>
-            <Typography variant="h4" component="p">
-              You are not in a line
-            </Typography>
-            <Typography sx={{ color: 'text.secondary' }}>Pick a machine below to sign up. One line at a time.</Typography>
-          </Card>
-        )}
-        <HowLinesWork />
+        {/* Nov 6: your place and how lines work side by side from 900px, then every machine's line in a grid. */}
+        <Split spacing={1.5} ratio="1fr 1fr"
+          left={mine ? (
+            <MyLineCard mine={mine} />
+          ) : (
+            <Card role="status" sx={{ p: 2 }}>
+              <Typography variant="h4" component="p">
+                You are not in a line
+              </Typography>
+              <Typography sx={{ color: 'text.secondary' }}>Pick a machine below to sign up. One line at a time.</Typography>
+            </Card>
+          )}
+          right={<HowLinesWork />}
+        />
         {lines.length === 0 && <EmptyNote>No machines are picked for tonight yet.</EmptyNote>}
-        {lines.map((line) => (
-          <Slide key={line.machine.machineId}>
-            <LineCard line={line} mine={mine} myTeamId={me.team.teamId} onLeave={leave} />
-          </Slide>
-        ))}
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5, alignItems: 'start' }}>
+          {lines.map((line) => (
+            <Slide key={line.machine.machineId}>
+              <LineCard line={line} mine={mine} myTeamId={me.team.teamId} onLeave={leave} />
+            </Slide>
+          ))}
+        </Box>
       </Stack>
     </Page>
   );

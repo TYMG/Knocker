@@ -9,6 +9,7 @@
 //   - league night closed: how the week ended, with the line and submit parts hidden.
 
 import { LatestRecap, TeamRecapList } from '../ui/Recaps';
+import Split from '../ui/Split';
 import PlayerNames from '../ui/PlayerNames';
 import { TeamProfile } from './TeamPage';
 import { AskFromSubList } from '../ui/SubList';
@@ -393,7 +394,7 @@ export default function TeamHome() {
     const next = weekOf(league, week.week + 1);
     const posted = (row?.games ?? 0) > 0;
     return (
-      <Page>
+      <Page width="split">
         <Stack spacing={3}>
           <Header team={team}>
             <Typography sx={{ color: 'text.secondary' }}>{weekLine}</Typography>
@@ -401,7 +402,8 @@ export default function TeamHome() {
           {pinPrompt}
           <HomeTabs tab={tab} onChange={setTab} tonightLabel={weekLabel(week.week)} />
           {tab === 'tonight' && (
-          <>
+            <Split
+              left={<>
           {/* Check-in opens a little before the night does. */}
           {checkInWindow(league).open && !league.checkIns[team.teamId] && <CheckInCard teamId={team.teamId} />}
           <Card sx={{ p: 2 }}>
@@ -430,20 +432,43 @@ export default function TeamHome() {
               See the standings
             </Button>
           </Card>
-          {challengesRow}
-          {played}
-          {justHappened}
-          </>
+              {played}</>}
+              right={<>{challengesRow}{justHappened}<LatestRecap teamId={team.teamId} /></>}
+              phone={<>
+          {/* Check-in opens a little before the night does. */}
+          {checkInWindow(league).open && !league.checkIns[team.teamId] && <CheckInCard teamId={team.teamId} />}
+          <Card sx={{ p: 2 }}>
+            <Typography sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
+              {weekLabel(week.week)} is closed. Scores open at {clockLabel(league.night.opensAt)} on league night.
+            </Typography>
+            <Typography sx={{ mt: 1 }}>
+              {row && posted ? (
+                <>
+                  You finished{' '}
+                  <Box component="strong" sx={{ color: 'primary.main' }}>
+                    {place}
+                  </Box>{' '}
+                  with {pointsText(row.points)}.
+                </>
+              ) : (
+                'You did not post a score that week.'
+              )}
+            </Typography>
+            {next && (
+              <Typography sx={{ color: 'text.secondary', mt: 0.5 }}>
+                Next up: {next.week >= 9 ? 'finals night' : `week ${next.week}`}, {longDate(next.date)}.
+              </Typography>
+            )}
+            <Button component={RouterLink} to="/standings" variant="contained" color="secondary" size="large" fullWidth sx={{ mt: 2 }}>
+              See the standings
+            </Button>
+          </Card>
+              {challengesRow}{played}{justHappened}<LatestRecap teamId={team.teamId} /></>}
+            />
           )}
-          {tab === 'doc' && (
-            <>
-              <DrCheckUp teamId={team.teamId} week={week.week} />
-              <LoveDr teamId={team.teamId} />
-            </>
-          )}
-          {tab === 'tonight' && <LatestRecap teamId={team.teamId} />}
+          {tab === 'doc' && <Split left={<DrCheckUp teamId={team.teamId} week={week.week} />} right={<LoveDr teamId={team.teamId} />} />}
           {tab === 'season' && <SeasonTab team={team} />}
-          {tab === 'recaps' && <TeamRecapList teamId={team.teamId} />}
+          {tab === 'recaps' && <Box sx={{ maxWidth: 760 }}><TeamRecapList teamId={team.teamId} /></Box>}
         </Stack>
       </Page>
     );
@@ -462,7 +487,7 @@ export default function TeamHome() {
         : `You are ${placeInLine(myLine.position)} for ${myLine.machine.name}`;
 
   return (
-    <Page>
+    <Page width="split">
       <Stack spacing={3}>
         <Header team={team}>
           <Typography sx={{ color: 'text.secondary' }}>{weekLine}</Typography>
@@ -478,8 +503,8 @@ export default function TeamHome() {
         {!tonight.checkedInAt && <CheckInCard teamId={team.teamId} />}
         <HomeTabs tab={tab} onChange={setTab} tonightLabel="Tonight" />
 
-        {tab === 'tonight' && (
-        <>
+        {tab === 'tonight' && (() => {
+          const placeCard = (
         <Card sx={{ p: 2 }}>
           <Typography component="p" sx={{ fontSize: '1.2rem', fontWeight: 700, lineHeight: 1.3 }}>
             Tonight so far:{' '}
@@ -498,8 +523,8 @@ export default function TeamHome() {
             )}
           </Typography>
         </Card>
-
-        {challengesRow}
+          );
+          const lineBlock = (<>
 
         <ActionCard
           to="/lines"
@@ -516,7 +541,8 @@ export default function TeamHome() {
             Post your score on {turnMachine}
           </Button>
         )}
-
+          </>);
+          const stillToPlay = (
         <Section title={`Still to play tonight (${tonight.toPlay.length})`}>
           {tonight.toPlay.length === 0 ? (
             <EmptyNote>Every machine played. Go again to beat your best.</EmptyNote>
@@ -548,23 +574,22 @@ export default function TeamHome() {
             </RowCard>
           )}
         </Section>
+          );
+          // Two columns on an iPad in landscape or a computer: your night on the left, what
+          // comes to you on the right (Matt, Nov 6). One column keeps the phone order.
+          return (
+            <Split
+              left={<>{placeCard}{lineBlock}{stillToPlay}{played}</>}
+              right={<>{challengesRow}{justHappened}<LatestRecap teamId={team.teamId} /></>}
+              phone={<>{placeCard}{challengesRow}{lineBlock}{stillToPlay}{played}{justHappened}<LatestRecap teamId={team.teamId} /></>}
+            />
+          );
+        })()}
 
-        {played}
-        {justHappened}
-        </>
-        )}
+        {tab === 'doc' && <Split left={<><DrPrescription teamId={team.teamId} /><DrNotes teamId={team.teamId} /></>} right={<LoveDr teamId={team.teamId} />} />}
 
-        {tab === 'doc' && (
-          <>
-            <DrPrescription teamId={team.teamId} />
-            <DrNotes teamId={team.teamId} />
-            <LoveDr teamId={team.teamId} />
-          </>
-        )}
-
-        {tab === 'tonight' && <LatestRecap teamId={team.teamId} />}
         {tab === 'season' && <SeasonTab team={team} />}
-        {tab === 'recaps' && <TeamRecapList teamId={team.teamId} />}
+        {tab === 'recaps' && <Box sx={{ maxWidth: 760 }}><TeamRecapList teamId={team.teamId} /></Box>}
       </Stack>
     </Page>
   );

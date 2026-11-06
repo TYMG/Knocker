@@ -164,12 +164,14 @@ export default function PlayerLayout() {
             {wide && tabs && (
               <Tabs value={current === -1 ? false : current} textColor="inherit" slotProps={{ indicator: { sx: { bgcolor: 'common.black', height: 3 } } }}>
                 {nav.map((n) => (
-                  <Tab key={n.label} label={n.label} component={RouterLink} to={n.to} />
+                  // Big enough to tap on an iPad in landscape (Nov 6).
+                  <Tab key={n.label} label={n.label} component={RouterLink} to={n.to} sx={{ minHeight: 56, px: { md: 2, lg: 2.5 }, fontSize: '1rem' }} />
                 ))}
               </Tabs>
             )}
             <Box sx={{ flexGrow: 1 }} />
             <ApprovalCheer />
+            <HowToPlay />
             <Tooltip title="Settings">
               <IconButton component={RouterLink} to="/settings" color="inherit" aria-label="Settings" aria-current={pathname === '/settings' ? 'page' : undefined}>
                 <SettingsIcon />
@@ -243,7 +245,6 @@ export default function PlayerLayout() {
       <Toaster />
       <TourDrawer />
       <StoryCard />
-      <HowToPlay />
       <TurnAlerts />
       <BadgeWatcher />
       <FirstWatcher />

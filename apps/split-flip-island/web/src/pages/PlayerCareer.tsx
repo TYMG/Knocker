@@ -21,6 +21,7 @@ import EmptyNote from '../ui/EmptyNote';
 import Page from '../ui/Page';
 import { Row, RowCard, RowText } from '../ui/Rows';
 import Section from '../ui/Section';
+import Split from '../ui/Split';
 import Tag from '../ui/Tag';
 import { useTopOfPage } from './useTopOfPage';
 
@@ -65,7 +66,7 @@ export default function PlayerCareer() {
   const pronouns = player.pronouns ? ` (${player.pronouns})` : '';
 
   return (
-    <Page title={`${player.name}${pronouns}`} subtitle={mine ? 'Your career. It follows you to every team and season.' : 'Their career across teams and seasons.'}>
+    <Page width="split" title={`${player.name}${pronouns}`} subtitle={mine ? 'Your career. It follows you to every team and season.' : 'Their career across teams and seasons.'}>
       <Stack spacing={4}>
         {player.private && <Tag tone="warn">Private: only {mine ? 'you' : 'they'} can see this</Tag>}
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1 }}>
@@ -74,6 +75,40 @@ export default function PlayerCareer() {
           <Tile label="Titles" value={String(totals.titles)} />
         </Box>
 
+        <Split
+          spacing={4}
+          left={<>
+        <Section title="Seasons">
+          {seasons.length === 0 ? <EmptyNote>No seasons yet.</EmptyNote> : (
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', xl: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5 }}>
+              {seasons.map((x) => (
+                <Card key={`${x.seasonId}-${x.teamId}`} sx={{ p: 2 }} data-testid="career-season">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
+                    <Box component="img" src={x.teamPhoto} alt="" sx={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+                    <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                      <Typography variant="overline" color="textSecondary" sx={{ lineHeight: 1.4 }}>{x.title}</Typography>
+                      <Link component={RouterLink} to={x.current ? `/teams/${x.teamId}` : `/seasons/${x.seasonId}`} sx={{ display: 'block', fontWeight: 700 }}>{x.teamName}</Link>
+                    </Box>
+                    {x.finish && <Tag tone={x.finish === 'Champions' ? 'live' : 'good'}>{x.finish}</Tag>}
+                  </Box>
+                  <Typography>
+                    {x.partner ? `With ${x.partner}. ` : ''}
+                    {x.rank ? `${ordinal(x.rank)} of ${x.of}${x.current ? ' so far' : ''}, ${x.points} points. ` : ''}
+                    {x.games} {x.games === 1 ? 'game' : 'games'}.
+                  </Typography>
+                </Card>
+              ))}
+            </Box>
+          )}
+        </Section>
+        {subs.length > 0 && (
+          <Section title="Subbed for">
+            {subs.map((x, i) => <Typography key={i}>{x.teamName}, week {x.week} ({x.title})</Typography>)}
+            <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>Listed, not counted: the night belongs to the team.</Typography>
+          </Section>
+        )}
+          </>}
+          right={<>
         <Section title="Badges">
           <BadgeTabs
             earnedCount={earnedCount}
@@ -95,10 +130,45 @@ export default function PlayerCareer() {
             )}
           />
         </Section>
-
+        {machines.length > 0 && (
+          <Section title="Machines, every season">
+            <RowCard>
+              {machines.map((m) => (
+                <Row key={m.name}>
+                  <RowText primary={m.name} secondary={`Best ${shortScore(m.best)}, ${m.season}`} />
+                  <Typography sx={{ fontWeight: 700, flexShrink: 0 }}>{m.games} {m.games === 1 ? 'game' : 'games'}</Typography>
+                </Row>
+              ))}
+            </RowCard>
+            <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>The team's games, credited to both partners.</Typography>
+          </Section>
+        )}
+          </>}
+          phone={<>
+        <Section title="Badges">
+          <BadgeTabs
+            earnedCount={earnedCount}
+            progress={progress}
+            earned={(
+              <Stack spacing={2}>
+                <Box data-testid="career-badges">
+                  <Typography variant="overline" color="textSecondary">Career</Typography>
+                  <BadgeList badges={careerBadges} final share={mine ? { who: player.name, photo: seasons[0]?.teamPhoto } : undefined} />
+                </Box>
+                {/* A team's badges belong to the team: each set says which team, which season. */}
+                {withBadges.map((x) => (
+                  <Box key={`${x.seasonId}-${x.teamId}`} data-testid="team-badges">
+                    <Typography variant="overline" color="textSecondary">With {x.teamName} · {x.title}</Typography>
+                    <BadgeList badges={x.badges} compact final={!x.current} limit={6} />
+                  </Box>
+                ))}
+              </Stack>
+            )}
+          />
+        </Section>
         <Section title="Seasons">
           {seasons.length === 0 ? <EmptyNote>No seasons yet.</EmptyNote> : (
-            <Stack spacing={1.5}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', xl: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5 }}>
               {seasons.map((x) => (
                 <Card key={`${x.seasonId}-${x.teamId}`} sx={{ p: 2 }} data-testid="career-season">
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
@@ -116,10 +186,9 @@ export default function PlayerCareer() {
                   </Typography>
                 </Card>
               ))}
-            </Stack>
+            </Box>
           )}
         </Section>
-
         {machines.length > 0 && (
           <Section title="Machines, every season">
             <RowCard>
@@ -133,13 +202,14 @@ export default function PlayerCareer() {
             <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>The team's games, credited to both partners.</Typography>
           </Section>
         )}
-
         {subs.length > 0 && (
           <Section title="Subbed for">
             {subs.map((x, i) => <Typography key={i}>{x.teamName}, week {x.week} ({x.title})</Typography>)}
             <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>Listed, not counted: the night belongs to the team.</Typography>
           </Section>
         )}
+          </>}
+        />
       </Stack>
     </Page>
   );

@@ -18,6 +18,7 @@ import AccordionSummary from '@mui/material/AccordionSummary';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useLocation } from 'react-router';
 import Recaps from './Recaps';
+import Split from '../../ui/Split';
 import StandingsTable from '../../ui/StandingsTable';
 import { DrStandingsNote } from '../DrParts';
 import Switcher from './Switcher';
@@ -63,6 +64,9 @@ export default function Season() {
           switch right under it, the table, the weekly recaps (a tab per week) and Capture the flag (folded). */}
       <DrStandingsNote view="season" />
 
+      {/* From 1200px the race and the table sit side by side (Nov 6); below, the phone order. */}
+      <Split from="lg" ratio="1fr 1fr"
+        left={<>
       <Section title="The race, week by week">
         <Card sx={{ p: 2 }}>
           <Suspense fallback={<Box sx={{ height: 600 }} />}>
@@ -71,6 +75,8 @@ export default function Season() {
         </Card>
       </Section>
 
+        </>}
+        right={<>
       <div>
         <Switcher value={option} onChange={setOption} options={OPTIONS} label="How the season is scored" />
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1, maxWidth: 640 }}>
@@ -95,6 +101,9 @@ export default function Season() {
           </Typography>
         ))}
       </Section>
+
+        </>}
+      />
 
       <Section title="Weekly recaps">
         <Box id="recaps"><Recaps /></Box>

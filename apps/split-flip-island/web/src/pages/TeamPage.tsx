@@ -4,6 +4,7 @@
 
 import { Link as RouterLink, useLocation, useParams } from 'react-router';
 import { useState } from 'react';
+import Split from '../ui/Split';
 import { playersLine } from '../ui/players';
 import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
@@ -124,7 +125,7 @@ export default function TeamPage() {
   }
 
   return (
-    <Page title={header} subtitle={subtitle}>
+    <Page title={header} subtitle={subtitle} width="split">
       <TeamProfile team={team} isMine={isMine} />
     </Page>
   );
@@ -153,7 +154,7 @@ export function TeamProfile({ team, isMine }: { team: STeam; isMine: boolean }) 
           {canChallenge &&
             (night.open ? (
               <>
-                <Button component={RouterLink} to={`/challenges?team=${team.teamId}`} variant="contained" color="secondary" size="large" fullWidth>
+                <Button component={RouterLink} to={`/challenges?team=${team.teamId}`} variant="contained" color="secondary" size="large" fullWidth sx={{ maxWidth: { md: 420 } }}>
                   Challenge them
                 </Button>
                 {!league.checkIns[team.teamId] && (
@@ -167,6 +168,11 @@ export function TeamProfile({ team, isMine }: { team: STeam; isMine: boolean }) 
                 League night is closed. You can challenge them when the next night opens.
               </Typography>
             ))}
+        </Stack>
+        {/* Two columns from 900px (Matt, Nov 6): the season in order on the left, badges and machines to browse on the right. */}
+        <Split spacing={4}
+          left={<>
+          <Stack spacing={2}>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1, width: '100%' }}>
             <Tile label="Games played" value={String(stats.games)} />
             <Tile
@@ -177,7 +183,7 @@ export function TeamProfile({ team, isMine }: { team: STeam; isMine: boolean }) 
             <Tile label="Machine wins" value={String(stats.machineWins)} />
           </Box>
           <DrCouple teamId={team.teamId} />
-        </Stack>
+          </Stack>
 
         <TeamRecord teamId={team.teamId} mine={isMine} />
 
@@ -208,12 +214,16 @@ export function TeamProfile({ team, isMine }: { team: STeam; isMine: boolean }) 
 
         <HeadToHeadSection teamId={team.teamId} />
 
+          </>}
+          right={<>
         <Section title="Badges">
           <TeamBadges teamId={team.teamId} mine={isMine} />
         </Section>
 
         <MachinesSection team={team} bests={stats.bests} />
 
+          </>}
+        />
       </Stack>
   );
 }

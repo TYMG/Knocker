@@ -16,6 +16,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useLeague, useMe } from '../../hooks';
 import { lineCount, linesView, machine as machineOf, machineBoard, nightStatus, tonightRows, weekLabel, type BoardRow } from '../../sample/league';
 import { clock } from '../../sample/time';
+import Split from '../../ui/Split';
 import { DrStandingsNote } from '../DrParts';
 import type { SMachine } from '../../sample/types';
 import EmptyNote from '../../ui/EmptyNote';
@@ -90,9 +91,10 @@ export default function Tonight() {
   }));
   const firstOpen = boards.find((b) => !b.out)?.machine.machineId;
 
+  // Nov 6: from 900px, tonight's points on the left and the Doctor's note and machine boards on the right.
   return (
-    <Stack spacing={4}>
-      <DrStandingsNote view="tonight" />
+    <Split spacing={4} ratio="1fr 1fr"
+      left={<>
       <Section title={night.open ? "Tonight's points" : `${weekLabel(week.week)} points`}>
         {!night.open && (
           <Typography color="textSecondary" sx={{ mb: 1.5 }}>
@@ -109,11 +111,14 @@ export default function Tonight() {
         )}
       </Section>
 
+      </>}
+      right={<>
+      <DrStandingsNote view="tonight" />
       {boards.length === 0 ? (
         <EmptyNote>No machines are picked for {weekLabel(week.week).toLowerCase()} yet.</EmptyNote>
       ) : (
         // One column on phones and tablets, two side by side on a wide screen.
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 2, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', xl: 'repeat(2, minmax(0, 1fr))' }, gap: 2, alignItems: 'start' }}>
           {boards.map((b) => {
             const id = b.machine.machineId;
             const open = toggled[id] ?? id === firstOpen;
@@ -140,7 +145,58 @@ export default function Tonight() {
           })}
         </Box>
       )}
-    </Stack>
+      </>}
+      phone={<>
+      <DrStandingsNote view="tonight" />
+      <Section title={night.open ? "Tonight's points" : `${weekLabel(week.week)} points`}>
+        {!night.open && (
+          <Typography color="textSecondary" sx={{ mb: 1.5 }}>
+            {week.state === 'upcoming'
+              ? `The first league night has not started yet. Points show up here once it opens.`
+              : `The night is closed. These are the final points for ${weekLabel(week.week).toLowerCase()}.`}
+          </Typography>
+        )}
+        <StandingsTable rows={rows} myTeamId={myTeamId} since="in the last 20 minutes" />
+        {all.length > TOP && (
+          <Button variant="outlined" fullWidth onClick={() => setShowAll(!showAll)} aria-expanded={showAll} sx={{ mt: 1.5, minHeight: 44, maxWidth: { sm: 280 } }}>
+            {showAll ? `Show top ${TOP}` : `Show all ${all.length} teams`}
+          </Button>
+        )}
+      </Section>
+
+      {boards.length === 0 ? (
+        <EmptyNote>No machines are picked for {weekLabel(week.week).toLowerCase()} yet.</EmptyNote>
+      ) : (
+        // One column on phones and tablets, two side by side on a wide screen.
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', xl: 'repeat(2, minmax(0, 1fr))' }, gap: 2, alignItems: 'start' }}>
+          {boards.map((b) => {
+            const id = b.machine.machineId;
+            const open = toggled[id] ?? id === firstOpen;
+            const status = b.out
+              ? night.open ? 'Out tonight, does not count' : 'Was out, did not count'
+              : b.inLine > 0
+                ? lineCount(b.inLine)
+                : b.rows.length === 0
+                  ? 'No scores yet'
+                  : `${plural(b.rows.length, 'team has', 'teams have')} a score`;
+            return (
+              <MachineBoard
+                key={id}
+                machine={b.machine}
+                rows={b.rows}
+                status={status}
+                open={open}
+                onToggle={() => setToggled({ ...toggled, [id]: !open })}
+                myTeamId={myTeamId}
+                outNote={b.out ? `Out from ${clock(b.out.at)}: ${b.out.reason}. These scores do not count.` : undefined}
+                emptyNote={night.open ? 'No scores yet tonight.' : 'No scores that night.'}
+              />
+            );
+          })}
+        </Box>
+      )}
+      </>}
+    />
   );
 }
 

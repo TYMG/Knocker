@@ -87,9 +87,14 @@ function EveryScore({ machineName, weeks, startWeek, myId }: { machineName: stri
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     {gameLabel(x)} {voided && <Tag tone="bad">Voided</Tag>}
                   </Typography>
+                  {/* On a phone the score and photo sit under the details, lined up on the left (Matt, Nov 6). */}
+                  <Box sx={{ display: { xs: 'flex', sm: 'none' }, alignItems: 'center', gap: 1.25, mt: 0.75, ...(voided && { textDecoration: 'line-through' }) }}>
+                    <ScoreDisplay value={x.score} size="sm" />
+                    <ScorePhoto score={x} machineName={machineName} teamName={t.teamName} size={44} />
+                  </Box>
                 </Box>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, ml: 'auto', flexShrink: 0, ...(voided && { textDecoration: 'line-through' }) }}>
+              <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 1.25, ml: 'auto', flexShrink: 0, ...(voided && { textDecoration: 'line-through' }) }}>
                 <ScoreDisplay value={x.score} size="sm" />
                 <ScorePhoto score={x} machineName={machineName} teamName={t.teamName} size={44} />
               </Box>
@@ -269,7 +274,7 @@ export default function Machine() {
               {board.map((r) => {
                 const games = `${r.games} ${r.games === 1 ? 'game' : 'games'}`;
                 return (
-                  // The score and photo drop to a second line on a phone: a 9-digit score, a name and a photo do not fit on one.
+                  // On a phone the score and photo go under the details: a 9-digit score, a name and a photo do not fit on one line.
                   <Row key={r.team.teamId} mine={r.team.teamId === myId} sx={{ flexWrap: 'wrap', rowGap: 0.75 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flex: '1 1 190px', minWidth: 0 }}>
                       <Typography sx={{ ...rankSx, color: out ? 'text.secondary' : r.rank <= 4 ? 'primary.main' : 'text.secondary' }}>{r.rank}</Typography>
@@ -296,9 +301,14 @@ export default function Machine() {
                             </>
                           ) : null;
                         })()}
+                        {/* On a phone the score and photo sit under the details, lined up on the left (Matt, Nov 6). */}
+                        <Box sx={{ display: { xs: 'flex', sm: 'none' }, alignItems: 'center', gap: 1.25, mt: 0.75 }}>
+                          <ScoreDisplay value={r.best.score} size="sm" />
+                          <ScorePhoto score={r.best} machineName={machine.name} teamName={r.team.teamName} size={44} />
+                        </Box>
                       </Box>
                     </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, ml: 'auto', flexShrink: 0 }}>
+                    <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 1.25, ml: 'auto', flexShrink: 0 }}>
                       <ScoreDisplay value={r.best.score} size="sm" />
                       <ScorePhoto score={r.best} machineName={machine.name} teamName={r.team.teamName} size={44} />
                     </Box>

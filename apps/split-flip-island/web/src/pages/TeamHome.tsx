@@ -326,8 +326,9 @@ export default function TeamHome() {
             <Row key={p.machine.machineId} to={`/machines/${p.machine.machineId}`} sx={{ alignItems: 'flex-start' }}>
               <MachineArt machine={p.machine} />
               <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, justifyContent: 'space-between' }}>
-                  <Typography noWrap sx={{ fontWeight: 700 }}>
+                {/* On a phone the score goes under the name, lined up on the left (Matt, Nov 6). */}
+                <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, gap: { xs: 0.5, sm: 1 }, justifyContent: 'space-between' }}>
+                  <Typography noWrap sx={{ fontWeight: 700, maxWidth: '100%' }}>
                     {p.machine.name}
                   </Typography>
                   <ScoreDisplay size="sm" value={p.best.score} label={`Best score ${p.best.score.toLocaleString('en-US')}`} />

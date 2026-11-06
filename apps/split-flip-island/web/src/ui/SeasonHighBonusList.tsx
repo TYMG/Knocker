@@ -47,9 +47,16 @@ export default function SeasonHighBonusList({ myTeamId }: { myTeamId?: string })
                     <TeamAvatar team={b.team} size={20} mine={b.team.teamId === myTeamId} />
                     <TeamLink team={b.team} />
                   </Box>
+                  {/* On a phone the score sits under the details, lined up on the left (Matt, Nov 6). */}
+                  <Box sx={{ display: { xs: 'flex', sm: 'none' }, alignItems: 'center', flexWrap: 'wrap', gap: 1, mt: 0.75 }}>
+                    <ScoreDisplay value={b.score.score} size="sm" />
+                    <Tag tone={over ? 'live' : 'good'}>
+                      {over ? `+${SEASON_HIGH_BONUS}` : `+${SEASON_HIGH_BONUS} if it holds`}
+                    </Tag>
+                  </Box>
                 </Box>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', flexShrink: 0 }}>
+              <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 1, ml: 'auto', flexShrink: 0 }}>
                 <ScoreDisplay value={b.score.score} size="sm" />
                 <Tag tone={over ? 'live' : 'good'}>
                   {over ? `+${SEASON_HIGH_BONUS}` : `+${SEASON_HIGH_BONUS} if it holds`}

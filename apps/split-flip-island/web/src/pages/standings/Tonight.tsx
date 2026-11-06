@@ -279,8 +279,9 @@ function BoardLine({ row, machineName, mine, counts }: { row: BoardRow; machineN
         py: 1.1,
         bgcolor: mine ? 'action.selected' : undefined,
         '& + &': { borderTop: 1, borderColor: 'divider' },
-        gridTemplateColumns: 'auto auto minmax(0, 1fr) auto',
-        gridTemplateAreas: '"place face name photo" "place face score photo" "place face meta photo"',
+        // Narrow: name, then score and photo side by side, then the details, all from one left edge (Matt, Nov 6).
+        gridTemplateColumns: 'auto auto auto minmax(0, 1fr)',
+        gridTemplateAreas: '"place face name name" "place face score photo" "place face meta meta"',
         '@container (min-width: 460px)': {
           gridTemplateColumns: 'auto auto minmax(0, 1fr) auto auto',
           gridTemplateAreas: '"place face name score photo" "place face meta score photo"',

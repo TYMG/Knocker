@@ -239,7 +239,16 @@ function MachinesSection({ team, bests }: { team: STeam; bests: ReturnType<typeo
               <Row key={m.machine.machineId} sx={{ flexWrap: 'wrap', rowGap: 0.75 }}>
                 <RowText
                   primary={<Link component={RouterLink} to={`/machines/${m.machine.machineId}`} color="inherit">{m.machine.name}</Link>}
-                  secondary={`${m.games} ${m.games === 1 ? 'game' : 'games'} · average ${shortScore(m.average)}${played ? ` · ${playLabel(played.ms)} played, ${playLabel(played.ms / played.games)} a game` : ''}${best ? ` · best in ${weekLabel(best.week).toLowerCase()}` : ''}`}
+                  // Matt, Nov 5: one fact a line, not one long line.
+                  secondary={(
+                    <>
+                      <Box component="span" sx={{ display: 'block' }}>{m.games} {m.games === 1 ? 'game' : 'games'}</Box>
+                      <Box component="span" sx={{ display: 'block' }}>Average {shortScore(m.average)} pts</Box>
+                      {played && <Box component="span" sx={{ display: 'block' }}>{playLabel(played.ms)} played</Box>}
+                      {played && <Box component="span" sx={{ display: 'block' }}>Average time {playLabel(played.ms / played.games)} a game</Box>}
+                      {best && <Box component="span" sx={{ display: 'block' }}>Best in {weekLabel(best.week).toLowerCase()}</Box>}
+                    </>
+                  )}
                 />
                 {best && (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, ml: 'auto', flexShrink: 0 }}>

@@ -23,3 +23,6 @@ apps/split-flip-island/api/dev/local-server.mjs
 
 # Claude scratch (source snapshots for building and screenshots in the cloud)
 .claude-preview/
+
+# Paid asset packs (Huxmay rubber-hose characters from Etsy): kept on this Mac, not in git
+ui-assets/

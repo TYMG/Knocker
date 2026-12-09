@@ -5,6 +5,9 @@
 #   ./scripts/demo-password.sh --close    remove the password: nobody can get in
 #   ./scripts/demo-password.sh --check    type a password and see whether the live site accepts
 #                                         it; changes nothing
+#   ./scripts/demo-password.sh --open     no password: anyone can open the app (Dec 6, for the
+#                                         carriers' texting review and launch). The password is kept.
+#   ./scripts/demo-password.sh --lock     password back on: the same password as before --open
 #
 # Setting a password signs out everyone who was in, so only people you give the new one
 # to can come back. Only a scrambled form is stored; the password is shown here once and
@@ -17,9 +20,9 @@ INFRA="$ROOT/apps/split-flip-island/infra"
 MODE="${1:-}"
 
 case "$MODE" in
-  "" | --choose | --close | --check) ;;
+  "" | --choose | --close | --check | --open | --lock) ;;
   *)
-    echo "Usage: ./scripts/demo-password.sh [--choose | --close | --check]" >&2
+    echo "Usage: ./scripts/demo-password.sh [--choose | --close | --check | --open | --lock]" >&2
     echo "Passwords are never given on the command line; --choose asks for one at a hidden prompt." >&2
     exit 1
     ;;
@@ -38,12 +41,68 @@ site_answer() {
   printf 'header = "x-demo-pass: %s"\n' "$proof" | curl -s -m 20 -o /dev/null -w '%{http_code}' -K - "$SITE/gate/enter"
 }
 
+# Whether a key is in the store (the "gate" password record, or the "open" switch).
+has_key() { aws cloudfront-keyvaluestore get-key --kvs-arn "$STORE" --key "$1" > /dev/null 2>&1; }
+# Whether the live site shows the app (open) or the password page: looks for the password page's script.
+site_is_open() { ! curl -s -m 20 "$SITE/" | grep -q 'gate-page.js'; }
+# Waits up to a minute for the live site to show what we expect ("open" or "locked").
+wait_for() {
+  local want="$1" got=""
+  printf 'Checking the live site'
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    if site_is_open; then got=open; else got=locked; fi
+    [ "$got" = "$want" ] && break
+    printf '.'
+    sleep 5
+  done
+  echo
+  [ "$got" = "$want" ]
+}
+
+if [ "$MODE" = "--open" ]; then
+  if has_key open; then
+    echo "The app is already open to everyone (no password)."
+  else
+    aws cloudfront-keyvaluestore put-key --kvs-arn "$STORE" --key open --value yes --if-match "$(store ETag)" > /dev/null
+    echo "The app is now open to everyone: no password. The old password is kept for --lock."
+  fi
+  if wait_for open; then
+    echo "Checked: $SITE opens straight into the app."
+  else
+    echo "WARNING: after a minute the live site still shows the password page. Has the latest gate been released (./scripts/release.sh)?" >&2
+    exit 1
+  fi
+  exit 0
+fi
+
+if [ "$MODE" = "--lock" ]; then
+  if has_key open; then
+    aws cloudfront-keyvaluestore delete-key --kvs-arn "$STORE" --key open --if-match "$(store ETag)" > /dev/null
+  fi
+  if ! has_key gate; then
+    echo "The password is back on, but no password is set, so nobody can get in. Run ./scripts/demo-password.sh to set one."
+    exit 0
+  fi
+  if wait_for locked; then
+    echo "Checked: the password is back on, the same one as before."
+  else
+    echo "WARNING: after a minute the live site still opens without a password. Run --lock again." >&2
+    exit 1
+  fi
+  exit 0
+fi
+
 if [ "$MODE" = "--close" ]; then
   if [ "$(store ItemCount)" = "0" ]; then
     echo "The demo is already closed. Nobody can get in until you set a password."
     exit 0
   fi
-  aws cloudfront-keyvaluestore delete-key --kvs-arn "$STORE" --key gate --if-match "$(store ETag)" > /dev/null
+  # Both keys go: the password and the open switch, so closing always means closed.
+  for key in open gate; do
+    if has_key "$key"; then
+      aws cloudfront-keyvaluestore delete-key --kvs-arn "$STORE" --key "$key" --if-match "$(store ETag)" > /dev/null
+    fi
+  done
   if [ "$(store ItemCount)" != "0" ]; then
     echo "The demo is NOT closed: the change did not go through. Run this again." >&2
     exit 1

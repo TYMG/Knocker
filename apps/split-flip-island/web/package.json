@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test": "playwright test",
+    "test:quick": "playwright test --grep @quick",
     "test:report": "playwright show-report test-report"
   },
   "dependencies": {

@@ -5,7 +5,7 @@ import { expect, go, open, become, showAllTeams, standingOf, test, docTab, myTur
 
 const bar = (page: import('@playwright/test').Page) => page.locator('.MuiBottomNavigation-root');
 
-test('admin is the ADMIN badge in the top bar, not a tab in the bottom bar', async ({ page }) => {
+test('admin is the ADMIN badge in the top bar, not a tab in the bottom bar', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/standings', 'Admin');
   for (const label of ['Home', 'Lines', 'Machines', 'Standings']) await expect(bar(page).getByRole('link', { name: label, exact: true })).toBeVisible();
   await expect(bar(page).getByRole('link', { name: 'Submit', exact: true })).toHaveCount(0); // Nov 5: scores come through Lines
@@ -14,7 +14,7 @@ test('admin is the ADMIN badge in the top bar, not a tab in the bottom bar', asy
   await expect(page.getByRole('heading', { name: 'Admin home' })).toBeVisible();
 });
 
-test('a team gets Challenges in the bottom bar and no way in to Admin', async ({ page }) => {
+test('a team gets Challenges in the bottom bar and no way in to Admin', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/', 'Team');
   await expect(bar(page).getByRole('link', { name: 'Standings', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
@@ -45,8 +45,9 @@ test('an admin who is on a team keeps the team pages', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Admin home' })).toBeVisible();
 });
 
-test('the machine page lists every score and charts where scores land', async ({ page }) => {
+test('the machine page lists every score and charts where scores land', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/machines/godzilla');
+  await page.getByRole('tablist', { name: 'Godzilla pages' }).getByRole('tab', { name: 'Season' }).click(); // Nov 6: charts and every score on the Season tab
   await expect(page.getByRole('heading', { name: 'Where scores land' })).toBeVisible();
   await expect(page.getByText(/Average Godzilla score this season/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Every score' })).toBeVisible();
@@ -56,7 +57,7 @@ test('the machine page lists every score and charts where scores land', async ({
   await expect(page.getByText(/in week 1/)).toBeVisible();
 });
 
-test('the Love Dr. is on a team\'s own home and nowhere public', async ({ page }) => {
+test('the Love Dr. is on a team\'s own home and nowhere public', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/', 'Team');
   await docTab(page);
   await expect(page.getByRole('heading', { name: 'The Love Dr.' })).toBeVisible();
@@ -68,7 +69,7 @@ test('the Love Dr. is on a team\'s own home and nowhere public', async ({ page }
   await expect(page.getByText('The Love Dr.')).toHaveCount(0);
 });
 
-test('a challenge is for 10 points at most and one a night between two teams', async ({ page }) => {
+test('a challenge is for 10 points at most and one a night between two teams', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/challenges', 'Team');
   await page.getByRole('button', { name: 'Challenge a team' }).click();
   const dialog = page.getByRole('dialog');
@@ -85,7 +86,7 @@ test('a challenge is for 10 points at most and one a night between two teams', a
   await expect(page.getByText('You challenged Bumper Crop on South Park.')).toBeVisible();
 });
 
-test('when the night closes, the loser\'s points go to the winner in the season standings', async ({ page }) => {
+test('when the night closes, the loser\'s points go to the winner in the season standings', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/challenges', 'Team');
   await page.getByRole('button', { name: "Accept Flip City's challenge" }).click();
   // A live challenge sends you to the line (Nov 5: scores only through a line).
@@ -126,10 +127,11 @@ test('when the night closes, the loser\'s points go to the winner in the season 
 });
 
 test('the season high on each machine is shown as a 10 point bonus to chase', async ({ page }) => {
-  await open(page, '/standings/season');
+  await open(page, '/standings/bonus'); // Nov 5: bonuses have their own Standings tab
   await expect(page.getByRole('heading', { name: 'Season high bonus' })).toBeVisible();
   await expect(page.getByText('+10 if it holds').first()).toBeVisible();
   await go(page, '/machines/godzilla');
+  await page.getByRole('tablist', { name: 'Godzilla pages' }).getByRole('tab', { name: 'Season' }).click(); // Nov 6: charts and every score on the Season tab
   await expect(page.getByText(/gets 10 extra points/)).toBeVisible();
 });
 
@@ -243,7 +245,7 @@ test('the season page has the Nivo charts: running points, rank by week and capt
   await expect(page.getByRole('img', { name: /Running season points by week/ })).toBeVisible();
   await expect(page.getByRole('img', { name: /place in the standings, week by week/ })).toBeVisible();
   await page.getByRole('button', { name: /Capture the flag/ }).click(); // Nov 5: its own folded section
-  await expect(page.getByRole('heading', { name: 'Capture the flag' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Capture the flag', exact: true })).toBeVisible();
   // Tapping a team in the key keeps it lit.
   const mine = page.getByRole('button', { name: /Left & Right.*your team/ });
   await mine.click();
@@ -252,6 +254,7 @@ test('the season page has the Nivo charts: running points, rank by week and capt
 
 test('the machine page has the score heat map and every game as a dot', async ({ page }) => {
   await open(page, '/machines/godzilla', 'Team');
+  await page.getByRole('tablist', { name: 'Godzilla pages' }).getByRole('tab', { name: 'Season' }).click(); // Nov 6: charts and every score on the Season tab
   await expect(page.getByRole('img', { name: /Heat map of Godzilla scores by week/ })).toBeVisible();
   const dots = page.getByRole('img', { name: /Every Godzilla game this season as a dot/ });
   await expect(dots).toBeVisible();
@@ -409,7 +412,7 @@ test('a machine page shows its all-time records across seasons', async ({ page }
   await expect(page.getByText('Record', { exact: true })).toBeVisible();
 });
 
-test('the check-in code opens check-in for a team', async ({ page }) => {
+test('the check-in code opens check-in for a team', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/check-in', 'Team');
   await expect(page.getByRole('heading', { name: /check/i }).first()).toBeVisible();
 });

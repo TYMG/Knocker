@@ -159,7 +159,7 @@ function StickersDialog({ open, locationName, machines, onClose }: { open: boole
           One sticker for each machine. Print, cut along the dashed lines and stick one on each machine.
         </Typography>
         <Typography className="stickers-no-print" variant="body2" color="textSecondary" sx={{ mt: 1, mb: 2 }}>
-          Sample: these codes are placeholders. Scanning one does nothing yet.
+          Demo: these codes are placeholders. Scanning one does nothing yet.
         </Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(128px, 1fr))', gap: 1.5 }}>
           {machines.map((m) => (

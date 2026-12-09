@@ -164,7 +164,7 @@ export default function WeekDetail() {
     return (
       <Page title={title} subtitle={`${date}. Top 4 and second-chance final.`} back={BACK}>
         <Stack spacing={2}>
-          <Typography>Finals scoring is not built in the sample yet, so there are no scores to review here. The public Finals page shows what the night will look like.</Typography>
+          <Typography>Finals scoring is not built in the demo yet, so there are no scores to review here. The public Finals page shows what the night will look like.</Typography>
           <ActionCard to="/standings/finals" title="See the public Finals page" note="Championship and second-chance final" />
         </Stack>
       </Page>

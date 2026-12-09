@@ -119,7 +119,7 @@ export const liveMiddleware: Middleware = (api) => {
     }
     // Sign-up, posting a score and PIN resets are sent by their pages; the rest isn't live yet.
     if (!SAMPLE_ONLY.has(name) && !SERVER_ONLY.has(name as LeagueActionName)) void toast("That isn't on the live league yet.");
-    else if (SAMPLE_ONLY.has(name)) void toast('That only works on the sample league.');
+    else if (SAMPLE_ONLY.has(name)) void toast('That only works on the demo league.');
     return undefined;
   };
 };

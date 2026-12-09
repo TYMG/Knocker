@@ -100,7 +100,7 @@ function SoloLogIn() {
           </Stack>
         </Box>
       ) : (
-        <Typography>In the sample league, join the waitlist as a solo player to try this page.</Typography>
+        <Typography>In the demo league, join the waitlist as a solo player to try this page.</Typography>
       )}
       <Stack spacing={0.5} sx={{ mt: 4 }}>
         <Typography>Forgot your PIN? Ask the league admin at the bar.</Typography>

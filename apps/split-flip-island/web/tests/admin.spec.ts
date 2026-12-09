@@ -2,7 +2,7 @@
 // need a look, Venom is out, and two sign-ups are waiting.
 import { expect, go, open, become, showAllTeams, standingOf, standings, test } from './helpers';
 
-test('checking in a team updates the count', async ({ page }) => {
+test('checking in a team updates the count', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/admin/check-in', 'Admin');
   await expect(page.getByText('8 of 10 teams are here')).toBeVisible();
   await page.getByRole('button', { name: 'Check in Slam Tilt' }).click();
@@ -13,12 +13,15 @@ test('checking in a team updates the count', async ({ page }) => {
 
 test('"Looks right" clears a score from the needs-a-look list', async ({ page }) => {
   await open(page, '/admin/scores', 'Admin');
-  await expect(page.getByRole('button', { name: 'Needs a look 2' })).toBeVisible();
-  await page.getByRole('button', { name: 'Looks right' }).first().click();
-  await expect(page.getByRole('button', { name: 'Needs a look 1' })).toBeVisible();
+  // Read the count off the page, so new sample scores don't break this (it went 2 -> 3).
+  const needs = page.getByRole('button', { name: /^Needs a look \d+$/ });
+  await expect(needs).toBeVisible();
+  const before = Number((await needs.textContent())?.match(/\d+/)?.[0]);
+  await page.getByRole('button', { name: /^Looks right/ }).first().click();
+  await expect(page.getByRole('button', { name: `Needs a look ${before - 1}` })).toBeVisible();
 });
 
-test('voiding a score needs a reason, changes the standings and goes in the public log', async ({ page }) => {
+test('voiding a score needs a reason, changes the standings and goes in the public log', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/admin/scores/fc-godzilla-147m', 'Admin');
   await page.getByRole('button', { name: 'Void this score' }).click();
   const confirm = page.getByRole('button', { name: 'Void it' });
@@ -58,7 +61,7 @@ test('correcting a score needs a reason and flips the challenge it decided', asy
   await expect(page.getByText('Nudge Nudge leads.')).toBeVisible();
 });
 
-test('approving a sign-up moves it into the league, starting next week', async ({ page }) => {
+test('approving a sign-up moves it into the league, starting next week', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/admin/teams', 'Admin');
   await expect(page.getByText(/2 waiting for approval/)).toBeVisible();
   await page.getByRole('button', { name: 'Approve Shoot Again' }).click();
@@ -137,7 +140,7 @@ test('taking a machine down empties its line but keeps its scores; pulling it dr
   await expect(page.getByText('You are not in a line')).toBeVisible();
 });
 
-test('an admin can enter a score for a team whose phone died', async ({ page }) => {
+test('an admin can enter a score for a team whose phone died', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/admin/enter-score', 'Admin');
   await page.getByRole('combobox', { name: 'Team' }).click();
   await page.getByRole('option', { name: /Slam Tilt/ }).click();
@@ -155,7 +158,7 @@ test('an admin can enter a score for a team whose phone died', async ({ page }) 
   await expect(page.getByText('Admin entered a score for Slam Tilt on South Park')).toBeVisible();
 });
 
-test('closing the night stops scores, and it can be reopened', async ({ page }) => {
+test('closing the night stops scores, and it can be reopened', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/admin/night', 'Admin');
   await page.getByRole('button', { name: 'Close the night now' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Close the night', exact: true }).click();

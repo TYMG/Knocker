@@ -136,7 +136,7 @@ export function TeamOnly() {
             Log in
           </Button>
           <Button variant="outlined" size="large" onClick={() => dispatch(sample.setRole('team'))}>
-            View as {me.team.teamName} (sample)
+            View as {me.team.teamName} (demo)
           </Button>
         </Stack>
       </Page>

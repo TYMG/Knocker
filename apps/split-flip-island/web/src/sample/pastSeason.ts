@@ -43,7 +43,7 @@ export function samplePast(): { season: SeasonSummary; league: SampleState } {
   seat(league.teams.find((t) => t.teamId === 'tilt-me-tender'), 0, 'Riley');
   seat(league.teams.find((t) => t.teamId === 'left-and-right'), 0, 'Ava');
   const season: SeasonSummary = {
-    seasonId: league.weeks[0]!.date, title: 'Fall 2026 season (sample)', startDate: league.weeks[0]!.date, endDate: league.weeks.at(-1)!.date,
+    seasonId: league.weeks[0]!.date, title: 'Fall 2026 season (demo)', startDate: league.weeks[0]!.date, endDate: league.weeks.at(-1)!.date,
     teams: league.teams.filter((t) => t.status === 'approved').length,
     champion: { teamId: 'tilt-me-tender', teamName: 'Tilt Me Tender' }, secondChance: { teamId: 'flip-city', teamName: 'Flip City' },
     archivedAt: league.now

@@ -25,11 +25,13 @@ variable "domain" {
   default = "knckr.com"
 }
 
-# Path on knckr.com -> app subdomain. Add a line per future app.
+# Path on knckr.com -> where it goes. Add a line per future app.
+# Dec 2: /split-flip-island goes to the public league page, not the app. The app is behind the demo
+# password until launch, and carrier reviewers reject a public link that ends at a password page.
 variable "redirects" {
   type = map(string)
   default = {
-    "/split-flip-island" = "https://split-flip-island.knckr.com"
+    "/split-flip-island" = "/split-flip-island.html"
   }
 }
 
@@ -102,6 +104,45 @@ resource "aws_s3_object" "sms" {
   source        = "${path.module}/site/sms.html"
   etag          = filemd5("${path.module}/site/sms.html")
   content_type  = "text/html; charset=utf-8"
+  cache_control = "max-age=300"
+}
+
+# Privacy policy for knckr.com and the league app (knckr.com/privacy.html). The carriers require
+# its own page, separate from the texting terms, for the toll-free registration.
+resource "aws_s3_object" "privacy" {
+  bucket        = aws_s3_bucket.landing.id
+  key           = "privacy.html"
+  source        = "${path.module}/site/privacy.html"
+  etag          = filemd5("${path.module}/site/privacy.html")
+  content_type  = "text/html; charset=utf-8"
+  cache_control = "max-age=300"
+}
+
+# Public page about the league (knckr.com/split-flip-island). It links to the app now that the app
+# is open (Dec 6). If the demo password ever goes back on (demo-password.sh --lock), take those
+# links out again: carrier reviewers reject a public link that ends at a password page.
+resource "aws_s3_object" "league_page" {
+  bucket        = aws_s3_bucket.landing.id
+  key           = "split-flip-island.html"
+  source        = "${path.module}/site/split-flip-island.html"
+  etag          = filemd5("${path.module}/site/split-flip-island.html")
+  content_type  = "text/html; charset=utf-8"
+  cache_control = "max-age=300"
+}
+
+# Screenshots of the texting opt-in, shown on sms.html so carrier reviewers can see the form without
+# the demo password (toll-free registration, Nov 28). Each is uploaded once the file is in site/.
+locals {
+  optin_images = toset([for f in ["optin-signup.png", "optin-start-team.png"] : f if fileexists("${path.module}/site/${f}")])
+}
+
+resource "aws_s3_object" "optin" {
+  for_each      = local.optin_images
+  bucket        = aws_s3_bucket.landing.id
+  key           = each.value
+  source        = "${path.module}/site/${each.value}"
+  etag          = filemd5("${path.module}/site/${each.value}")
+  content_type  = "image/png"
   cache_control = "max-age=300"
 }
 

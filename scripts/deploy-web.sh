@@ -9,7 +9,12 @@ BUCKET="$(terraform -chdir="$INFRA" output -raw site_bucket)"
 DIST_ID="$(terraform -chdir="$INFRA" output -raw distribution_id)"
 
 cd "$ROOT/apps/split-flip-island/web"
-npm ci && npm run build
+# release.sh builds once and tests that build; publish exactly that one instead of building again.
+if [ "${SFI_PREBUILT:-}" = 1 ] && [ -f dist/index.html ]; then
+  echo "Publishing the build the browser tests just checked."
+else
+  npm ci && npm run build
+fi
 # Hashed files can be cached forever. The app shell, the demo password page, the phone
 # notifications worker (sw.js) and the app manifest must always be fresh.
 FRESH=(index.html gate.html gate-page.js sw.js manifest.webmanifest)

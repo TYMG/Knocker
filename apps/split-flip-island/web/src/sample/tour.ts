@@ -139,7 +139,7 @@ export const TOUR: TourPage[] = [
       'A Turn forfeited alert shows the count for tonight and the season. 3 in a season brings a penalty (not decided yet).',
       'The admin can forgive one forfeit per team per night (a foul ball): it stops counting, the team stays off the line, and a "You\'re forgiven" pop-up tells them tonight\'s forgiveness is used.'
     ],
-    tryIt: 'View as Admin + team, open Machine lines and Remove the two teams ahead of you on Godzilla. Your turn pops up. Tap Sample: skip 1 minute five times to see the forfeit, or tap We started.'
+    tryIt: 'View as Admin + team, open Machine lines and Remove the two teams ahead of you on Godzilla. Your turn pops up. Tap Demo: skip 1 minute five times to see the forfeit, or tap We started.'
   },
   {
     path: '/lines/join/:machineId', example: '/lines/join/pulp-fiction', title: 'Sign up for a line', group: 'On league night', role: 'team',
@@ -247,7 +247,7 @@ export const TOUR: TourPage[] = [
     path: '/seasons', example: '/seasons', title: 'Past seasons', group: 'Following the league', role: 'visitor',
     who: 'Anyone, visitors included: it is history, not the live league.',
     when: 'Looking back at who won, or showing a friend what the league is.',
-    does: ['Every season kept, newest first, with the champions and their photo.', 'The sample league has one made-up past season.']
+    does: ['Every season kept, newest first, with the champions and their photo.', 'The demo league has one made-up past season.']
   },
   {
     path: '/seasons/:seasonId', example: '/seasons/2026-10-14', title: 'One past season', group: 'Following the league', role: 'visitor',
@@ -323,7 +323,7 @@ export const TOUR: TourPage[] = [
     who: 'A league admin.',
     when: 'All night, to see who is on each machine, and when a team is not at the machine for its turn.',
     does: ['See who is up on each machine: started, or the time left to start.', 'Forfeit now, when a team is plainly not at the machine. The app also forfeits on its own after 5 minutes.', 'Send a team to the back of a line, or take it off.', 'Turn the quick notes on or off: a small note when a team starts a turn, gone in a few seconds. A forfeit always pops up.', 'For an admin who is not on a team, this is what the Lines tab opens.'],
-    tryIt: 'Remove the team at the front of a line, then tap Sample: skip 1 minute on the next team until the clock runs out.'
+    tryIt: 'Remove the team at the front of a line, then tap Demo: skip 1 minute on the next team until the clock runs out.'
   },
   {
     path: '/admin/lineup', example: '/admin/lineup', title: "This week's machines", group: 'Running the night', role: 'admin',

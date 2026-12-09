@@ -159,7 +159,7 @@ export default function AdminLogIn() {
         )}
         {!liveOn && (
           <Typography variant="body2" color="textSecondary">
-            This is the sample league, so any name and password work.
+            This is the demo league, so any name and password work.
           </Typography>
         )}
         <Typography variant="body2" color="textSecondary">

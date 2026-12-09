@@ -23,6 +23,19 @@ import { ConfirmPhone, useTeamPhones } from './ConfirmPhone';
 
 export const CONTACT_CARD_URL = 'https://knckr.com/split-flip-island.vcf';
 export const TEXT_TERMS_URL = 'https://knckr.com/sms.html';
+export const TEXT_PRIVACY_URL = 'https://knckr.com/privacy.html';
+
+/** Terms and privacy links for every texting opt-in checkbox. The carriers check that both show right
+ *  next to the box (toll-free registration, Nov 25 and 28). Every opt-in box starts unticked. */
+export function TextsLinks() {
+  return (
+    <>
+      <Link href={TEXT_TERMS_URL} target="_blank" rel="noopener">Terms</Link>
+      {' · '}
+      <Link href={TEXT_PRIVACY_URL} target="_blank" rel="noopener">Privacy</Link>
+    </>
+  );
+}
 
 /** One tap adds "Split Flipper Island" to the phone's contacts, so texts show the name, not a number. */
 export function SaveNumberButton({ fullWidth }: { fullWidth?: boolean }) {

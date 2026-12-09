@@ -91,7 +91,7 @@ export default function Finals() {
         )}
         {away && running && (
           <Typography variant="body2" color="textSecondary" sx={{ mt: 1, maxWidth: 640 }}>
-            Sample: an admin is running the finals early, so "On the night" shows those results.
+            Demo: an admin is running the finals early, so "On the night" shows those results.
           </Typography>
         )}
       </div>

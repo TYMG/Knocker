@@ -103,7 +103,7 @@ function TurnStatus({ machineId, teamName, teamId }: { machineId: string; teamNa
         </Button>
         {!liveOn && (
           <Button size="small" onClick={() => dispatch(sample.sampleSkipTurnClock({ machineId, ms: 60_000 }))}>
-            Sample: skip 1 minute
+            Demo: skip 1 minute
           </Button>
         )}
       </Stack>

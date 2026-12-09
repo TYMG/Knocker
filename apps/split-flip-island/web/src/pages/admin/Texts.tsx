@@ -97,7 +97,7 @@ function Tonight() {
       ? `The reminder goes out 5 minutes before start${win.minutesToOpen > 5 ? ` (in ${win.minutesToOpen - 5} minutes)` : ''}.`
       : 'The reminder goes out 5 minutes before the next league night starts.';
   return (
-    <Section title="In this sample league">
+    <Section title="In this demo league">
       <Card variant="outlined" sx={{ p: 2 }}>
         <Typography sx={{ fontWeight: 700 }}>{phones} phones on {optedIn.length} of {teams.length} teams get texts</Typography>
         <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>{when} It only goes to teams that haven't checked in yet.</Typography>
@@ -106,7 +106,7 @@ function Tonight() {
         ) : (
           <Typography variant="body2">Nobody would get it right now: every team that opted in has checked in.</Typography>
         )}
-        <Typography variant="caption" color="textSecondary">The sample league never sends a real text. Teams see the text in their check-in banner instead.</Typography>
+        <Typography variant="caption" color="textSecondary">The demo league never sends a real text. Teams see the text in their check-in banner instead.</Typography>
       </Card>
     </Section>
   );

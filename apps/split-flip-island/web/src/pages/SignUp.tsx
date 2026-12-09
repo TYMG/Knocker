@@ -13,7 +13,7 @@ import { Link as RouterLink, useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
-import { SaveNumberButton } from '../ui/TextsParts';
+import { SaveNumberButton, TextsLinks } from '../ui/TextsParts';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
@@ -41,6 +41,8 @@ import Card from '@mui/material/Card';
 import { TEAM_ONLY_NOTE, useAccount } from './Account';
 import { SoloQuestions, WantsPicker, type Answers } from '../ui/SoloQuestions';
 import type { SoloTraits, Wants } from '../../../shared/league/match';
+
+
 
 type Mode = 'pair' | 'solo';
 
@@ -221,7 +223,7 @@ function PairForm() {
                   control={<Checkbox checked={texts[i]} onChange={(e) => setTexts((t) => (i === 0 ? [e.target.checked, t[1]] : [t[0], e.target.checked]))} />}
                   label={
                     <Typography variant="body2">
-                      Text this phone a reminder to check in on league nights (about 1 text a league night). Msg &amp; data rates may apply. Reply STOP to stop, HELP for help.
+                      Text me Split Flipper Island check-in reminders on league nights (about 1 text a league night, plus a one-time code to confirm this phone). Msg &amp; data rates may apply. Reply STOP to stop, HELP for help. Texts are optional and not needed to play.{' '}<TextsLinks />
                     </Typography>
                   }
                   sx={{ alignItems: 'flex-start', mx: 0, '& .MuiCheckbox-root': { pt: 0.25 } }}
@@ -232,7 +234,7 @@ function PairForm() {
         })}
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: '8px !important' }}>
           Phone numbers stay private. They never appear in the standings or the league log. Names and pronouns show with your team.{' '}
-          <Link href="https://knckr.com/sms.html" target="_blank" rel="noopener">Text terms and privacy</Link>
+          <TextsLinks />
         </Typography>
         {(texts[0] || texts[1]) && <SaveNumberButton />}
         <TextField
@@ -340,12 +342,12 @@ function SoloForm() {
         </>)}
         <FormControlLabel
           control={<Checkbox checked={texts} onChange={(e) => setTexts(e.target.checked)} />}
-          label={<Typography variant="body2">Text this phone when you and a partner have both agreed to pair up, and once you're on a team, a reminder to check in on league nights (about 1 text a league night). Msg &amp; data rates may apply. Reply STOP to stop, HELP for help.</Typography>}
+          label={<Typography variant="body2">Text me Split Flipper Island messages: a one-time code to confirm this phone, a note when you and a partner have both agreed to pair up, and once you're on a team, check-in reminders on league nights (about 1 text a league night). Msg &amp; data rates may apply. Reply STOP to stop, HELP for help. Texts are optional and not needed to play.{' '}<TextsLinks /></Typography>}
           sx={{ alignItems: 'flex-start', mx: 0, '& .MuiCheckbox-root': { pt: 0.25 } }}
         />
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: '8px !important' }}>
           Your phone number stays private. It is only used to log you in, reach you about a partner and, if you tick the box, for the reminder.{' '}
-          <Link href="https://knckr.com/sms.html" target="_blank" rel="noopener">Text terms and privacy</Link>
+          <TextsLinks />
         </Typography>
 
         <Typography variant="h3" component="h2" sx={{ fontSize: '1.15rem', pt: 1 }}>Find your partner</Typography>
@@ -407,7 +409,7 @@ export default function SignUp() {
 
   return (
     <Page
-      title="Sign up your team"
+      title="Sign up for Split Flipper Island"
       subtitle={
         <>
           <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>

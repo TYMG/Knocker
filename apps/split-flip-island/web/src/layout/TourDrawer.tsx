@@ -85,11 +85,11 @@ export default function TourDrawer() {
             color="secondary"
             onClick={() => {
               dispatch(sample.resetSample());
-              dispatch(showToast('The sample league is back to 8:12 PM, week 5.'));
+              dispatch(showToast('The demo league is back to 8:12 PM, week 5.'));
               close();
             }}
           >
-            Start the sample over
+            Start the demo over
           </Button>
           {/* On a phone the sample strip has no room for this, so it lives here too. */}
           <Button

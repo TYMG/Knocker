@@ -37,7 +37,7 @@ export default function Tour() {
       <Stack spacing={4}>
         <Card sx={{ p: 2 }}>
           <Typography variant="h4" sx={{ mb: 0.5 }}>
-            The sample league
+            The demo league
           </Typography>
           <Typography color="textSecondary">
             It is always {clock(league.now)} on {longDate(week.date)}: week {week.week} of 8 at Lyman's
@@ -51,10 +51,10 @@ export default function Tour() {
             sx={{ mt: 1.5 }}
             onClick={() => {
               dispatch(sample.resetSample());
-              dispatch(showToast('The sample league is back to 8:12 PM, week 5.'));
+              dispatch(showToast('The demo league is back to 8:12 PM, week 5.'));
             }}
           >
-            Start the sample over
+            Start the demo over
           </Button>
         </Card>
 

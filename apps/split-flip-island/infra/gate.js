@@ -7,6 +7,10 @@
 // written by scripts/demo-password.sh. A new password writes a new signing key, which signs
 // everyone out. With no "gate" key, nobody gets in.
 //
+// The switch (Dec 6, so carriers can review the texting sign-up): a second key, "open", with the
+// value "yes" lets everyone in with no password. The "gate" key is kept, so
+// `demo-password.sh --lock` brings the old password straight back. Written by demo-password.sh.
+//
 // Tested by api/src/gate.test.ts, which loads this file with stand-ins for the two imports.
 // CloudFront runs this on an older JavaScript engine (njs) than Node: keep to plain var,
 // function and simple statements, and after any change run `deploy-step.sh diagnose-gate`.
@@ -30,6 +34,16 @@ async function loadGate() {
     // Missing or unreadable: stay locked.
   }
   return null;
+}
+
+// True when the demo is open to everyone (the "open" key says "yes"). Missing or unreadable: not open.
+async function isOpen() {
+  try {
+    var flag = await kvs.get('open');
+    return flag === 'yes';
+  } catch (err) {
+    return false;
+  }
 }
 
 // Compares in constant time so a wrong guess learns nothing from how long it took.
@@ -99,9 +113,11 @@ async function handler(event) {
   // an address that comes from here: anything a visitor sent in this header is replaced.
   if (isApi && event.viewer && event.viewer.ip) request.headers['x-viewer-ip'] = { value: event.viewer.ip };
 
-  if (gate && hasPass(request, gate, now)) {
+  var open = await isOpen();
+  if (open || (gate && hasPass(request, gate, now))) {
     // App routes have no file extension: serve the app shell so refreshes don't 404.
-    if (!isApi && !isPhoto && uri.indexOf('.') === -1) request.uri = '/index.html';
+    // While open, an old link to the password page goes to the app instead.
+    if (uri === '/gate.html' || (!isApi && !isPhoto && uri.indexOf('.') === -1)) request.uri = '/index.html';
     return request;
   }
 

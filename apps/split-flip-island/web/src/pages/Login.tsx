@@ -149,7 +149,7 @@ export default function LogIn() {
           </Button>
           {example && !liveOn && (
             <Typography sx={{ color: 'text.secondary' }} variant="body2">
-              This is sample data, so there are no real PINs. Try “{example}” with any 4 digits.
+              This is demo data, so there are no real PINs. Try “{example}” with any 4 digits.
             </Typography>
           )}
         </Stack>

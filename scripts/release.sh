@@ -6,7 +6,11 @@
 #   ./scripts/release.sh          everything: server, league stack, knckr.com stack, web app
 #   ./scripts/release.sh server   just the server: build, league stack
 #   ./scripts/release.sh web      just the web app
+#   Browser tests: the quick set (about 25 key tests, tagged @quick, plus every page opening) by default.
+#   add --full to run all of them (before the Dec 14 demo, or after big changes)
 #   add --skip-tests to publish the web app without the browser tests (only when you must)
+#   The web app is built once (the tests check that build, and it's the one published), and it's
+#   skipped altogether, tests and publish, when nothing in it changed since the last publish.
 #
 # A stack with nothing to change is skipped. A plan that would delete or replace anything is
 # shown in full and needs you to type "replace". Each step still saves its full output in
@@ -18,9 +22,11 @@ STEP="bash $ROOT/scripts/deploy-step.sh"
 LOGS="$ROOT/.deploy-logs"
 WHAT=all
 SKIP_TESTS=no
+FULL=no
 for arg in "$@"; do
   case "$arg" in
     --skip-tests) SKIP_TESTS=yes ;;
+    --full) FULL=yes ;;
     *) WHAT="$arg" ;;
   esac
 done
@@ -60,18 +66,36 @@ server() {
   stack league
 }
 
+# A fingerprint of everything that goes into the web app (not the tests), to tell whether it changed.
+web_fingerprint() {
+  (cd "$ROOT/apps/split-flip-island" &&
+    find web/src web/public web/index.html web/package-lock.json web/vite.config.ts web/tsconfig.json shared -type f -print0 2>/dev/null |
+    LC_ALL=C sort -z | xargs -0 shasum | shasum | cut -d' ' -f1)
+}
+
 web() {
-  # The browser tests (Playwright, free, on this computer): a real browser clicks through the
-  # built app on the sample league. A few minutes. A failure stops here, before anything is published.
   mkdir -p "$LOGS"
+  local app="$ROOT/apps/split-flip-island/web" stamp="$LOGS/web-published.sha" now
+  now="$(web_fingerprint)"
+  if [ "$FULL" != yes ] && [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$now" ]; then
+    bold "The web app hasn't changed since it was last published: no browser tests, nothing to publish. (--full runs them anyway.)"
+    return 0
+  fi
+
+  # Built once: the tests check this build, and this build is what gets published.
+  bold "Building the web app (type-check and build, about a minute)..."
+  (cd "$app" && npm ci --no-audit --no-fund && npm run build) > "$LOGS/web-build.log" 2>&1 \
+    || { tail -40 "$LOGS/web-build.log"; stop "the web app didn't build (full output: .deploy-logs/web-build.log)."; }
+
   if [ "$SKIP_TESTS" = yes ]; then
     bold "SKIPPING the browser tests (--skip-tests). Nothing checks this web app before it goes live."
   else
-    bold "Running the web app's browser tests (a few minutes)..."
-    echo "Building the app for the tests first (about a minute)..."
+    local which=(--grep @quick) label="the quick set"
+    [ "$FULL" = yes ] && which=() && label="all of them"
+    bold "Running the web app's browser tests ($label)..."
     # Each test prints one line as it finishes: a check mark when it passes, an X when it fails.
     # The full output still goes to .deploy-logs/web-tests.log.
-    (cd "$ROOT/apps/split-flip-island/web" && FORCE_COLOR=0 npm test) 2>&1 | tee "$LOGS/web-tests.log" \
+    (cd "$app" && FORCE_COLOR=0 SFI_PREBUILT=1 npx playwright test ${which[@]+"${which[@]}"}) 2>&1 | tee "$LOGS/web-tests.log" \
       | grep --line-buffered -E 'Running [0-9]+ tests|✓|✘|^ *[0-9]+ (passed|failed|flaky|skipped)'
     status=${PIPESTATUS[0]}
     if [ "$status" != 0 ]; then
@@ -79,7 +103,8 @@ web() {
     fi
   fi
   bold "Publishing the web app..."
-  $STEP web > /dev/null || { tail -40 "$LOGS/web.log"; stop "publishing the web app failed (full output: .deploy-logs/web.log)."; }
+  SFI_PREBUILT=1 $STEP web > /dev/null || { tail -40 "$LOGS/web.log"; stop "publishing the web app failed (full output: .deploy-logs/web.log)."; }
+  echo "$now" > "$stamp"
   echo "Published."
 }
 

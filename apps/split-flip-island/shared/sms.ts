@@ -29,7 +29,7 @@ export const SMS_TEMPLATES: Record<SmsTemplate, { label: string; texted: boolean
   teamMade: {
     label: "You're a team (solo players who paired up)",
     texted: true,
-    body: (v) => `Split Flipper Island: you and ${v.partnerName} are a team! Open the app to pick your team name, photo and PIN: split-flip-island.knckr.com${SIGN_OFF}`
+    body: (v) => `Split Flipper Island: you and ${v.partnerName} are a team! Open the league app to pick your team name, photo and PIN.${SIGN_OFF}`
   },
   youreNext: {
     label: "You're next",

@@ -195,7 +195,7 @@ export default function EnterScore() {
             <Box>
               <FormControlLabel control={<Checkbox checked={noPhoto} onChange={(e) => setNoPhoto(e.target.checked)} />} label="No photo available" sx={{ minHeight: 48 }} />
               <Typography variant="body2" color="textSecondary">
-                Tick this when nobody got a picture of the score. In the sample league, a score entered without choosing a photo gets a drawn stand-in.
+                Tick this when nobody got a picture of the score. In the demo league, a score entered without choosing a photo gets a drawn stand-in.
               </Typography>
             </Box>
 

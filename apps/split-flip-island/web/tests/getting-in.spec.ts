@@ -1,7 +1,7 @@
 // Finding the league, signing up, logging in, and what each kind of visitor is allowed to see.
 import { expect, go, open, become, test } from './helpers';
 
-test('the front door leads to sign-up and to the standings', async ({ page }) => {
+test('the front door leads to sign-up and to the standings', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/');
   await expect(page.getByRole('heading', { name: 'Split Flipper Island' })).toBeVisible();
   await page.getByRole('link', { name: 'Sign up your team' }).first().click();
@@ -29,7 +29,7 @@ async function fillPlayers(page: import('@playwright/test').Page) {
   await page.locator('#join-phone2').fill('2025550191');
 }
 
-test('a new team waits for an admin, who can then approve it', async ({ page }) => {
+test('a new team waits for an admin, who can then approve it', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/join');
   await page.getByRole('textbox', { name: 'Team name' }).fill('Tilt Happens');
   await fillPlayers(page);
@@ -52,7 +52,7 @@ test('a new team waits for an admin, who can then approve it', async ({ page }) 
   await expect(page.getByRole('link', { name: /Tilt Happens/ })).toBeVisible();
 });
 
-test('a team name that is taken, or PINs that differ, stop the sign-up', async ({ page }) => {
+test('a team name that is taken, or PINs that differ, stop the sign-up', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/join');
   await page.getByRole('textbox', { name: 'Team name' }).fill('Flip City');
   await fillPlayers(page);
@@ -65,7 +65,7 @@ test('a team name that is taken, or PINs that differ, stop the sign-up', async (
   await expect(page.getByText('The two PINs do not match.')).toBeVisible();
 });
 
-test('a visitor cannot reach team pages or admin pages', async ({ page }) => {
+test('a visitor cannot reach team pages or admin pages', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/lines');
   await expect(page.getByRole('heading', { name: 'Log in first' })).toBeVisible();
   await go(page, '/submit');
@@ -75,12 +75,12 @@ test('a visitor cannot reach team pages or admin pages', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'League admin log in' })).toBeVisible();
 });
 
-test('a team cannot reach admin pages', async ({ page }) => {
+test('a team cannot reach admin pages', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/admin/teams', 'Team');
   await expect(page).toHaveURL(/\/admin\/login$/);
 });
 
-test('the public standings need no login and show both scoring options', async ({ page }) => {
+test('the public standings need no login and show both scoring options', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/standings/season');
   const rows = page.getByTestId('standing-row');
   // The league scores by Option 2, rank the night (Matt, Nov 2).
@@ -92,7 +92,7 @@ test('the public standings need no login and show both scoring options', async (
   await expect(page.getByText(/just for comparison/)).toBeVisible();
 });
 
-test('phone numbers never appear on public pages', async ({ page }) => {
+test('phone numbers never appear on public pages', { tag: '@quick' }, async ({ page }) => {
   for (const path of ['/standings', '/standings/log', '/teams/flip-city', '/machines/godzilla']) {
     await open(page, path);
     await expect(page.getByText(/\(\d{3}\) \d{3}-\d{4}/)).toHaveCount(0);
@@ -110,7 +110,7 @@ test('past seasons are open to anyone: the champions, the standings and the fina
   await open(page, '/');
   await page.getByRole('link', { name: 'Past seasons' }).click();
   await expect(page).toHaveURL(/\/seasons$/);
-  await page.getByText('Fall 2026 season (sample)').click();
+  await page.getByText('Fall 2026 season (demo)').click();
   await expect(page).toHaveURL(/\/seasons\/2026-10-14$/);
   await expect(page.getByText('Tilt Me Tender').first()).toBeVisible();
   await expect(page.getByText('Won by Tilt Me Tender')).toBeVisible();
@@ -128,7 +128,7 @@ test('a past season downloads as spreadsheet files, with no phone numbers', asyn
 });
 
 // Player accounts (Nov 4): make an account, start a team, and a player's career across seasons.
-test('a player makes an account, then starts a team with a team-only partner', async ({ page }) => {
+test('a player makes an account, then starts a team with a team-only partner', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/join');
   await page.getByRole('link', { name: 'Make my player account' }).click();
   await page.getByLabel('Your first name').fill('Jada');

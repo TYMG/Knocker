@@ -1,5 +1,5 @@
-# A firewall in front of the site (AWS WAF on CloudFront). Off until full launch: Matt, Oct 30,
-# "let's just do it when the demo password comes off". Turn it on with waf_enabled = true.
+# A firewall in front of the site (AWS WAF on CloudFront). Matt, Oct 30: "let's just do it when the
+# demo password comes off". On since Dec 6, when the app opened to everyone (demo-password.sh --open).
 #
 # What it does, in order:
 #   1. Blocks any one address sending more than waf_rate_limit requests in 5 minutes. A whole bar
@@ -10,9 +10,9 @@
 # million requests. While off: nothing.
 
 variable "waf_enabled" {
-  description = "Turn on the firewall (AWS WAF) in front of the site. Planned for when the demo password comes off."
+  description = "Turn on the firewall (AWS WAF) in front of the site. On since the demo password came off (Dec 6)."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "waf_rate_limit" {
@@ -85,6 +85,15 @@ resource "aws_wafv2_web_acl" "site" {
         # anything over 8 KB, so it only counts. Photos go straight to storage, not through here.
         rule_action_override {
           name = "SizeRestrictions_BODY"
+          action_to_use {
+            count {}
+          }
+        }
+        # Requests with no User-Agent at all: counted, not blocked (Dec 9). An automated website check
+        # for the texting registration may send none, and a 403 looks "inaccessible" to it. The rate
+        # limit and the bad-address list still stop anyone hammering the site.
+        rule_action_override {
+          name = "NoUserAgent_HEADER"
           action_to_use {
             count {}
           }

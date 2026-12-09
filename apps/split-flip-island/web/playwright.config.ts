@@ -32,7 +32,8 @@ export default defineConfig({
   },
   // Builds the app (which also type-checks it) and serves the result, the same files that get published.
   webServer: {
-    command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+    // release.sh builds once and sets SFI_PREBUILT, so the tests check the build that gets published.
+    command: process.env.SFI_PREBUILT ? `npx vite preview --port ${PORT} --strictPort` : `npm run build && npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 180_000

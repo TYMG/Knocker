@@ -7,7 +7,7 @@ import { expect, expectNoSidewaysScroll, open, test, type Viewer } from './helpe
 const VIEWER: Record<string, Viewer> = { visitor: 'Visitor', team: 'Team', admin: 'Admin' };
 
 for (const page of TOUR) {
-  test(`${page.group}: "${page.title}" opens for ${page.role === 'visitor' ? 'anyone' : `a logged-in ${page.role}`}`, async ({ page: browser }) => {
+  test(`${page.group}: "${page.title}" opens for ${page.role === 'visitor' ? 'anyone' : `a logged-in ${page.role}`}`, { tag: '@quick' }, async ({ page: browser }) => {
     // The bar TV is built for the screen behind the bar, not a phone.
     if (page.path === '/tv') await browser.setViewportSize({ width: 1600, height: 900 });
     await open(browser, page.example, VIEWER[page.role]);

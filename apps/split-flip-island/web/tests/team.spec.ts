@@ -2,7 +2,7 @@
 // South Park still to play, 3rd in line for Godzilla.
 import { become, expect, go, myTurnOn, open, showAllTeams, standingOf, test } from './helpers';
 
-test('posting a score moves the team up the standings', async ({ page }) => {
+test('posting a score moves the team up the standings', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/standings', 'Team');
   await showAllTeams(page);
   expect(await standingOf(page, 'left-and-right')).toMatchObject({ rank: 7, points: 12 });
@@ -40,7 +40,7 @@ test('"Fix it" on the review step goes back with nothing lost', async ({ page })
   await expect(page.getByRole('button', { name: 'Review score' })).toBeEnabled();
 });
 
-test('a score cannot be reviewed until it has a machine, a photo and a number', async ({ page }) => {
+test('a score cannot be reviewed until it has a machine, a photo and a number', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/', 'Team');
   await myTurnOn(page, 'south-park');
   const review = page.getByRole('button', { name: 'Review score' });
@@ -52,7 +52,7 @@ test('a score cannot be reviewed until it has a machine, a photo and a number', 
   await expect(review).toBeEnabled();
 });
 
-test('a team can leave its line and sign up for another one', async ({ page }) => {
+test('a team can leave its line and sign up for another one', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/lines', 'Team');
   await expect(page.getByText('You are 3rd in line for Godzilla')).toBeVisible();
 
@@ -68,7 +68,7 @@ test('a team can leave its line and sign up for another one', async ({ page }) =
   await expect(page.getByText('You are next on Pulp Fiction')).toBeVisible();
 });
 
-test('posting a score on a machine takes the team out of that machine\'s line', async ({ page }) => {
+test('posting a score on a machine takes the team out of that machine\'s line', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/', 'Team');
   await myTurnOn(page, 'godzilla');
   await page.getByRole('button', { name: 'Use a sample photo' }).click();
@@ -89,7 +89,7 @@ test('a score only comes through a line: no started turn, no score form', async 
   await expect(page.getByRole('link', { name: /Submit a score/ })).toHaveCount(0);
 });
 
-test('accepting a challenge makes it live', async ({ page }) => {
+test('accepting a challenge makes it live', { tag: '@quick' }, async ({ page }) => {
   await open(page, '/challenges', 'Team');
   await expect(page.getByText('Flip City challenged you on Godzilla.')).toBeVisible();
   await page.getByRole('button', { name: 'Accept' }).click();

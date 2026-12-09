@@ -20,3 +20,6 @@ test-report/
 
 # Local live-league server bundle (api/dev/build-local.mjs)
 apps/split-flip-island/api/dev/local-server.mjs
+
+# Claude scratch (source snapshots for building and screenshots in the cloud)
+.claude-preview/

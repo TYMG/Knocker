@@ -266,7 +266,7 @@ export default function Challenges() {
                       dispatch(showToast(`${v.to.teamName} accepted. The challenge is live.`));
                     }}
                   >
-                    Pretend they accepted (sample)
+                    Pretend they accepted (demo)
                   </Button>}
                 </Card>
               ))}
@@ -395,7 +395,7 @@ export default function Challenges() {
                       dispatch(showToast(`${v.to.teamName} accepted. The challenge is live.`));
                     }}
                   >
-                    Pretend they accepted (sample)
+                    Pretend they accepted (demo)
                   </Button>}
                 </Card>
               ))}

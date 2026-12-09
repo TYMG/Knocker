@@ -45,6 +45,7 @@ import PhotoPicker, { type PickedPhoto } from '../ui/PhotoPicker';
 import Section from '../ui/Section';
 import PushToggle from '../ui/PushToggle';
 import TeamAvatar from '../ui/TeamAvatar';
+import { TextsLinks } from '../ui/TextsParts';
 
 const digits = (x: string) => x.replace(/\D/g, '');
 const phoneInput = { htmlInput: { inputMode: 'tel', autoComplete: 'tel-national' } } as const;
@@ -182,7 +183,7 @@ export function PlayerLogIn() {
           {' · '}
           <Link component={RouterLink} to="/account/new" sx={{ fontWeight: 700 }}>Make an account</Link>
         </Typography>
-        {!liveOn && <Typography variant="body2" color="textSecondary">This is sample data: any phone and password log you in as Riley.</Typography>}
+        {!liveOn && <Typography variant="body2" color="textSecondary">This is demo data: any phone and password log you in as Riley.</Typography>}
       </Stack>
     </Box>
   );
@@ -372,11 +373,11 @@ export function StartTeam() {
   const [how, setHow] = useState<'invite' | 'teamOnly'>('invite');
   const [partnerPhone, setPartnerPhone] = useState('');
   const [partnerName, setPartnerName] = useState('');
-  const [texts, setTexts] = useState(true);
+  const [texts, setTexts] = useState(false); // opt-in: always starts unticked (carriers, Nov 28)
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState('');
-  if (!player) return <Page title="Start a team"><Typography>Log in to your player account first. <Link component={RouterLink} to="/login">Log in</Link></Typography></Page>;
+  if (!player) return <Page title="Start a Split Flipper Island team"><Typography>Log in to your player account first. <Link component={RouterLink} to="/login">Log in</Link></Typography></Page>;
   const errors = {
     teamName: teamName.trim().length < 2 ? 'Type a team name.' : nameProblem(teamName.trim()) || (findTeamByName(league, teamName) ? 'That team name is taken.' : ''),
     photo: liveOn && !photo?.photo ? 'Add a photo of the two of you.' : '',
@@ -407,7 +408,7 @@ export function StartTeam() {
       .finally(() => setBusy(false));
   };
   return (
-    <Page title="Start a team" subtitle="A team is two of you. It waits for the league admin to approve it.">
+    <Page title="Start a Split Flipper Island team" subtitle="A team is two of you. It waits for the league admin to approve it.">
       <Box component="form" noValidate onSubmit={submit}>
         <Stack spacing={2.5}>
           <TextField id="team-name" label="Team name" value={teamName} onChange={(e) => setTeamName(e.target.value.slice(0, 30))} error={tried && !!errors.teamName} helperText={tried && errors.teamName ? errors.teamName : ' '} />
@@ -427,8 +428,16 @@ export function StartTeam() {
             </Typography>
           </Box>
           {how === 'teamOnly' && <TextField id="partner-name" label="Partner's first name" value={partnerName} onChange={(e) => setPartnerName(e.target.value.slice(0, PLAYER_NAME_MAX))} error={tried && !!errors.partnerName} helperText={tried && errors.partnerName ? errors.partnerName : ' '} />}
-          <TextField id="partner-phone" label="Partner's phone number" value={partnerPhone} onChange={(e) => setPartnerPhone(formatPhoneInput(e.target.value))} error={tried && !!errors.partnerPhone} helperText={tried && errors.partnerPhone ? errors.partnerPhone : how === 'invite' ? 'The number on their account.' : 'For their league-night reminder. Never shown.'} slotProps={phoneInput} />
-          <FormControlLabel control={<Checkbox checked={texts} onChange={(e) => setTexts(e.target.checked)} />} label="Text me a reminder on league nights" />
+          <TextField id="partner-phone" label="Partner's phone number" value={partnerPhone} onChange={(e) => setPartnerPhone(formatPhoneInput(e.target.value))} error={tried && !!errors.partnerPhone} helperText={tried && errors.partnerPhone ? errors.partnerPhone : how === 'invite' ? 'The number on their account.' : 'Never shown. We only text them if they turn on reminder texts themselves.'} slotProps={phoneInput} />
+          <FormControlLabel
+            control={<Checkbox checked={texts} onChange={(e) => setTexts(e.target.checked)} />}
+            label={
+              <Typography variant="body2">
+                Text me Split Flipper Island check-in reminders on league nights (about 1 text a league night, plus a one-time code to confirm this phone). Msg &amp; data rates may apply. Reply STOP to stop, HELP for help. Texts are optional and not needed to play.{' '}<TextsLinks />
+              </Typography>
+            }
+            sx={{ alignItems: 'flex-start', mx: 0, '& .MuiCheckbox-root': { pt: 0.25 } }}
+          />
           <Failed text={failed} />
           <Button type="submit" variant="contained" color="secondary" size="large" disabled={busy}>{how === 'invite' ? 'Send the invite' : 'Sign up our team'}</Button>
         </Stack>

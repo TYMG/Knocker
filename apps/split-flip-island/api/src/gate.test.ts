@@ -14,8 +14,12 @@ type Handler = (event: { request: Request }) => Promise<Request | Reply>;
 const source = readFileSync(fileURLToPath(new URL('../../infra/gate.js', import.meta.url)), 'utf8')
   .replace(/^import .*$/gm, '');
 
-function load(stored: string | undefined): Handler {
-  const cf = { kvs: () => ({ get: async () => { if (stored === undefined) throw new Error('KeyNotFound'); return stored; } }) };
+function load(stored: string | undefined, open?: string): Handler {
+  const cf = { kvs: () => ({ get: async (key: string) => {
+    const value = key === 'open' ? open : stored;
+    if (value === undefined) throw new Error('KeyNotFound');
+    return value;
+  } }) };
   return new Function('cf', 'crypto', `${source}\nreturn handler;`)(cf, crypto) as Handler;
 }
 
@@ -35,6 +39,28 @@ async function enter(handler: Handler, password: string) {
 }
 
 describe('demo password gate', () => {
+  it('lets everyone in with no password while the demo is open, and still routes app pages', async () => {
+    const handler = load(record, 'yes');
+    for (const uri of ['/', '/join', '/admin/teams', '/gate.html']) {
+      const out = await handler(req(uri));
+      expect(isReply(out)).toBe(false);
+      expect((out as Request).uri).toBe('/index.html');
+    }
+    const asset = await handler(req('/assets/index-abc.js'));
+    expect((asset as Request).uri).toBe('/assets/index-abc.js');
+    const api = await handler(req('/api/teams', { method: 'POST' }));
+    expect(isReply(api)).toBe(false);
+    const photo = await handler(req('/leagues/sfi-s1/teams/x.jpg'));
+    expect(isReply(photo)).toBe(false);
+  });
+
+  it('keeps the password when the open switch says anything but yes, or is missing', async () => {
+    for (const open of ['no', '', 'YES ', undefined]) {
+      const out = await load(record, open)(req('/standings'));
+      expect((out as Request).uri).toBe('/gate.html');
+    }
+  });
+
   it('avoids syntax that CloudFront\'s JavaScript engine rejects', () => {
     // "await in arguments not supported" took the live site down once: an await may not sit
     // inside a call's parentheses, an array or an object literal.

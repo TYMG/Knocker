@@ -73,13 +73,13 @@ export default function SampleBar() {
         size="small"
         value={liveOn ? 'live' : 'sample'}
         onChange={(_, v: 'live' | 'sample' | null) => v && flipLive(v === 'live')}
-        aria-label="Sample or live league"
+        aria-label="Demo or live league"
         sx={{
           '& .MuiToggleButton-root': { ...button, textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' },
           '& .MuiToggleButton-root.Mui-selected, & .MuiToggleButton-root.Mui-selected:hover': { bgcolor: liveOn ? colors.coral : colors.lime, color: colors.black }
         }}
       >
-        <ToggleButton value="sample">Sample</ToggleButton>
+        <ToggleButton value="sample">Demo</ToggleButton>
         <ToggleButton value="live">Live</ToggleButton>
       </ToggleButtonGroup>
       {liveOn ? (

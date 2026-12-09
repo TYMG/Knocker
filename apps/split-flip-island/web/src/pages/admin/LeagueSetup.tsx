@@ -110,7 +110,7 @@ function PastSeasonsAdmin() {
       <Section title="Past seasons">
         <Card variant="outlined" sx={{ p: 2 }}>
           <Typography variant="body2" color="textSecondary">
-            On the live league, save the season here once the finals are done (Start over always saves it first), and add a photo of the champions. Every season stays in Past seasons until the owner deletes it; a deleted season can be restored for 30 days. The sample league shows one made-up past season.
+            On the live league, save the season here once the finals are done (Start over always saves it first), and add a photo of the champions. Every season stays in Past seasons until the owner deletes it; a deleted season can be restored for 30 days. The demo league shows one made-up past season.
           </Typography>
           <Button component={RouterLink} to="/seasons" sx={{ mt: 1 }}>See Past seasons</Button>
         </Card>
@@ -265,7 +265,7 @@ function StartOver({ onSampleStartOver }: { onSampleStartOver: () => void }) {
         <Typography sx={{ fontWeight: 700 }}>Delete the whole league and start a new season</Typography>
         <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5, mb: 2 }}>
           Every team, score, line, challenge and the league log are deleted, along with each team's PIN and phone numbers. Admin accounts stay. This can't be undone.
-          {!liveOn && ' (On the sample league this only resets the made-up league in this browser.)'}
+          {!liveOn && ' (On the demo league this only resets the made-up league in this browser.)'}
         </Typography>
         <Stack spacing={1.5}>
           <TextField label={`Type ${WORDS} to confirm`} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
@@ -306,7 +306,7 @@ function SetupForm({ onDone }: { onDone: () => void }) {
       const slug = (s: string) => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       const fresh = newLeague({ ...body, machines: machines.map((name) => ({ machineId: slug(name), name })) }, new Date().toISOString());
       dispatch(sample.loadLeague({ ...fresh, role: 'admin', adminName: league.adminName || 'Matt', myTeamId: '' }));
-      dispatch(showToast('New season set up (sample league).'));
+      dispatch(showToast('New season set up (demo league).'));
       onDone();
       return;
     }

@@ -1,10 +1,8 @@
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import { useAppDispatch, useAppSelector, useLeague } from '../hooks';
 import { sample } from '../sample/slice';
 import type { Role } from '../sample/types';
@@ -109,10 +107,11 @@ export default function SampleBar() {
       </ToggleButtonGroup>
       )}
       <Box sx={{ flexGrow: 1 }} />
-      {/* On a phone the four choices need the room, so "About this page" becomes a question mark. */}
-      <IconButton aria-label="About this page" onClick={() => dispatch(setTourOpen(true))} sx={{ color: colors.paleYellow, display: { xs: 'inline-flex', sm: 'none' } }}>
-        <HelpOutlineIcon />
-      </IconButton>
+      {/* On a phone the four choices need the room, so "About this page" shortens to "Tour". Not a
+          question mark: that is the How to play help button in the bar below. */}
+      <Button size="small" variant="outlined" aria-label="Tour: about this page" onClick={() => dispatch(setTourOpen(true))} sx={{ ...button, textTransform: 'none', fontWeight: 700, flexShrink: 0, display: { xs: 'inline-flex', sm: 'none' } }}>
+        Tour
+      </Button>
       <Button size="small" variant="outlined" onClick={() => dispatch(setTourOpen(true))} sx={{ ...button, display: { xs: 'none', sm: 'inline-flex' } }}>
         About this page
       </Button>

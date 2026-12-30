@@ -69,7 +69,7 @@ describe('player accounts', () => {
     const ok = await make('Riley', '(202) 555-0101');
     expect(ok.status).toBe(201);
     expect(ok.body.player).toEqual({ playerId: expect.stringMatching(/^pl-/), name: 'Riley', private: false });
-    expect(JSON.stringify(ok.body)).not.toContain('555');
+    expect(JSON.stringify(ok.body)).not.toMatch(/555\D{0,2}01\d\d/);
     expect((await make('Someone', '2025550101')).status).toBe(409);
     // Nothing stored shows the phone in the clear.
     expect(JSON.stringify([...fake.table.items.values()])).not.toContain('2025550101');
@@ -178,7 +178,8 @@ describe('player accounts', () => {
     expect((await call('GET', '/api/admin/players', asPlayer(riley.playerToken))).status).toBe(401);
     const list = await call('GET', '/api/admin/players', asAdmin());
     expect(list.body.players.map((p: { name: string; team?: { teamName: string } }) => [p.name, p.team?.teamName ?? ''])).toEqual([['Jada', ''], ['Riley', 'Left & Right']]);
-    expect(JSON.stringify(list.body)).not.toContain('555');
+    // The phones made above, in any format. Not a bare 555: random player IDs can contain that.
+    expect(JSON.stringify(list.body)).not.toMatch(/555\D{0,2}01\d\d/);
 
     // A temporary password, shown once; the old log-in stops; the player must pick their own.
     expect((await call('POST', `/api/admin/players/${riley.player.playerId}/reset-password`, { headers: { 'x-admin-token': issueAdminToken('Matt', 'sfi-s1', 1) } })).status).toBe(428); // needs a fresh code

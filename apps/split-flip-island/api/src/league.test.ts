@@ -515,7 +515,7 @@ describe('solo players and the matchmaker', () => {
     const visitor = (await call('GET', '/api/league')).body.league;
     expect(visitor.waitlist).toHaveLength(2);
     expect(visitor.waitlist.every((w: any) => w.name === '' && !w.traits && !w.pronouns)).toBe(true);
-    expect(JSON.stringify(visitor)).not.toContain('555');
+    expect(JSON.stringify(visitor)).not.toMatch(/555\D{0,2}01\d\d/);
 
     const admin = (await call('GET', '/api/league', await asAdmin())).body.league;
     expect(admin.waitlist.map((w: any) => [w.name, w.traits?.why, w.wants, w.likes, w.fitsWith])).toEqual([
